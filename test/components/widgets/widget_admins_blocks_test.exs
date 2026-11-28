@@ -37,13 +37,13 @@ defmodule Bonfire.UI.Me.WidgetAdminsBlocksTest do
   } do
     # the positive first, which also fills the shared cache
     about(conn)
-    |> assert_has(".widget-users [data-role=widget-user-row]", text: name(silenced_admin))
-    |> assert_has(".widget-users [data-role=widget-user-row]", text: name(other_admin))
+    |> assert_has("#mods [data-role=widget-user-row]", text: name(silenced_admin))
+    |> assert_has("#mods [data-role=widget-user-row]", text: name(other_admin))
 
     Blocks.block(silenced_admin, :silence, current_user: me)
 
     about(conn)
-    |> assert_has(".widget-users [data-role=widget-user-row]", text: name(other_admin))
-    |> refute_has(".widget-users [data-role=widget-user-row]", text: name(silenced_admin))
+    |> assert_has("#mods [data-role=widget-user-row]", text: name(other_admin))
+    |> refute_has("#mods [data-role=widget-user-row]", text: name(silenced_admin))
   end
 end

@@ -1,10 +1,13 @@
 defmodule Bonfire.Web.Views.GuestPublicBoardTest do
   use Bonfire.UI.Me.ConnCase, async: false
 
-  # the guest tests check the static render (`get_conn_render`), which is the page a guest gets as they have no LiveView socket; they were `conn() |> visit(path)`, which connects a LiveView on these pages. The signed-in tests keep `visit`
+  # guest tests check the static render (`get_conn_render`): a guest has no LiveView socket, and `visit` would connect one. Signed-in tests use `visit`
 
   alias Bonfire.UI.Common.GuestBoardLive
-  # doctest Bonfire.UI.Me.HomeHeroLive
+  alias Bonfire.UI.Me.WidgetIntroLive
+
+  # the people line's wording
+  doctest Bonfire.UI.Me.WidgetIntroLive
 
   alias Bonfire.Social.Pins
   alias Bonfire.Posts
@@ -14,14 +17,13 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
     Bonfire.Me.Users.list_declared_moderators(cache: :reset)
     Pins.list_spotlight_activities(cache: :reset)
     Bonfire.UI.Groups.WidgetGroupsCarouselLive.list_guest_groups(cache: :reset)
+    WidgetIntroLive.people(cache: :reset)
     :ok
   end
 
   describe "guest home" do
     test "renders the public board shell with real navigation" do
-      Repatch.patch(Bonfire.Me.Accounts, :instance_is_invite_only?, [mode: :shared], fn ->
-        false
-      end)
+      invite_only(false)
 
       conn()
       |> get_conn_render("/")
@@ -30,27 +32,26 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       |> assert_has("#guest-board-nav a[aria-current=page]", text: "Explore")
       |> assert_has("#guest-board-nav a[href='/about']", text: "About")
       |> assert_has("#guest-board-nav a[href='/conduct']", text: "Code of conduct")
-      # desktop-only actions (`max-lg:hidden`): on mobile the dock carries them
-      |> assert_has(".max-lg\\:hidden #guest-board-signin[href='/login']", text: "Sign in")
-      |> assert_has(".max-lg\\:hidden #guest-board-signup[href='/signup']", text: "Sign up")
-      # one sheet like About: the shared introduction (name as the page heading, tagline, the primary action), then the moderators above the facts at a glance
+      # the actions on every width, and the privacy page and the software's project in the pages menu
+      |> assert_has("#guest-board-signin[href='/login']", text: "Sign in")
+      |> assert_has("#guest-board-signup[href='/signup']", text: "Sign up")
+      |> assert_has("#guest-board-nav a[href='/privacy']", text: "Privacy")
+      |> assert_has("#guest-board-nav a[href='#{Bonfire.UI.Common.ImpressumLive.powered_by_url()}']",
+        text: "About Bonfire Networks"
+      )
+      # the introduction heads Home's sheet: the instance name as the page heading, the tagline, then who is here and whether it takes new members
       |> assert_has("#guest-home h1#about-title", text: GuestBoardLive.instance_name())
       |> assert_has("#guest-home #about-tagline")
-      |> assert_has("#guest-home #hero-signup[href='/signup']", text: "Join the community")
-      |> assert_has("#guest-home #hero-login[href='/login']", text: "Sign in")
-      |> assert_has("#guest-home #community-glance #about-guest-info",
-        text: "Public posts readable without an account"
-      )
+      |> assert_has("#guest-home #community-glance [data-role=joining]", text: "Open to new members")
       # no breadcrumb
       |> refute_has("#guest-board-home", text: "Public activity")
       |> refute_has("#guest-board a", text: "About this community")
       |> assert_has("#feed_heading", text: "Recent activity")
       |> assert_has("#guest-board-footer a[href='/privacy']", text: "Privacy")
-      # the board owns its chrome (no widgets sidebar), but keeps the guest mobile dock: logo only, plus the actions
+      # the board owns its chrome: no widgets sidebar, and no mobile dock, since its header carries the actions
       |> refute_has("[data-id=right_nav_and_widgets]")
-      |> assert_has("#dock-instance-home img")
-      |> refute_has("#dock-instance-home", text: GuestBoardLive.instance_name())
-      |> assert_has("#dock-login-action[href='/login']", text: "Sign in")
+      |> refute_has("#dock-instance-home")
+      |> refute_has("#dock-login-action")
     end
 
     test "only links People when the directory is visible to guests" do
@@ -75,10 +76,7 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
     end
 
     test "shows public instance pins in Spotlight, without arrows for a single item" do
-      admin = fake_admin!(fake_account!())
-      post = publish!(admin, "a public post in the guest spotlight")
-      Pins.pin(admin, post, :instance)
-      Pins.list_spotlight_activities(cache: :reset)
+      pin_to_spotlight!(["a public post in the guest spotlight"])
 
       conn()
       |> get_conn_render("/")
@@ -91,14 +89,26 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       |> refute_has("[data-widget-id=instance_pinned] [data-carousel-scroll]")
     end
 
+    test "the Spotlight shows its pins one under the other when its layout is set so" do
+      Process.put(
+        [:bonfire_ui_reactions, Bonfire.UI.Reactions.PinnedCarouselLive, :layout],
+        "stacked"
+      )
+
+      pin_to_spotlight!(["first stacked pin", "second stacked pin"])
+
+      conn()
+      |> get_conn_render("/?cache=skip")
+      |> assert_has(
+        "[data-widget-id=instance_pinned] [data-id=pinned_stacked] [data-role=pinned_card]",
+        count: 2
+      )
+      |> refute_has("[data-widget-id=instance_pinned] [data-carousel-card]")
+      |> refute_has("[data-widget-id=instance_pinned] [data-carousel-scroll]")
+    end
+
     test "shows static-friendly previous/next controls with several pins" do
-      admin = fake_admin!(fake_account!())
-
-      for body <- ["first guest spotlight pin", "second guest spotlight pin"] do
-        Pins.pin(admin, publish!(admin, body), :instance)
-      end
-
-      Pins.list_spotlight_activities(cache: :reset)
+      pin_to_spotlight!(["first guest spotlight pin", "second guest spotlight pin"])
 
       conn()
       |> get_conn_render("/")
@@ -113,9 +123,7 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
     end
 
     test "hides Spotlight when the instance turns it off" do
-      admin = fake_admin!(fake_account!())
-      Pins.pin(admin, publish!(admin, "pinned but spotlight disabled"), :instance)
-      Pins.list_spotlight_activities(cache: :reset)
+      pin_to_spotlight!(["pinned but spotlight disabled"])
 
       Process.put([:bonfire, Bonfire.Web.Views.HomeLive, :include, :instance_pinned], false)
 
@@ -128,6 +136,27 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
   end
 
   describe "guest home groups" do
+    test "the Groups widget shows the Explore cards in a carousel when its layout is set so" do
+      Process.put(
+        [:bonfire_ui_groups, Bonfire.UI.Groups.WidgetGroupsCarouselLive, :layout],
+        "carousel"
+      )
+
+      creator = fake_user!(fake_account!())
+
+      for name <- ["First carousel group", "Second carousel group"] do
+        Bonfire.Classify.Simulate.fake_group!(creator, %{name: name, visibility: "global"})
+      end
+
+      Bonfire.UI.Groups.WidgetGroupsCarouselLive.list_guest_groups(cache: :reset)
+
+      conn()
+      |> get_conn_render("/?cache=skip")
+      |> assert_has("[data-widget-id=groups] [data-carousel-card]", text: "First carousel group")
+      |> assert_has("[data-widget-id=groups] [data-carousel-scroll=next]")
+      |> refute_has("[data-widget-id=groups] [data-id=groups-widget-rows]")
+    end
+
     test "shows local groups guests can see, but not private or federated ones" do
       creator = fake_user!(fake_account!())
 
@@ -266,8 +295,54 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
   end
 
   describe "guest home community sections" do
-    # part of the hero introduction; moved here from About, which no longer lists them for guests
-    test "shows described resource cards separately from account actions" do
+    # moderators and rules are on About by default; these tests put them on Home, as an admin can (Widgets › Homepage)
+    setup do
+      Process.put([:bonfire, Bonfire.Web.Views.HomeLive, :widgets],
+        main: [:intro, :mods, :community_links, :community_rules, :instance_pinned, :groups, :feed]
+      )
+
+      :ok
+    end
+
+    test "by default Home leaves the moderators and rules to About" do
+      Process.delete([:bonfire, Bonfire.Web.Views.HomeLive, :widgets])
+      _admin = fake_admin!(fake_account!())
+      Bonfire.Me.Users.list_declared_moderators(cache: :reset)
+
+      Repatch.patch(Bonfire.CommunityRules, :get_instance_rules_sections, [mode: :shared], fn ->
+        [%{sections: [%{rules: [%{name: "Be kind"}]}]}]
+      end)
+
+      # the positive first: About lists them
+      conn()
+      |> get_conn_render("/about")
+      |> assert_has("#about-page #mods")
+      |> assert_has("#about-page [data-id=widget_rules]", text: "Be kind")
+
+      conn()
+      |> get_conn_render("/?cache=skip")
+      |> refute_has("#guest-home #mods")
+      |> refute_has("#guest-home [data-widget-id=community_rules]")
+    end
+
+    test "by default Home leaves the community links to the footer and About" do
+      Process.delete([:bonfire, Bonfire.Web.Views.HomeLive, :widgets])
+
+      Process.put([:bonfire, :ui, :theme, :instance_welcome, :links], [
+        {"Community handbook", "https://example.org/handbook"}
+      ])
+
+      conn()
+      |> get_conn_render("/?cache=skip")
+      |> refute_has("#guest-home [data-widget-id=community_links]")
+      |> assert_has("#guest-board-footer a[href='https://example.org/handbook']")
+
+      conn()
+      |> get_conn_render("/about?cache=skip")
+      |> assert_has("#about-page #community-links a[href='https://example.org/handbook']")
+    end
+
+    test "lists the community links as configured, without guessed descriptions" do
       Process.put([:bonfire, :ui, :theme, :instance_welcome, :links], [
         {"About Bonfire", "https://bonfirenetworks.org/"},
         {"Community handbook", "https://example.org/handbook"}
@@ -275,7 +350,7 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
 
       conn()
       |> get_conn_render("/")
-      # full-width buttons labelled as configured, the host only as a tooltip (no guessed descriptions)
+      # the host only as a tooltip
       |> assert_has(
         "#guest-home #community-links a[href='https://bonfirenetworks.org/'][target='_blank'][rel=noopener]",
         text: "About Bonfire"
@@ -287,7 +362,7 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       |> refute_has("#community-links", text: "Discover the platform behind this community")
     end
 
-    test "hides resource cards when no community links are configured" do
+    test "hides the community links when none are configured" do
       Process.put([:bonfire, :ui, :theme, :instance_welcome, :links], [])
 
       conn()
@@ -302,7 +377,7 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       conn()
       |> get_conn_render("/")
       |> assert_has(
-        "#guest-home #mods a[data-role=mod-link][href='/@#{admin.character.username}'][title='@#{admin.character.username}']",
+        "#guest-home #mods [data-role=widget-user-row] a[href='/character/#{admin.character.username}']",
         text: admin.profile.name
       )
     end
@@ -316,9 +391,9 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       |> get_conn_render("/")
       # prove the positive first: the moderator is listed
       |> assert_has(
-        "#guest-home #mods a[data-role=mod-link][href='/@#{moderator.character.username}']"
+        "#guest-home #mods [data-role=widget-user-row] a[href='/character/#{moderator.character.username}']"
       )
-      |> refute_has("#mods a[href='/@#{admin.character.username}']")
+      |> refute_has("#mods a[href='/character/#{admin.character.username}']")
       |> assert_has("#mods [data-role=widget-heading]", text: "Moderators")
     end
 
@@ -334,7 +409,7 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
 
       conn()
       |> get_conn_render("/")
-      |> assert_has("#mods a[href='/@#{moderator.character.username}']")
+      |> assert_has("#mods a[href='/character/#{moderator.character.username}']")
     end
 
     test "lists every admin, however many there are" do
@@ -346,12 +421,11 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       session =
         conn()
         |> get_conn_render("/")
-        # each admin is a card, so none are collapsed
-        |> assert_has("#mods a[data-role=mod-link]", count: count)
-        |> refute_has("#mods-more")
+        # a row each, none collapsed
+        |> assert_has("#mods [data-role=widget-user-row]", count: count)
 
       for admin <- admins do
-        assert_has(session, "#mods a[href='/@#{admin.character.username}']")
+        assert_has(session, "#mods a[href='/character/#{admin.character.username}']")
       end
     end
 
@@ -419,9 +493,10 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
     end
 
     test "the introduction is the homepage's first widget, and an admin can turn it off" do
+      # skip the static copy of `/`, which an earlier test may have generated with its own widgets
       first_widget =
         conn()
-        |> get("/")
+        |> get("/?cache=skip")
         |> html_response(200)
         |> Floki.parse_document!()
         |> Floki.find("#home_main_widgets [data-widget-id]")
@@ -431,20 +506,58 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       assert first_widget == "intro"
 
       conn()
-      |> get_conn_render("/")
+      |> get_conn_render("/?cache=skip")
       |> assert_has("[data-widget-id=intro] #about-tagline")
 
       Process.put([:bonfire, Bonfire.Web.Views.HomeLive, :include, :intro], false)
 
       conn()
-      |> get_conn_render("/")
+      |> get_conn_render("/?cache=skip")
       |> refute_has("#about-tagline")
     end
 
-    test "the instance facts are part of the introduction widget" do
+    test "the people line is part of the introduction widget" do
       conn()
       |> get_conn_render("/")
-      |> assert_has("[data-widget-id=intro] #community-glance #about-meta")
+      |> assert_has("[data-widget-id=intro] #community-glance [data-role=joining]")
+    end
+
+    test "the people line shows the newest members' faces and names when guests may see the directory" do
+      Process.put([:bonfire_ui_me, Bonfire.UI.Me.UsersDirectoryLive, :show_to], :guests)
+      _older = fake_user!(fake_account!(), %{name: "Teodor"})
+      _newest = fake_user!(fake_account!(), %{name: "Mara"})
+      WidgetIntroLive.people(cache: :reset)
+
+      # `?cache=skip`: past the static page cache, which may hold an earlier render of the Home
+      conn()
+      |> get_conn_render("/?cache=skip")
+      |> assert_has("#community-glance [data-role=people-faces] img")
+      # the only two members, newest first, so both are named
+      |> assert_has("#community-glance [data-role=people-here]", text: "Mara and Teodor are here")
+    end
+
+    test "the people line gives only the count when guests may not see the directory" do
+      Process.put([:bonfire_ui_me, Bonfire.UI.Me.UsersDirectoryLive, :show_to], :users)
+      _user = fake_user!(fake_account!(), %{name: "Mara"})
+      WidgetIntroLive.people(cache: :reset)
+
+      conn()
+      |> get_conn_render("/?cache=skip")
+      |> refute_has("#community-glance [data-role=people-faces]")
+      |> refute_has("#community-glance", text: "Mara")
+      # the count alone ("1 person", "N people"), never a name
+      |> assert_has("#community-glance [data-role=people-here]")
+    end
+
+    test "the people line leaves out the number when the instance hides its member count" do
+      Process.put([:bonfire_ui_me, Bonfire.UI.Me.UsersDirectoryLive, :show_to], :guests)
+      Repatch.patch(Bonfire.Me.Users, :maybe_count, [mode: :shared], fn _show -> nil end)
+      _user = fake_user!(fake_account!(), %{name: "Mara"})
+      WidgetIntroLive.people(cache: :reset)
+
+      conn()
+      |> get_conn_render("/?cache=skip")
+      |> assert_has("#community-glance [data-role=people-here]", text: "and others are here")
     end
 
     test "the community links are one of the homepage's widgets" do
@@ -517,7 +630,7 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
 
       conn()
       |> get_conn_render("/")
-      |> assert_has("[data-widget-id=mods] #mods a[data-role=mod-link]")
+      |> assert_has("[data-widget-id=mods] #mods [data-role=widget-user-row] a")
     end
 
     test "widgets the instance puts on the homepage show for visitors" do
@@ -571,7 +684,7 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       |> assert_has("#about-description img[src='https://welcome.example.local/hall.png']")
     end
 
-    test "are listed on the guest About page, without the community links" do
+    test "are listed on the guest About page, with the community links" do
       Process.put([:bonfire, :ui, :theme, :instance_welcome, :links], [
         {"Community handbook", "https://example.org/handbook"}
       ])
@@ -581,9 +694,10 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
 
       conn()
       |> get_conn_render("/about")
-      |> refute_has("#community-links")
+      # About is how the place is run: its links are a section there too (and in the footer)
+      |> assert_has("#about-page #community-links a[href='https://example.org/handbook']")
       |> assert_has(
-        "#mods a[data-role=mod-link][href='/@#{admin.character.username}']",
+        "#mods [data-role=widget-user-row] a[href='/character/#{admin.character.username}']",
         text: admin.profile.name
       )
     end
@@ -601,7 +715,7 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
   end
 
   describe "guest about" do
-    test "renders the board with the tagline, current nav and participation" do
+    test "renders the board as one sheet with its own heading and current nav" do
       conn()
       |> get_conn_render("/about")
       |> assert_has("#guest-board")
@@ -609,47 +723,51 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       # About is a single sheet on the board's canvas, not a stack of cards
       |> assert_has("#guest-board[data-page=about] article#about-page")
       |> assert_has("#guest-board article#about-page", count: 1)
-      # the community's name is the page heading, with the tagline under it
-      |> assert_has("#guest-board h1#about-title", text: GuestBoardLive.instance_name())
-      |> assert_has("#guest-board #about-tagline")
-      |> refute_has("#participate")
-      # what a guest can do without an account sits in the meta line under the tagline
-      |> assert_has("#community-glance #about-meta #about-guest-info",
-        text: "Public posts readable without an account"
-      )
-      |> refute_has("#guest-board a[href='#participate']")
-      |> refute_has("#about-guest-info a[href='/login']")
+      # the tagline is the guest Home's
+      |> assert_has("#guest-board h1#about-title", text: "About " <> GuestBoardLive.instance_name())
+      |> refute_has("#about-page #about-tagline")
+      # what a guest can do without an account is a row of How this community works
+      |> assert_has("#community-guest-access", text: "Public posts are readable")
+    end
+
+    # About lays out its own sheet (`bare`), so the board draws no banner above it
+    test "shows the configured banner on Home but not on About" do
+      Process.put([:bonfire, :ui, :theme, :instance_image], "https://example.org/banner.png")
+
+      # positive first, so the refute below isn't vacuous
+      conn()
+      |> get_conn_render("/?cache=skip")
+      |> assert_has("#guest-home [data-role=guest-board-banner]")
+
+      conn()
+      |> get_conn_render("/about?cache=skip")
+      |> assert_has("#about-page")
+      |> refute_has("[data-role=guest-board-banner]")
     end
 
     test "keeps account creation in navigation when signups are open" do
-      Repatch.patch(Bonfire.Me.Accounts, :instance_is_invite_only?, [mode: :shared], fn ->
-        false
-      end)
+      invite_only(false)
 
       conn()
       |> get_conn_render("/about")
-      |> refute_has("#about-signup")
-      |> refute_has("#about-meta [data-role=signup-closed-note]")
+      |> refute_has("#community-joining[data-role=signup-closed-note]")
       |> assert_has("#guest-board-signin", text: "Sign in")
       |> assert_has("#guest-board-signup[href='/signup']", text: "Sign up")
-      |> assert_has("#dock-signup-action")
+      |> refute_has("#dock-signup-action")
     end
 
     test "does not offer account creation on invite-only instances" do
-      Repatch.patch(Bonfire.Me.Accounts, :instance_is_invite_only?, [mode: :shared], fn ->
-        true
-      end)
+      invite_only(true)
 
       conn()
       |> get_conn_render("/about")
-      |> refute_has("#about-signup")
-      |> assert_has("#about-meta [data-role=signup-closed-note]",
+      |> assert_has("#community-joining[data-role=signup-closed-note]",
         text: "by invitation only"
       )
       |> assert_has("#guest-board-signin[href='/login']", text: "Sign in")
       |> refute_has("#guest-board-signup")
       |> refute_has("#dock-signup-action")
-      |> assert_has("#dock-login-action", text: "Sign in")
+      |> refute_has("#dock-login-action")
     end
 
     test "an instance that takes sign-ups from certain email domains does not say it is by invitation only" do
@@ -660,27 +778,20 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
 
       conn()
       |> get_conn_render("/about")
-      |> assert_has("#about-meta [data-role=signup-closed-note]",
+      |> assert_has("#community-joining[data-role=signup-closed-note]",
         text: "limited to certain email domains or sign-in services"
       )
-      |> refute_has("#about-meta [data-role=signup-closed-note]", text: "by invitation only")
+      |> refute_has("#community-joining[data-role=signup-closed-note]", text: "by invitation only")
     end
 
     # new accounts are created on another site (an external sign-up page, as with Ghost)
     defp with_external_signup_page do
-      Repatch.patch(Bonfire.Me.Accounts, :instance_is_invite_only?, [mode: :shared], fn ->
-        true
-      end)
+      # a contact is set too: the sign-up page wins, since that is where an account comes from
+      with_invite_contact()
 
       Repatch.patch(Bonfire.UI.Me.LoginLive, :external_signup_url, [mode: :shared], fn ->
         "https://jacobin.de/join"
       end)
-
-      # a contact is set too: the sign-up page wins, since that is where an account comes from
-      Process.put(
-        [:bonfire, :ui, :theme, :instance_welcome, :invite_contact_email],
-        "invites@example.org"
-      )
     end
 
     test "with an external sign-up page, the About note says where and links there" do
@@ -689,33 +800,30 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       conn()
       |> get_conn_render("/about")
       |> assert_has(
-        "#about-meta [data-role=signup-closed-note] a[href='https://jacobin.de/join']",
+        "#community-joining[data-role=signup-closed-note] a[href='https://jacobin.de/join']",
         text: "New accounts are created on jacobin.de"
       )
-      |> refute_has("#about-meta [data-role=signup-closed-note]", text: "by invitation only")
+      |> refute_has("#community-joining[data-role=signup-closed-note]", text: "by invitation only")
     end
 
-    test "with an external sign-up page, the About button is a sign-up link to it, not a request for an invite" do
+    test "with an external sign-up page, About's header Sign up links to it, not to a request for an invite" do
       with_external_signup_page()
 
       conn()
       |> get_conn_render("/about")
-      |> assert_has("#about-page #about-request-invite[href='https://jacobin.de/join']",
-        text: "Sign up"
-      )
-      |> refute_has("#about-page a[href^='mailto:']")
-      |> refute_has("#about-page #about-request-invite", text: "Request an invite")
+      |> assert_has("#guest-board-signin[href='/login']", text: "Sign in")
+      |> assert_has("#guest-board-signup[href='https://jacobin.de/join']", text: "Sign up")
+      |> refute_has("#guest-board-signup", text: "Request an invite")
+      |> refute_has("#guest-board a[href^='mailto:']")
     end
 
-    test "with an external sign-up page, the guest Home button is the same sign-up link" do
+    test "with an external sign-up page, the guest Home header has the same sign-up link" do
       with_external_signup_page()
 
       conn()
       |> get_conn_render("/")
-      |> assert_has("#home-hero-actions #about-request-invite[href='https://jacobin.de/join']",
-        text: "Sign up"
-      )
-      |> refute_has("#home-hero-actions a[href^='mailto:']")
+      |> assert_has("#guest-board-signup[href='https://jacobin.de/join']", text: "Sign up")
+      |> refute_has("#guest-board a[href^='mailto:']")
     end
 
     # an instance that doesn't federate can't be messaged from another one, so the guest is left with the sign-up link
@@ -725,70 +833,53 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
 
       conn()
       |> get_conn_render("/about")
-      |> assert_has("#about-page #about-request-invite[href='https://jacobin.de/join']",
-        text: "Sign up"
-      )
+      |> assert_has("#guest-board-signup[href='https://jacobin.de/join']", text: "Sign up")
       |> refute_has("#about-page a", text: "Message the moderators")
     end
 
-    test "keeps an invitation action in the introduction when a contact is configured" do
-      Repatch.patch(Bonfire.Me.Accounts, :instance_is_invite_only?, [mode: :shared], fn ->
-        true
-      end)
-
-      Process.put(
-        [:bonfire, :ui, :theme, :instance_welcome, :invite_contact_email],
-        "invites@example.org"
-      )
+    test "offers an invitation action in the header when a contact is configured" do
+      with_invite_contact()
 
       conn()
       |> get_conn_render("/about")
-      |> refute_has("#participate")
-      |> assert_has("#about-meta [data-role=signup-closed-note]",
+      |> assert_has("#community-joining[data-role=signup-closed-note]",
         text: "by invitation only"
       )
-      # the button writes to the contact itself, instead of sending the visitor on to another "Request an invite"
-      |> assert_has("#about-page #about-request-invite[href^='mailto:invites@example.org']",
+      # the action writes to the contact itself, instead of sending the visitor on to another "Request an invite"
+      |> assert_has("#guest-board-signup[href^='mailto:invites@example.org']",
         text: "Request an invite"
       )
-      # beside it, for someone on another server: the "interact from your instance" form with the moderators filled in
-      |> assert_has("#about-page header a[href^='/remote_interaction?type=message']",
-        text: "Message the moderators"
-      )
+      # messaging the moderators is their widget's, not repeated beside the invitation
+      |> refute_has("#about-page header a[href^='/remote_interaction?type=message']")
     end
 
-    test "the guest Home offers the same invitation action when a contact is configured" do
-      Repatch.patch(Bonfire.Me.Accounts, :instance_is_invite_only?, [mode: :shared], fn ->
-        true
-      end)
-
-      Process.put(
-        [:bonfire, :ui, :theme, :instance_welcome, :invite_contact_email],
-        "invites@example.org"
-      )
+    test "the guest Home header offers the same invitation action when a contact is configured" do
+      with_invite_contact()
 
       conn()
       |> get_conn_render("/")
-      |> assert_has(
-        "#home-hero-actions #about-request-invite[href^='mailto:invites@example.org']",
+      |> assert_has("#guest-board-signup[href^='mailto:invites@example.org']",
         text: "Request an invite"
       )
-      |> assert_has("#home-hero-actions a[href^='/remote_interaction?type=message']",
-        text: "Message the moderators"
-      )
+      # messaging the moderators is their widget's, not repeated beside the invitation or in the introduction
+      |> refute_has("#guest-board header a", text: "Message the moderators")
+      |> refute_has("#guest-home header a", text: "Message the moderators")
     end
 
     test "with no contact configured there is no invitation mail link, but moderators can still be messaged" do
-      Repatch.patch(Bonfire.Me.Accounts, :instance_is_invite_only?, [mode: :shared], fn ->
-        true
-      end)
+      invite_only(true)
+
+      _admin = fake_admin!(fake_account!())
+      Bonfire.Me.Users.list_declared_moderators(cache: :reset)
 
       conn()
       |> get_conn_render("/about")
-      |> refute_has("#about-request-invite")
-      |> assert_has("#about-page header a[href^='/remote_interaction?type=message']",
-        text: "Message the moderators"
+      |> refute_has("#guest-board-signup")
+      # from the moderators widget, the one place that offers it
+      |> assert_has(
+        "#about-page #mods a[href^='/remote_interaction?type=message'][aria-label='Message the moderators']"
       )
+      |> refute_has("#about-page header a[href^='/remote_interaction?type=message']")
     end
 
     test "shows a short rules list without the Show all toggle or its checkbox" do
@@ -798,10 +889,11 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
 
       conn()
       |> get_conn_render("/about")
-      |> assert_has("#community-rules li", text: "Be kind")
+      # the homepage and dashboard's rules widget
+      |> assert_has("#about-page [data-id=widget_rules] li", text: "Be kind")
       # an unlabelled checkbox would still be reachable with the keyboard
-      |> refute_has("#community-rules-all")
-      |> refute_has("#community-rules [data-role=show-all]")
+      |> refute_has("#rules-list-all")
+      |> refute_has("#about-page [data-id=widget_rules] [data-role=show-all]")
     end
 
     test "hides the rules section when no rules are selected" do
@@ -811,7 +903,7 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
 
       conn()
       |> get_conn_render("/about")
-      |> refute_has("#community-rules")
+      |> refute_has("#about-page [data-id=widget_rules]")
     end
   end
 
@@ -841,8 +933,8 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       )
       |> assert_has("#privacy-body strong", text: "as little")
       |> assert_has("#guest-board-footer a[href='/privacy']", text: "Privacy")
-      # not a tab, so no tab is marked current
-      |> refute_has("#guest-board-nav a[aria-current=page]")
+      # in the pages menu, marked as the current page
+      |> assert_has("#guest-board-nav a[aria-current=page]", text: "Privacy")
       |> refute_has("[data-id=right_nav_and_widgets]")
     end
 
@@ -874,9 +966,7 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
 
   describe "auth pages" do
     test "log in sits in the board's form sheet, without the tabs and with only Sign up in the masthead" do
-      Repatch.patch(Bonfire.Me.Accounts, :instance_is_invite_only?, [mode: :shared], fn ->
-        false
-      end)
+      invite_only(false)
 
       conn()
       |> get_conn_render("/login")
@@ -890,9 +980,7 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
     end
 
     test "sign up only offers Log in in the masthead" do
-      Repatch.patch(Bonfire.Me.Accounts, :instance_is_invite_only?, [mode: :shared], fn ->
-        false
-      end)
+      invite_only(false)
 
       Repatch.patch(Bonfire.CommunityRules, :get_instance_rules_sections, [mode: :shared], fn ->
         []
@@ -999,23 +1087,21 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
 
       conn
       |> visit("/about")
-      |> assert_has("#member-about #mods a[data-role=mod-link]",
+      |> assert_has("#member-about #mods [data-role=widget-user-row] a",
         text: "@#{admin.character.username}"
       )
     end
 
     test "share the guest About content inside the signed-in layout", %{conn: conn} do
-      # the banner only shows when one is configured
+      # a configured banner is the guest Home's, not About's
       Process.put([:bonfire, :ui, :theme, :instance_image], "https://example.org/banner.png")
 
       conn
       |> visit("/about")
       |> refute_has("#guest-board")
-      |> assert_has("#member-about [data-role=about-banner]")
       |> assert_has("#member-about h1#about-title")
       |> assert_has("#member-about #community-expectations")
-      |> refute_has("#participate")
-      |> refute_has("#about-signup")
+      |> refute_has("[data-role=guest-board-banner]")
     end
 
     test "keep the regular Privacy and Impressum layouts", %{conn: conn} do
@@ -1042,6 +1128,30 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       |> refute_has("#guest-board")
       |> assert_has("[data-id=main_section]")
     end
+  end
+
+  defp invite_only(bool) do
+    Repatch.patch(Bonfire.Me.Accounts, :instance_is_invite_only?, [mode: :shared], fn -> bool end)
+  end
+
+  defp with_invite_contact do
+    invite_only(true)
+
+    Process.put(
+      [:bonfire, :ui, :theme, :instance_welcome, :invite_contact_email],
+      "invites@example.org"
+    )
+  end
+
+  defp pin_to_spotlight!(bodies) do
+    admin = fake_admin!(fake_account!())
+
+    for body <- bodies do
+      Pins.pin(admin, publish!(admin, body), :instance)
+    end
+
+    Pins.list_spotlight_activities(cache: :reset)
+    admin
   end
 
   defp publish!(user, body) do

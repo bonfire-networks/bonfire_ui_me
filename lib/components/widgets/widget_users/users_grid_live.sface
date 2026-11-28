@@ -27,7 +27,6 @@
           class="group flex h-full min-w-0 items-center gap-3 rounded-box border-hair border-base-content/15 p-4 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2"
           opts={[
             id: "#{@parent_id}-#{id(user)}",
-            "data-role": @item_role,
             title: "@" <> e(user, :character, :username, "")
           ]}
         >
@@ -61,6 +60,3 @@
     {/for}
   </ul>
 {/if}
-<div :if={slot_assigned?(:footer)} data-role="widget-body">
-  <#slot {@footer} />
-</div>

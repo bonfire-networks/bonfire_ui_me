@@ -1344,12 +1344,13 @@ defmodule Bonfire.UI.Me.SettingsTest do
       assert Config.get(@banner_as_icon_keys) == true
     end
 
-    test "the about banner keeps the same 3:1 ratio at every width", %{conn: conn} do
+    # the banner is the guest Home's: About starts with its own heading
+    test "the about page shows no banner", %{conn: conn} do
       conn
       |> visit("/about")
       |> wait_async()
-      |> assert_has("[data-role=about-banner].aspect-\\[3\\/1\\]")
-      |> refute_has("[data-role=about-banner].sm\\:aspect-\\[4\\/1\\]")
+      |> assert_has("#about-title")
+      |> refute_has("[data-role=guest-board-banner]")
     end
   end
 

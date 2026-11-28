@@ -271,6 +271,20 @@ defmodule Bonfire.UI.Me.DashboardEditModeTest do
     refute "intro" in fresh_area_ids(conn, @sidebar)
   end
 
+  test "choosing the Spotlight's layout in edit mode names it on the tile's chip", %{conn: conn} do
+    Process.put(@keys, main: [:instance_pinned], sidebar: [:community_rules])
+
+    conn
+    |> visit("/dashboard")
+    |> within("[data-widget-id=instance_pinned] [data-role=widget-edit-controls]", fn session ->
+      PhoenixTest.select(session, "select", "Layout", option: "One under the other")
+    end)
+    |> visit("/dashboard")
+    |> assert_has("[data-widget-id=instance_pinned] [data-role=widget-setting-chip]",
+      text: "One under the other"
+    )
+  end
+
   test "choosing a feed from the Feed widget's settings in edit mode changes the dashboard's feed",
        %{conn: conn, me: me} do
     Process.put(@keys, main: [:feed], sidebar: [:community_rules])

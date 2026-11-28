@@ -7,13 +7,14 @@ defmodule Bonfire.UI.Me.WidgetHighlightUsersLive do
 
   # 1 hours
   @default_cache_ttl 1_000 * 60 * 60 * 1
-  def list_users() do
+  @doc "The newest local users guests may see, cached for an hour (also used by `Bonfire.UI.Me.WidgetIntroLive.people/1`). Pass `cache: :reset` to bust it."
+  def list_users(opts \\ []) do
     Cache.maybe_apply_cached(
       &do_list_users/1,
       [
         paginate: [limit: 5]
       ],
-      expire: @default_cache_ttl
+      Keyword.put_new(opts, :expire, @default_cache_ttl)
     )
   end
 

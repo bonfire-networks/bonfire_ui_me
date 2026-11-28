@@ -1,11 +1,37 @@
 <Bonfire.UI.Common.WidgetBlockLive>
   <div data-role="widget-body">
-    <Bonfire.UI.Me.AboutIntroLive is_guest?={is_nil(current_user_id(@__context__))}>
-      <Bonfire.UI.Me.HomeHeroLive />
-    </Bonfire.UI.Me.AboutIntroLive>
-  </div>
-  {!-- the instance's facts (At a glance), as Welcome shows them to members --}
-  <div id="community-glance" class="mt-6">
-    <Bonfire.UI.Me.InstanceFactsListLive />
+    <Bonfire.UI.Me.AboutIntroLive />
+
+    {#case people()}
+      {#match %{faces: faces, count: count}}
+        {#case if(Bonfire.UI.Common.GuestBoardLive.show_people?(@__context__), do: faces, else: [])}
+          {#match faces}
+            {#case here(names(faces), count)}
+              {#match here}
+                {!-- a `div`, not a `p`: the avatars render `div`s, which would close a paragraph early --}
+                <div id="community-glance" class="mt-6 flex items-center gap-3 type-meta text-subtle">
+                  <span :if={faces != []} data-role="people-faces" class="flex shrink-0 -space-x-1.5">
+                    {#for user <- faces}
+                      <Bonfire.UI.Common.AvatarLive
+                        parent_id={deterministic_dom_id(__MODULE__, id(user), "intro_face")}
+                        user_id={id(user)}
+                        src={Media.avatar_url(user)}
+                        title={display_name(user)}
+                        showing_within={:widget}
+                        wrapper_class="size-6 border-0 avatar !flex"
+                        class="size-6 rounded-full bg-base-100 ring-2 ring-base-100"
+                        bg_class="h-full w-full overflow-hidden rounded-full"
+                      />
+                    {/for}
+                  </span>
+                  <span class="min-w-0">
+                    <span :if={here} data-role="people-here">{here}</span>
+                    <span :if={here} aria-hidden="true" class="mx-1.5">·</span>
+                    <span data-role="joining"><Bonfire.UI.Me.SignupNoteLive /></span>
+                  </span>
+                </div>
+            {/case}
+        {/case}
+    {/case}
   </div>
 </Bonfire.UI.Common.WidgetBlockLive>

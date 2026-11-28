@@ -43,6 +43,12 @@
                             <span :if={total > length(members)} class="mt-1.5 block text-sm font-normal text-muted">{l("+%{count} more", count: total - length(members))}</span>
                         {/case}
                       </div>
+                    {#match :signup_note}
+                      <span
+                        id={row.id}
+                        data-role={if Bonfire.Me.Accounts.instance_is_invite_only?(), do: "signup-closed-note"}
+                        class="min-w-0 font-medium"
+                      ><Bonfire.UI.Me.SignupNoteLive /></span>
                     {#match value}
                       <span id={row.id} class="min-w-0 font-medium">{value}</span>
                   {/case}

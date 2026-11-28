@@ -8,10 +8,18 @@ defmodule Bonfire.UI.Me.MessageModeratorsLive do
 
   prop class, :css_class, default: "btn btn-sm btn-outline border-divider normal-case gap-2"
 
+  @doc ~s(The visible text, eg. a short "Message" beside the moderators' heading; its accessible name stays "Message the moderators".)
+  prop label, :string, default: nil
+
+  data name, :string, default: nil
+  data text, :string, default: nil
+
   def render(assigns) do
     bot = bot()
+    name = l("Message the moderators")
 
     assigns
+    |> assign(name: name, text: assigns[:label] || name)
     |> assign(:bot_id, id(bot))
     |> assign(:bot_url, if(bot, do: URIs.canonical_url(bot)))
     |> assign(:remote_interaction?, remote_interaction?())

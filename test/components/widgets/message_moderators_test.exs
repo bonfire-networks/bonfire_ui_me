@@ -17,7 +17,8 @@ defmodule Bonfire.UI.Me.MessageModeratorsTest do
 
     conn(user: me, account: account)
     |> visit("/about")
-    |> assert_has("[data-role=composer_button]", text: "Message the moderators")
+    # the header shows a short "Message"; its accessible name says who
+    |> assert_has("[data-role=composer_button][aria-label='Message the moderators']", text: "Message")
     |> assert_has(
       "[data-role=composer_button][phx-click*='#{bot_id}'][phx-click*='The moderators of this instance']"
     )
@@ -31,7 +32,7 @@ defmodule Bonfire.UI.Me.MessageModeratorsTest do
 
     conn(user: admin, account: account)
     |> visit("/about")
-    |> assert_has("#mod-#{admin.id}")
+    |> assert_has("#mods [data-role=widget-user-row] a[href='/character/#{admin.character.username}']")
   end
 
   # What a moderator sees on the notifications page, which applies more than the feed itself: the categories switched on, the audiences hidden.
@@ -71,31 +72,39 @@ defmodule Bonfire.UI.Me.MessageModeratorsTest do
     |> assert_has("[data-id=feed]", text: "a question for the moderators")
   end
 
-  for page <- ["/", "/about"] do
-    # as the reply and "Send a message" buttons of someone not logged in: a remote interaction, from their own instance
-    test "a visitor who is not logged in gets a remote interaction link to message them, on #{page}" do
-      _admin = fake_admin!(fake_account!())
-      # the list the page shows is cached
-      Bonfire.Me.Users.list_declared_moderators(cache: :reset)
-
-      conn()
-      |> visit(unquote(page))
-      |> assert_has("#mods a[href^='/remote_interaction?type=message']",
-        text: "Message the moderators"
-      )
+  describe "with the moderators on Home and About" do
+    # on Home only where the admin put the moderators (they're on About by default)
+    setup do
+      Process.put([:bonfire, Bonfire.Web.Views.HomeLive, :widgets], main: [:mods])
+      :ok
     end
 
-    # a remote interaction needs the visitor's instance to reach this one, which it can't with federation off
-    test "a visitor who is not logged in gets no link to message them when the instance doesn't federate, on #{page}" do
-      Process.put(:federating, false)
-      _admin = fake_admin!(fake_account!())
-      Bonfire.Me.Users.list_declared_moderators(cache: :reset)
+    for page <- ["/", "/about"] do
+      # as the reply and "Send a message" buttons of someone not logged in: a remote interaction, from their own instance
+      test "a visitor who is not logged in gets a remote interaction link to message them, on #{page}" do
+        _admin = fake_admin!(fake_account!())
+        # the list the page shows is cached
+        Bonfire.Me.Users.list_declared_moderators(cache: :reset)
 
-      conn()
-      |> visit(unquote(page))
-      # the positive first: the moderators are listed, so the missing link is not the list missing
-      |> assert_has("#mods")
-      |> refute_has("#mods a", text: "Message the moderators")
+        conn()
+        |> visit(unquote(page))
+        |> assert_has("#mods a[href^='/remote_interaction?type=message'][aria-label='Message the moderators']",
+          text: "Message"
+        )
+      end
+
+      # a remote interaction needs the visitor's instance to reach this one, which it can't with federation off
+      test "a visitor who is not logged in gets no link to message them when the instance doesn't federate, on #{page}" do
+        Process.put(:federating, false)
+        _admin = fake_admin!(fake_account!())
+        Bonfire.Me.Users.list_declared_moderators(cache: :reset)
+
+        conn()
+        |> visit(unquote(page))
+        # the positive first: the moderators are listed, so the missing link is not the list missing
+        |> assert_has("#mods")
+        |> refute_has("#mods a[aria-label='Message the moderators']")
+      end
     end
   end
 
@@ -108,8 +117,8 @@ defmodule Bonfire.UI.Me.MessageModeratorsTest do
 
     conn()
     |> visit("/about")
-    |> assert_has("#mods a[href^='/remote_interaction?type=message']",
-      text: "Message the moderators"
-    )
+    |> assert_has("#mods a[href^='/remote_interaction?type=message'][aria-label='Message the moderators']",
+        text: "Message"
+      )
   end
 end

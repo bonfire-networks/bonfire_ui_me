@@ -82,10 +82,20 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.InstanceSummaryLive do
   def audience_name(_), do: nil
 
   @doc """
-  Community defaults as `%{id, label, value}` rows, worded as a visitor would ask rather than as the settings are. `value` is `:allowlist` for allowlist-only federation.
+  Community defaults as `%{id, label, value}` rows, worded as a visitor would ask. `value` is `:allowlist` for allowlist-only federation, `:signup_note` for `Bonfire.UI.Me.SignupNoteLive`. Joining and guest access come first: a visitor asks those first.
   """
   def setting_rows(defaults) do
     [
+      %{
+        id: "community-joining",
+        label: l("Joining"),
+        value: :signup_note
+      },
+      %{
+        id: "community-guest-access",
+        label: l("Without an account"),
+        value: l("Public posts are readable")
+      },
       %{
         id: "community-post-audience",
         label: l("Default audience"),

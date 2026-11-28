@@ -62,13 +62,6 @@ defmodule Bonfire.Web.Views.GuestStartPageLocaleTest do
       assert text_at(doc, "#guest-board-signin") == "Accedi"
     end
 
-    test "Sign in is translated in the hero, the masthead and the mobile dock" do
-      doc = italian_guest_page()
-      assert text_at(doc, "#hero-login") == "Accedi"
-      assert text_at(doc, "#guest-board-signin") == "Accedi"
-      assert text_at(doc, "#dock-login-action") == "Accedi"
-    end
-
     test "the Spotlight heading is translated" do
       assert text_at(
                italian_guest_page(),
@@ -94,8 +87,7 @@ defmodule Bonfire.Web.Views.GuestStartPageLocaleTest do
       ])
 
       doc = italian_guest_page()
-      assert text_at(doc, "#community-links a[href='#{about}']") == "Informazioni su Bonfire"
-      assert text_at(doc, "#community-links a[href='#{chat}']") == "Chat della comunità"
+      assert text_at(doc, "#guest-board-footer a[href='#{about}']") == "Informazioni su Bonfire"
       assert text_at(doc, "#guest-board-footer a[href='#{chat}']") == "Chat della comunità"
     end
 
@@ -104,9 +96,10 @@ defmodule Bonfire.Web.Views.GuestStartPageLocaleTest do
         {"Forum of the island", "https://forum.example/"}
       ])
 
+      # the footer lists them on every guest page
       assert text_at(
                italian_guest_page(),
-               "#community-links a[href='https://forum.example/']"
+               "#guest-board-footer a[href='https://forum.example/']"
              ) == "Forum of the island"
     end
   end

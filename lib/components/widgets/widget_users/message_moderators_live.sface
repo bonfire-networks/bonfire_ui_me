@@ -2,7 +2,8 @@
   {#if current_user_id(@__context__)}
     <Bonfire.UI.Common.SmartInputButtonLive
       create_object_type={:message}
-      prompt={l("Message the moderators")}
+      prompt={@text}
+      aria_label={@name}
       icon_class="!size-4 text-muted"
       class={@class}
       smart_input_opts={%{
@@ -21,8 +22,9 @@
       )}
       target="_top"
       class={@class}
+      aria-label={@name}
     >
-      {l("Message the moderators")}
+      {@text}
     </a>
   {/if}
 {/if}
