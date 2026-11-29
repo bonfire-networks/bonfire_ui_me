@@ -299,7 +299,7 @@
         label={l("Upload divider image")}
         label_on_hover={false}
         wrapper_class="flex flex-col items-center gap-2"
-        container_class="relative flex-shrink-0 block w-full h-16 rounded-md ring-2 ring-base-content/10 bg-base-200 divider-upload-preview"
+        container_class="relative flex-shrink-0 block w-full h-16 rounded-box ring-2 ring-base-content/10 bg-base-200 divider-upload-preview"
         class="w-full h-16 flex items-center justify-center"
         src={Bonfire.Common.Settings.get(
           [:ui, :sidebar, :section_divider_image],

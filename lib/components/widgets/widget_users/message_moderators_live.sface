@@ -4,7 +4,7 @@
       create_object_type={:message}
       prompt={@text}
       aria_label={@name}
-      icon_class="!size-4 text-muted"
+      without_icon
       class={@class}
       smart_input_opts={%{
         create_object_type: :message,

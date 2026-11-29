@@ -50,7 +50,7 @@
                       )}</p>
                     <div class="flex flex-wrap gap-1.5">
                       {#for widget <- instance_configured}
-                        <span class="inline-flex items-center gap-1 rounded-md bg-info/10 px-2 py-0.5 text-xs font-medium text-info ring-1 ring-inset ring-info/20">
+                        <span class="inline-flex items-center gap-1 rounded-box bg-info/10 px-2 py-0.5 text-xs font-medium text-info ring-1 ring-inset ring-info/20">
                           {e(widget, :name, nil) || e(widget, :data, :name, nil)}
                         </span>
                       {/for}

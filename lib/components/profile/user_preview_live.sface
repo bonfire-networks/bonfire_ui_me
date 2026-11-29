@@ -24,7 +24,7 @@
     <p class="mt-0.5 truncate text-[0.8125rem] text-muted" title={@handle}>{@handle}</p>
     <div
       :if={@with_summary && e(@user, :profile, :summary, nil)}
-      class="mt-2 line-clamp-2 text-[0.8125rem] leading-normal text-base-content/80 [&_a]:relative [&_a]:z-2 [&_a]:underline"
+      class="mt-2 line-clamp-2 text-[0.8125rem] leading-normal text-base-content [&_a]:relative [&_a]:z-2 [&_a]:underline"
     >
       {rich(e(@user, :profile, :summary, nil),
         sanitize: true,
@@ -35,7 +35,7 @@
 {#else}
   {!-- border and inset outline, not ring: an outside box-shadow gets clipped by the auto-sized embed iframe --}
   <article class={[
-    "relative flex flex-col rounded-box bg-base-100 border border-base-content/10 transition-colors duration-150 ease-out motion-reduce:transition-none hover:border-base-content/20",
+    "relative flex flex-col rounded-box bg-base-100 border border-divider transition-colors duration-150 ease-out motion-reduce:transition-none hover:border-base-content/20",
     "has-[a.card-link:focus-visible]:outline-2 has-[a.card-link:focus-visible]:-outline-offset-2 has-[a.card-link:focus-visible]:outline-primary",
     @class
   ]}>
@@ -102,7 +102,7 @@
       <div
         :if={@with_summary && e(@user, :profile, :summary, nil)}
         data-role="user_preview_bio"
-        class="mt-3 line-clamp-3 text-sm leading-[1.55] text-base-content/85 [&_a]:relative [&_a]:z-2 [&_a]:underline"
+        class="mt-3 line-clamp-3 text-sm leading-[1.55] text-base-content [&_a]:relative [&_a]:z-2 [&_a]:underline"
       >
         {rich(e(@user, :profile, :summary, nil),
           sanitize: true,

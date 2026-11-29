@@ -32,7 +32,7 @@
       {!-- Main Widgets section --}
       <div class="px-4 pb-1">
         <div class="flex items-center gap-1.5 pb-1.5">
-          <div class="size-2 rounded-sm bg-primary/40" />
+          <div class="size-2 rounded-selector bg-primary/40" />
           <span class="type-overline text-subtle">{l("Main area")}</span>
         </div>
         <div class="flex flex-col divide-hair divide-divider rounded-box bg-base-200/30">
@@ -81,7 +81,7 @@
       {!-- Sidebar Widgets section --}
       <div class="px-4 pt-2 pb-1">
         <div class="flex items-center gap-1.5 pb-1.5">
-          <div class="size-2 rounded-sm bg-secondary/40" />
+          <div class="size-2 rounded-selector bg-secondary/40" />
           <span class="type-overline text-subtle">{l("Sidebar")}</span>
         </div>
         <div class="flex flex-col divide-hair divide-divider rounded-box bg-base-200/30">

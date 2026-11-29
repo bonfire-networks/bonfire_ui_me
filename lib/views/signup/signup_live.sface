@@ -24,7 +24,7 @@
       :if={@instance_rules}
       module={maybe_component(Bonfire.CommunityRules.Web.InstanceRulesSummaryLive, @__context__)}
       sections={@instance_rules}
-      class="mb-6 border-b border-base-content/15 pb-3"
+      class="mb-6 border-b border-divider pb-3"
     />
 
     <Bonfire.UI.Me.SignupFormLive

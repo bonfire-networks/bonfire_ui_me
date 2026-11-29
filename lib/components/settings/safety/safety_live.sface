@@ -18,7 +18,7 @@
 
     <div
       :if={Bonfire.Federate.ActivityPub.allowlist_only?()}
-      class="p-3 mb-2 rounded-md bg-warning/10 text-sm text-warning flex gap-2 items-start"
+      class="p-3 mb-2 rounded-box bg-warning/10 text-sm text-warning flex gap-2 items-start"
     >
       <#Icon iconify="ph:warning-duotone" class="size-5 mt-0.5 shrink-0" />
       <div>
@@ -37,7 +37,7 @@
 
     <div
       :if={Bonfire.Federate.ActivityPub.federating?(current_user(@__context__))}
-      class="p-4 mt-2 mb-0 rounded-md bg-info/10"
+      class="p-4 mt-2 mb-0 rounded-box bg-info/10"
     >
       <div class="flex items-center">
         <div class="flex-shrink-0">

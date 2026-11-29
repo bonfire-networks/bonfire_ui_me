@@ -9,7 +9,7 @@
             <h2 id="community-settings-title" class="text-lg font-bold leading-snug tracking-[-0.01em]">{l("How this community works")}</h2>
             <ul data-role="settings-rows" class="mt-3">
               {#for row <- rows}
-                <li class="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] items-baseline gap-x-4 border-t border-base-content/10 py-2.5 text-base first:border-t-0 sm:grid-cols-[200px_minmax(0,1fr)]">
+                <li class="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] items-baseline gap-x-4 border-t border-divider py-2.5 text-base first:border-t-0 sm:grid-cols-[200px_minmax(0,1fr)]">
                   <span class="text-muted">{row.label}</span>
                   {#case row.value}
                     {#match :allowlist}
@@ -27,7 +27,7 @@
                                         to={entry.url}
                                         target="_blank"
                                         opts={[rel: "noopener noreferrer"]}
-                                        class="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-base-content/6 py-1 pl-2 pr-3 text-sm font-medium hover:bg-base-content/10 focus-visible:outline-2 focus-visible:outline-offset-2"
+                                        class="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-fill py-1 pl-2 pr-3 text-sm font-medium hover:bg-fill-strong focus-visible:outline-2 focus-visible:outline-offset-2"
                                       >
                                         <Bonfire.UI.Common.Icons.FaviconLive
                                           link={entry.favicon_for}

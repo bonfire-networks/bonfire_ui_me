@@ -9,7 +9,7 @@
     style="display: none"
     phx-mounted={Phoenix.LiveView.JS.ignore_attributes(["style", "data-loading"])}
   >
-    <.skeleton class="group-data-[loading]/hovercard:flex rounded-box border border-base-content/10 bg-base-100" />
+    <.skeleton class="group-data-[loading]/hovercard:flex rounded-box border border-divider bg-base-100" />
 
     <div
       :if={@user && @presentation == :panel}

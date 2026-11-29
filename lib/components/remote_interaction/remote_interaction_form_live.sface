@@ -46,7 +46,7 @@
               }
               class="w-full input input-bordered"
             />
-            <p class="mt-2 text-sm text-base-content/70">{l("Include your server, eg. @alice@example.social")}</p>
+            <p class="mt-2 text-sm text-muted">{l("Include your server, eg. @alice@example.social")}</p>
             <ErrorTag />
           </Field>
 

@@ -24,7 +24,7 @@
         <LinkLive
           to={path(user)}
           target={@target}
-          class="group flex h-full min-w-0 items-center gap-3 rounded-box border-hair border-base-content/15 p-4 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2"
+          class="group flex h-full min-w-0 items-center gap-3 rounded-box border-hair border-divider p-4 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2"
           opts={[
             id: "#{@parent_id}-#{id(user)}",
             title: "@" <> e(user, :character, :username, "")
@@ -42,7 +42,7 @@
           />
           <span class="min-w-0">
             <strong
-              class="block text-sm font-semibold wrap-anywhere underline-offset-3 group-hover:underline"
+              class="block text-sm font-bold wrap-anywhere underline-offset-3 group-hover:underline"
               data-role="user_name"
             >{e(user, :profile, :name, nil) || e(user, :character, :username, nil)}</strong>
             <small

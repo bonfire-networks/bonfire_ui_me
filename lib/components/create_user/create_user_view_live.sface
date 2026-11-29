@@ -73,7 +73,7 @@
               {l("Choose a username")}
             </span>
           </Label>
-          <label class="flex w-full border border-divider items-center rounded-md">
+          <label class="flex w-full border border-divider items-center rounded-field">
             <span class="h-12 flex items-center place-content-center border-r px-2 border-divider text-sm">@</span>
             <TextInput class="input flex-1" required opts={"x-bind:value": "suggest_username(username)"} />
             <span class="hidden flex items-center place-content-center h-12 px-2 text-sm md:flex border-l border-divider">@{base_domain()}</span>

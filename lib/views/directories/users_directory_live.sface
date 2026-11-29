@@ -3,11 +3,11 @@
     <header class="px-4 pb-4 pt-6 sm:px-10">
       <h1 data-role="page-title" class="type-page-title">{@page_title}</h1>
     </header>
-    <div id="guest-people" class="border-t border-base-content/10">
+    <div id="guest-people" class="border-t border-divider">
       <div
         :for={user <- @users}
         data-role="person-row"
-        class="border-b border-base-content/10 px-4 py-4 last:border-b-0 sm:px-10"
+        class="border-b border-divider px-4 py-4 last:border-b-0 sm:px-10"
       >
         <StatelessComponent
           module={maybe_component(Bonfire.UI.Me.ProfileItemLive)}
@@ -25,7 +25,7 @@
 
     <div
       :if={Bonfire.UI.Common.LoadMoreLive.end_cursor(@page_info)}
-      class="border-t border-base-content/10 px-4 pb-6 sm:px-10"
+      class="border-t border-divider px-4 pb-6 sm:px-10"
     >
       <Bonfire.UI.Common.LoadMoreLive live_handler={__MODULE__} page_info={@page_info} />
     </div>

@@ -60,7 +60,7 @@
       <span class="mt-1 block text-sm font-normal text-muted">{l("Delete all the data associated with your account")}</span>
     </summary>
     <div>
-      <div class="p-4 mt-4 mb-0 rounded-md bg-info/10">
+      <div class="p-4 mt-4 mb-0 rounded-box bg-info/10">
         <div class="flex">
           <div class="flex-shrink-0">
             <#Icon solid="InformationCircle" class="size-5 text-info" />
