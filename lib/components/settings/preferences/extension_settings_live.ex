@@ -54,16 +54,25 @@ defmodule Bonfire.UI.Me.ExtensionSettingsLive do
     Enum.find(deps, fn %{app: app} -> app == app_name end)
   end
 
+  @doc """
+  Whether a settings component shows on the settings page of `scope`. By default a component of a scope also shows on the pages of the scopes above it (a user setting on the account and instance pages, where it sets their default). A component declared with `only_scope:` (a scope or a list of them) shows only on those pages, for sections that are about the person viewing them rather than a setting with a default, such as their memberships.
+  """
   def visible_in_scope?(widget, scope) do
-    widget_scope = e(widget, :scope, :user)
+    case e(widget, :only_scope, nil) do
+      nil ->
+        widget_scope = e(widget, :scope, :user)
 
-    allowed =
-      case scope do
-        :instance -> [:user, :account, :instance]
-        :account -> [:user, :account]
-        _ -> [:user]
-      end
+        allowed =
+          case scope do
+            :instance -> [:user, :account, :instance]
+            :account -> [:user, :account]
+            _ -> [:user]
+          end
 
-    widget_scope in allowed
+        widget_scope in allowed
+
+      only ->
+        to_string(scope || :user) in Enum.map(List.wrap(only), &to_string/1)
+    end
   end
 end
