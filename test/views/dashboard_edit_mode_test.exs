@@ -316,4 +316,186 @@ defmodule Bonfire.UI.Me.DashboardEditModeTest do
     # the tile's chip names the chosen feed
     |> assert_has("[data-widget-id=feed] [data-role=widget-setting-chip]", text: name)
   end
+
+  test "Customize is labelled ✨ Customize and its bar has the Layout, Look and Habits tabs",
+       %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/dashboard")
+
+    assert has_element?(view, "[data-role=customize_widgets]", "Customize")
+    refute has_element?(view, "[data-role=customize_widgets]", "Customize dashboard")
+
+    for tab <- ~w(layout look habits) do
+      assert has_element?(view, "#widgets_edit_bar [data-customize-tab-button=#{tab}]")
+    end
+
+    for panel <- ~w(look habits) do
+      assert has_element?(view, "[data-role=customize_card] [data-customize-panel=#{panel}]")
+    end
+
+    refute has_element?(view, "#widgets_edit_bar [data-customize-tab-button=home]")
+  end
+
+  test "choosing Dark in Customize's Look tab saves the member's theme and applies it live, and a later choice replaces it",
+       %{conn: conn, me: me} do
+    {:ok, view, _html} = live(conn, "/dashboard")
+
+    choose = fn mode ->
+      view
+      |> element("form[data-scope=customize_theme_mode]")
+      |> render_change(%{
+        "_target" => ["ui", "theme", "preferred"],
+        "ui" => %{"theme" => %{"preferred" => mode}}
+      })
+    end
+
+    choose.("dark")
+    assert_push_event(view, "set_theme", _)
+
+    assert to_string(
+             Bonfire.Common.Settings.get([:ui, :theme, :preferred], nil,
+               current_user: Bonfire.Me.Users.get_current(me.id)
+             )
+           ) == "dark"
+
+    choose.("light")
+    assert_push_event(view, "set_theme", _)
+
+    assert to_string(
+             Bonfire.Common.Settings.get([:ui, :theme, :preferred], nil,
+               current_user: Bonfire.Me.Users.get_current(me.id)
+             )
+           ) == "light"
+  end
+
+  test "choosing an accent in Customize's Look tab saves it and applies it live", %{
+    conn: conn,
+    me: me
+  } do
+    {:ok, view, _html} = live(conn, "/dashboard")
+
+    view
+    |> element("form[data-scope=customize_accent]")
+    |> render_change(%{
+      "_target" => ["ui", "theme", "accent"],
+      "ui" => %{"theme" => %{"accent" => "moss"}},
+      "_quiet" => "true"
+    })
+
+    assert_push_event(view, "set_accent", %{accent: "moss"})
+
+    assert Bonfire.UI.Common.ThemeHelper.accent(%{
+             current_user: Bonfire.Me.Users.get_current(me.id)
+           }) == "moss"
+  end
+
+  test "Customize's Habits tab has its five rows and saves the member's metrics",
+       %{conn: conn, me: me} do
+    {:ok, view, _html} = live(conn, "/dashboard")
+
+    for form <- ~w(customize_autoplay customize_hide_media customize_infinite_scroll customize_activity_counts customize_badge_highlight) do
+      assert has_element?(view, "[data-customize-panel=habits] form[data-scope=#{form}]")
+    end
+
+    view
+    |> element("form[data-scope=customize_activity_counts]")
+    |> render_change(%{
+      "_target" => ["ui", "show_activity_counts"],
+      "ui" => %{"show_activity_counts" => "true"},
+      "_quiet" => "true"
+    })
+
+    me = Bonfire.Me.Users.get_current(me.id)
+
+    assert Bonfire.Common.Settings.get([:ui, :show_activity_counts], false, current_user: me) ==
+             true
+  end
+
+  test "Customize's and the widgets' settings forms opt out of form recovery, so a reconnect saves nothing",
+       %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/dashboard")
+
+    assert has_element?(view, "form[id^=customize_]")
+    refute has_element?(view, "form[id^=customize_]:not([phx-auto-recover=ignore])")
+
+    assert has_element?(view, "form[id$=-settings-form]")
+    refute has_element?(view, "form[id$=-settings-form]:not([phx-auto-recover=ignore])")
+  end
+
+  test "deleting Habits settings one after another shows each row inherited again, without a flash",
+       %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/dashboard")
+
+    view
+    |> element("form[data-scope=customize_activity_counts]")
+    |> render_change(%{
+      "_target" => ["ui", "show_activity_counts"],
+      "ui" => %{"show_activity_counts" => "false"},
+      "_quiet" => "true"
+    })
+
+    view
+    |> element("form[data-scope=customize_hide_media]")
+    |> render_change(%{
+      "_target" => ["Elixir.Bonfire.UI.Social.Activity.MediaLive", "hide"],
+      "Elixir.Bonfire.UI.Social.Activity.MediaLive" => %{"hide" => "true"},
+      "_quiet" => "true"
+    })
+
+    refute has_element?(view, "form[data-scope=customize_activity_counts] [data-role=inherited_setting]")
+    refute has_element?(view, "form[data-scope=customize_hide_media] [data-role=inherited_setting]")
+
+    for key <- ["ui:show_activity_counts", "Elixir.Bonfire.UI.Social.Activity.MediaLive:hide"] do
+      render_click(view, "Bonfire.Common.Settings:delete", %{
+        "keys" => key,
+        "scope" => "user",
+        "_quiet" => "true"
+      })
+    end
+
+    assert has_element?(view, "form[data-scope=customize_activity_counts] [data-role=inherited_setting]")
+    assert has_element?(view, "form[data-scope=customize_hide_media] [data-role=inherited_setting]")
+    refute render(view) =~ "Settings saved"
+  end
+
+  test "after resetting Habits, saving one row doesn't bring back another the reset cleared",
+       %{conn: conn, me: me} do
+    {:ok, view, _html} = live(conn, "/dashboard")
+
+    view
+    |> element("form[data-scope=customize_hide_media]")
+    |> render_change(%{
+      "_target" => ["Elixir.Bonfire.UI.Social.Activity.MediaLive", "hide"],
+      "Elixir.Bonfire.UI.Social.Activity.MediaLive" => %{"hide" => "true"},
+      "_quiet" => "true"
+    })
+
+    # what "Use instance defaults" pushes, key by key (`CustomizeCardLive.reset_tab/2`)
+    for key <- [
+          "Elixir.Bonfire.UI.Social.Activity.MediaLive:autoplay",
+          "Elixir.Bonfire.UI.Social.Activity.MediaLive:hide",
+          "ui:infinite_scroll",
+          "ui:show_activity_counts",
+          "Elixir.Bonfire.UI.Common.BadgeCounterLive:highlight"
+        ] do
+      render_click(view, "Bonfire.Common.Settings:delete", %{
+        "keys" => key,
+        "scope" => "user",
+        "_quiet" => "true"
+      })
+    end
+
+    view
+    |> element("form[data-scope=customize_autoplay]")
+    |> render_change(%{
+      "_target" => ["Elixir.Bonfire.UI.Social.Activity.MediaLive", "autoplay"],
+      "Elixir.Bonfire.UI.Social.Activity.MediaLive" => %{"autoplay" => "true"},
+      "_quiet" => "true"
+    })
+
+    assert has_element?(view, "form[data-scope=customize_hide_media] [data-role=inherited_setting]")
+
+    assert Bonfire.Common.Settings.get([Bonfire.UI.Social.Activity.MediaLive, :hide], nil,
+             current_user: Bonfire.Me.Users.get_current(me.id)
+           ) in [nil, false]
+  end
 end

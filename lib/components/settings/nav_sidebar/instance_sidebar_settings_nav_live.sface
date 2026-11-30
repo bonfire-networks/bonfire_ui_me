@@ -1,5 +1,5 @@
 <div>
-  <ul class="menu relative p-0 w-full gap-0 px-0 lg:px-5.5 mt-2">
+  <ul class="menu relative p-0 w-full gap-0 px-0 nav-gutter mt-2">
     <li class="w-full mt-5 first:mt-0">
       <details open class="w-full overflow-hidden">
         <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
