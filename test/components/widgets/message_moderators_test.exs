@@ -18,7 +18,9 @@ defmodule Bonfire.UI.Me.MessageModeratorsTest do
     conn(user: me, account: account)
     |> visit("/about")
     # the header shows a short "Message"; its accessible name says who
-    |> assert_has("[data-role=composer_button][aria-label='Message the moderators']", text: "Message")
+    |> assert_has("[data-role=composer_button][aria-label='Message the moderators']",
+      text: "Message"
+    )
     |> assert_has(
       "[data-role=composer_button][phx-click*='#{bot_id}'][phx-click*='The moderators of this instance']"
     )
@@ -32,7 +34,9 @@ defmodule Bonfire.UI.Me.MessageModeratorsTest do
 
     conn(user: admin, account: account)
     |> visit("/about")
-    |> assert_has("#mods [data-role=widget-user-row] a[href='/character/#{admin.character.username}']")
+    |> assert_has(
+      "#mods [data-role=widget-user-row] a[href='/character/#{admin.character.username}']"
+    )
   end
 
   # What a moderator sees on the notifications page, which applies more than the feed itself: the categories switched on, the audiences hidden.
@@ -88,7 +92,8 @@ defmodule Bonfire.UI.Me.MessageModeratorsTest do
 
         conn()
         |> visit(unquote(page))
-        |> assert_has("#mods a[href^='/remote_interaction?type=message'][aria-label='Message the moderators']",
+        |> assert_has(
+          "#mods a[href^='/remote_interaction?type=message'][aria-label='Message the moderators']",
           text: "Message"
         )
       end
@@ -117,8 +122,9 @@ defmodule Bonfire.UI.Me.MessageModeratorsTest do
 
     conn()
     |> visit("/about")
-    |> assert_has("#mods a[href^='/remote_interaction?type=message'][aria-label='Message the moderators']",
-        text: "Message"
-      )
+    |> assert_has(
+      "#mods a[href^='/remote_interaction?type=message'][aria-label='Message the moderators']",
+      text: "Message"
+    )
   end
 end

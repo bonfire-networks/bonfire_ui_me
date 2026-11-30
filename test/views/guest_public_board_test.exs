@@ -36,13 +36,16 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       |> assert_has("#guest-board-signin[href='/login']", text: "Sign in")
       |> assert_has("#guest-board-signup[href='/signup']", text: "Sign up")
       |> assert_has("#guest-board-nav a[href='/privacy']", text: "Privacy")
-      |> assert_has("#guest-board-nav a[href='#{Bonfire.UI.Common.ImpressumLive.powered_by_url()}']",
+      |> assert_has(
+        "#guest-board-nav a[href='#{Bonfire.UI.Common.ImpressumLive.powered_by_url()}']",
         text: "About Bonfire Networks"
       )
       # the introduction heads Home's sheet: the instance name as the page heading, the tagline, then who is here and whether it takes new members
       |> assert_has("#guest-home h1#about-title", text: GuestBoardLive.instance_name())
       |> assert_has("#guest-home #about-tagline")
-      |> assert_has("#guest-home #community-glance [data-role=joining]", text: "Open to new members")
+      |> assert_has("#guest-home #community-glance [data-role=joining]",
+        text: "Open to new members"
+      )
       # no breadcrumb
       |> refute_has("#guest-board-home", text: "Public activity")
       |> refute_has("#guest-board a", text: "About this community")
@@ -298,7 +301,15 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
     # moderators and rules are on About by default; these tests put them on Home, as an admin can (Widgets › Homepage)
     setup do
       Process.put([:bonfire, Bonfire.Web.Views.HomeLive, :widgets],
-        main: [:intro, :mods, :community_links, :community_rules, :instance_pinned, :groups, :feed]
+        main: [
+          :intro,
+          :mods,
+          :community_links,
+          :community_rules,
+          :instance_pinned,
+          :groups,
+          :feed
+        ]
       )
 
       :ok
@@ -724,7 +735,9 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       |> assert_has("#guest-board[data-page=about] article#about-page")
       |> assert_has("#guest-board article#about-page", count: 1)
       # the tagline is the guest Home's
-      |> assert_has("#guest-board h1#about-title", text: "About " <> GuestBoardLive.instance_name())
+      |> assert_has("#guest-board h1#about-title",
+        text: "About " <> GuestBoardLive.instance_name()
+      )
       |> refute_has("#about-page #about-tagline")
       # what a guest can do without an account is a row of How this community works
       |> assert_has("#community-guest-access", text: "Public posts are readable")
@@ -781,7 +794,9 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       |> assert_has("#community-joining[data-role=signup-closed-note]",
         text: "limited to certain email domains or sign-in services"
       )
-      |> refute_has("#community-joining[data-role=signup-closed-note]", text: "by invitation only")
+      |> refute_has("#community-joining[data-role=signup-closed-note]",
+        text: "by invitation only"
+      )
     end
 
     # new accounts are created on another site (an external sign-up page, as with Ghost)
@@ -803,7 +818,9 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
         "#community-joining[data-role=signup-closed-note] a[href='https://jacobin.de/join']",
         text: "New accounts are created on jacobin.de"
       )
-      |> refute_has("#community-joining[data-role=signup-closed-note]", text: "by invitation only")
+      |> refute_has("#community-joining[data-role=signup-closed-note]",
+        text: "by invitation only"
+      )
     end
 
     test "with an external sign-up page, About's header Sign up links to it, not to a request for an invite" do

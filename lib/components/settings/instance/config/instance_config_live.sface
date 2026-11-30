@@ -127,6 +127,27 @@
             scope={:instance}
           />
         </div>
+        {!-- shown only when the OpenSSL that OTP is built against has ML-DSA (3.5 or later), with the levels it has --}
+        <div class="p-4" :if={:mldsa44 in :crypto.supports(:public_keys)}>
+          <Bonfire.UI.Common.SettingsSelectLive
+            id="pq_signature_level"
+            name={l("Post-quantum signature level")}
+            label_name={l("Post-quantum signature level")}
+            description={l(
+              "Servers that can check post-quantum (ML-DSA) signatures get one from this instance instead of an RSA one, which future quantum computers may be able to forge. Higher levels are stronger, but make each request bigger, and fewer servers accept them. Keys made at another level are kept, so what was already signed with them can still be checked."
+            )}
+            keys={[:activity_pub, :pq_signature_level]}
+            options={for {level, type, label} <- [
+                  {"ml-dsa-44", :mldsa44, l("ML-DSA-44 (recommended: accepted most widely)")},
+                  {"ml-dsa-65", :mldsa65, l("ML-DSA-65 (stronger, larger requests)")},
+                  {"ml-dsa-87", :mldsa87,
+                   l("ML-DSA-87 (strongest, largest requests, refused by some servers)")}
+                ],
+                type in :crypto.supports(:public_keys),
+                do: {level, label}}
+            scope={:instance}
+          />
+        </div>
         <div class="p-4">
           <Bonfire.UI.Common.SettingsToggleLive
             name={l("Invite-only instance")}

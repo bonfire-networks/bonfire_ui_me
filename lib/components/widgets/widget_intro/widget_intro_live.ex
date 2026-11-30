@@ -59,7 +59,10 @@ defmodule Bonfire.UI.Me.WidgetIntroLive do
         l("%{names} and others are here", names: joined)
 
       others > 0 ->
-        lp("%{names} and %{count} other are here", "%{names} and %{count} others are here", others,
+        lp(
+          "%{names} and %{count} other are here",
+          "%{names} and %{count} others are here",
+          others,
           names: joined,
           count: others
         )

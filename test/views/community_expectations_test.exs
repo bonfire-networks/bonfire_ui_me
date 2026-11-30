@@ -13,7 +13,9 @@ defmodule Bonfire.Web.Views.CommunityExpectationsTest do
     |> assert_has("#community-settings [data-role=settings-rows] > li:first-child",
       text: "Joining"
     )
-    |> assert_has("#community-settings #community-guest-access", text: "Public posts are readable")
+    |> assert_has("#community-settings #community-guest-access",
+      text: "Public posts are readable"
+    )
     |> assert_has("#community-settings #community-post-audience")
     |> assert_has("#community-settings #community-report-forwarding")
     |> assert_has("#community-settings #community-interface-language")

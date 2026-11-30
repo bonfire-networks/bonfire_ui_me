@@ -1,6 +1,9 @@
 {!-- stacked, side by side once the widget is wide --}
 <div data-role="widget-body" class="@container">
-  <ul id={@list_id} class="flex flex-col gap-2 @md:flex-row @md:flex-wrap @md:gap-x-6 text-base leading-snug">
+  <ul
+    id={@list_id}
+    class="flex flex-col gap-2 @md:flex-row @md:flex-wrap @md:gap-x-6 text-base leading-snug"
+  >
     {#for {icon, text} <-
         Bonfire.UI.Me.SettingsViewsLive.InstanceSummaryLive.meta_facts_with_icons(
           Bonfire.UI.Me.SettingsViewsLive.InstanceSummaryLive.federation_mode(),

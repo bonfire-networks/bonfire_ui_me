@@ -3,7 +3,10 @@
     <h1 id="about-title" class="type-page-title text-3xl leading-tight text-balance wrap-anywhere">{l("About %{name}", name: Bonfire.UI.Common.GuestBoardLive.instance_name())}</h1>
   {#else}
     <h1 id="about-title" class="sr-only">{Bonfire.UI.Common.GuestBoardLive.instance_name()}</h1>
-    <div id="about-tagline" class="type-page-title text-3xl leading-tight text-balance wrap-anywhere *:m-0">{rich(
+    <div
+      id="about-tagline"
+      class="type-page-title text-3xl leading-tight text-balance wrap-anywhere *:m-0"
+    >{rich(
         Config.get(
           [:ui, :theme, :instance_tagline],
           "Welcome to #{maybe_apply(Bonfire.Application, :name_and_flavour, [], fallback_return: "Bonfire")}"
