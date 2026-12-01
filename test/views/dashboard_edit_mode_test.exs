@@ -392,7 +392,8 @@ defmodule Bonfire.UI.Me.DashboardEditModeTest do
        %{conn: conn, me: me} do
     {:ok, view, _html} = live(conn, "/dashboard")
 
-    for form <- ~w(customize_autoplay customize_hide_media customize_infinite_scroll customize_activity_counts customize_badge_highlight) do
+    for form <-
+          ~w(customize_autoplay customize_hide_media customize_infinite_scroll customize_activity_counts customize_badge_highlight) do
       assert has_element?(view, "[data-customize-panel=habits] form[data-scope=#{form}]")
     end
 
@@ -441,8 +442,15 @@ defmodule Bonfire.UI.Me.DashboardEditModeTest do
       "_quiet" => "true"
     })
 
-    refute has_element?(view, "form[data-scope=customize_activity_counts] [data-role=inherited_setting]")
-    refute has_element?(view, "form[data-scope=customize_hide_media] [data-role=inherited_setting]")
+    refute has_element?(
+             view,
+             "form[data-scope=customize_activity_counts] [data-role=inherited_setting]"
+           )
+
+    refute has_element?(
+             view,
+             "form[data-scope=customize_hide_media] [data-role=inherited_setting]"
+           )
 
     for key <- ["ui:show_activity_counts", "Elixir.Bonfire.UI.Social.Activity.MediaLive:hide"] do
       render_click(view, "Bonfire.Common.Settings:delete", %{
@@ -452,8 +460,16 @@ defmodule Bonfire.UI.Me.DashboardEditModeTest do
       })
     end
 
-    assert has_element?(view, "form[data-scope=customize_activity_counts] [data-role=inherited_setting]")
-    assert has_element?(view, "form[data-scope=customize_hide_media] [data-role=inherited_setting]")
+    assert has_element?(
+             view,
+             "form[data-scope=customize_activity_counts] [data-role=inherited_setting]"
+           )
+
+    assert has_element?(
+             view,
+             "form[data-scope=customize_hide_media] [data-role=inherited_setting]"
+           )
+
     refute render(view) =~ "Settings saved"
   end
 
@@ -492,7 +508,10 @@ defmodule Bonfire.UI.Me.DashboardEditModeTest do
       "_quiet" => "true"
     })
 
-    assert has_element?(view, "form[data-scope=customize_hide_media] [data-role=inherited_setting]")
+    assert has_element?(
+             view,
+             "form[data-scope=customize_hide_media] [data-role=inherited_setting]"
+           )
 
     assert Bonfire.Common.Settings.get([Bonfire.UI.Social.Activity.MediaLive, :hide], nil,
              current_user: Bonfire.Me.Users.get_current(me.id)
