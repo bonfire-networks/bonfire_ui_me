@@ -285,6 +285,35 @@ defmodule Bonfire.UI.Me.DashboardEditModeTest do
     )
   end
 
+  # case pending Ivan's confirmation
+  test "changing the Spotlight's layout from its settings in edit mode saves without a flash",
+       %{conn: conn} do
+    Process.put(@keys, main: [:instance_pinned], sidebar: [:community_rules])
+
+    {:ok, view, _html} = live(conn, "/dashboard")
+
+    form = "[data-widget-id=instance_pinned] form[id$=-settings-form]"
+    assert has_element?(view, "#{form} input[name=_quiet][value=true]")
+
+    view
+    |> element(form)
+    |> render_change(%{
+      "_target" => ["Elixir.Bonfire.UI.Reactions.PinnedCarouselLive", "layout"],
+      "Elixir.Bonfire.UI.Reactions.PinnedCarouselLive" => %{"layout" => "stacked"},
+      "_quiet" => "true"
+    })
+
+    refute render(view) =~ "Settings saved"
+
+    {:ok, view, _html} = live(conn, "/dashboard")
+
+    assert has_element?(
+             view,
+             "[data-widget-id=instance_pinned] [data-role=widget-setting-chip]",
+             "One under the other"
+           )
+  end
+
   test "choosing a feed from the Feed widget's settings in edit mode changes the dashboard's feed",
        %{conn: conn, me: me} do
     Process.put(@keys, main: [:feed], sidebar: [:community_rules])
