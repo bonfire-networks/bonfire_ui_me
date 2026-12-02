@@ -134,15 +134,6 @@
                               />
                             </div>
                           {/if}
-
-                          <StatelessComponent
-                            :if={@character_type == :user and current_user_id(@__context__)}
-                            module={maybe_component(Bonfire.UI.Boundaries.AddToCircleLive, @__context__)}
-                            user_id={id(@user)}
-                            parent_id="profile_hero"
-                            as_icon
-                            button_class="tooltip btn btn-sm btn-circle border border-divider bg-surface text-muted shadow-none hover:bg-fill-strong touch-target-expanded"
-                          />
                         {/if}
 
                         <Bonfire.UI.Me.HeroMoreActionsLive

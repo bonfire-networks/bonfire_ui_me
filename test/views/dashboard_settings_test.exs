@@ -1125,4 +1125,54 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
       refute Enum.any?(options(nil), &(&1.key == :trending_discussions))
     end
   end
+
+  describe "embed codes" do
+    @instance_settings "/settings/instance/dashboard"
+
+    setup do
+      account = fake_account!()
+      {:ok, admin_conn: conn(user: fake_admin!(account), account: account)}
+    end
+
+    defp embed(key), do: "[data-widget-id=#{key}] [data-role=widget-embed]"
+
+    test "an instance tile offers its widget's snippet, with the theme picked", %{
+      admin_conn: admin_conn,
+      me: me
+    } do
+      %{key: key} =
+        Enum.find(shown(me), &Bonfire.UI.Common.Widgets.embeddable(&1.key)) ||
+          flunk("no embeddable widget on the dashboard")
+
+      {:ok, view, _html} = live(admin_conn, @instance_settings)
+
+      assert view |> element("#{embed(key)} [data-role=widget-embed-snippet]") |> render() =~
+               "data-widget=&quot;#{key}&quot;"
+
+      view |> element("#{embed(key)} form") |> render_change(%{"theme" => "dark"})
+
+      assert view |> element("#{embed(key)} [data-role=copy-widget-embed]") |> render() =~
+               "data-theme"
+    end
+
+    test "a tile only signed-in people can see has its embed button disabled", %{
+      admin_conn: admin_conn,
+      me: me
+    } do
+      %{key: key} =
+        Enum.find(shown(me), &is_nil(Bonfire.UI.Common.Widgets.embeddable(&1.key))) ||
+          flunk("no members-only widget on the dashboard")
+
+      {:ok, view, _html} = live(admin_conn, @instance_settings)
+
+      assert has_element?(view, "#{embed(key)} [data-role=widget-embed-disabled][disabled]")
+      refute has_element?(view, "#{embed(key)} [data-role=widget-embed-snippet]")
+    end
+
+    test "a person's own dashboard settings have no embed button", %{conn: conn} do
+      {:ok, view, _html} = live(conn, @settings)
+
+      refute has_element?(view, "[data-role=widget-embed]")
+    end
+  end
 end

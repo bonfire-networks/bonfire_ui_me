@@ -107,7 +107,7 @@
                 {id(@user), e(@user, :profile, :name, nil) || e(@user, :character, :username, l("someone"))}
               ]
             }}
-            class="flex flex-row-reverse justify-end items-center gap-3 text-base-content"
+            class="flex items-center gap-3 w-full text-sm text-base-content"
           />
         {#else}
           <a
@@ -124,6 +124,15 @@
             <span class="flex-1 truncate">{l("Send a message")}</span>
           </a>
         {/if}
+      </li>
+
+      <li :if={@character_type == :user}>
+        <StatelessComponent
+          module={maybe_component(Bonfire.UI.Boundaries.AddToCircleLive, @__context__)}
+          user_id={id(@user)}
+          name={e(@user, :profile, :name, nil)}
+          parent_id={deterministic_dom_id(__MODULE__, id(@user), nil, @parent_id)}
+        />
       </li>
 
       <li class="">
