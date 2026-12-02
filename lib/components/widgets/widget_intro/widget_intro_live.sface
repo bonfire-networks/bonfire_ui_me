@@ -18,8 +18,8 @@
                         src={Media.avatar_url(user)}
                         title={display_name(user)}
                         showing_within={:widget}
-                        wrapper_class="size-6 border-0 avatar !flex"
-                        class="size-6 rounded-full bg-base-100 ring-2 ring-base-100"
+                        wrapper_class="size-7 border-0 avatar !flex"
+                        class="size-7 rounded-full bg-base-100 ring-2 ring-(--stream-canvas)"
                         bg_class="h-full w-full overflow-hidden rounded-full"
                       />
                     {/for}

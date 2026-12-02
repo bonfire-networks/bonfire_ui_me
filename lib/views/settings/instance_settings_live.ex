@@ -18,7 +18,10 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
        section: nil,
        page: "instance_settings",
        trigger_submit: false,
-       scope: :instance
+       scope: :instance,
+       # for the homepage's "Refresh for visitors" button
+       can_configure_instance:
+         Bonfire.Common.Settings.can_configure_instance?(socket)
      )
      # the members' Dashboard tab shows its own sidebar list, so the layout's sidebar is hidden there and back on for any other tab, the Homepage tab included
      |> Phoenix.LiveView.attach_hook(:dashboard_tab_layout, :handle_params, fn params,
@@ -196,27 +199,45 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
     {:noreply, socket}
   end
 
+  # the `:cacheable_page` routes (`lib/bonfire/web/router/routes.ex`), which carry the instance's look; `/about/:section` pages are cleared under `/about` below
+  @guest_pages ["/", "/about", "/conduct", "/privacy", "/impressum", "/changelog"]
+
   @doc """
-  Clears the saved copies of the homepage and About page that visitors are served, so they see the instance's widget changes now. Admins only.
+  Clears the saved copies of the guest pages that visitors are served, so they see the instance's changes now (its homepage, look, name and images). For people who can configure the instance; returns `:ok`, or `{:error, :unauthorized}`.
 
-  That's the pages saved on disk (`Bonfire.UI.Common.StaticGenerator`, which guests are always served from when a page is saved there), cleared right away, and any proxy or CDN set up (`Bonfire.Common.Cache.HTTPPurge`).
+  That's the pages saved on disk (`Bonfire.UI.Common.StaticGenerator`, which guests are always served from when a page is saved there), cleared right away, `/about/<section>` pages included; and, for the pages listed (not each `/about/<section>`), any proxy or CDN set up (`Bonfire.Common.Cache.HTTPPurge`).
   """
-  def handle_event("refresh_homepage", _params, socket) do
-    if maybe_apply(Bonfire.Me.Accounts, :is_admin?, [socket.assigns[:__context__]],
-         fallback_return: nil
-       ) == true do
-      urls = ["/", "/about"]
-      Bonfire.UI.Common.Cache.HTTPPurge.StaticGenerator.bust_urls(urls)
-
-      for adapter <- Bonfire.Common.Cache.HTTPPurge.adapters(),
-          adapter != Bonfire.UI.Common.Cache.HTTPPurge.StaticGenerator do
-        Task.start(fn -> adapter.bust_urls(urls) end)
-      end
-
-      {:noreply, assign_flash(socket, :info, l("Visitors will see your changes now."))}
+  def refresh_guest_pages(socket) do
+    if Bonfire.Common.Settings.can_configure_instance?(socket) do
+      Bonfire.UI.Common.Cache.HTTPPurge.StaticGenerator.bust_urls(@guest_pages)
+      # and every saved page under it, eg. `/about/rules`
+      Bonfire.UI.Common.Cache.HTTPPurge.StaticGenerator.bust_tags(["/about"])
+      purge_proxies()
+      :ok
     else
-      {:noreply, assign_flash(socket, :error, l("Only admins can do this."))}
+      {:error, :unauthorized}
     end
+  end
+
+  # any proxy or CDN set up, in the background
+  defp purge_proxies do
+    for adapter <- Bonfire.Common.Cache.HTTPPurge.adapters(),
+        adapter != Bonfire.UI.Common.Cache.HTTPPurge.StaticGenerator do
+      Task.start(fn -> adapter.bust_urls(@guest_pages) end)
+    end
+  end
+
+  @doc "`refresh_guest_pages/1`, telling the admin how it went: `{:ok, socket}` or `{:error, socket}`, with a flash either way (\"Refresh for visitors\" here, Publish in the site design Studio)."
+  def publish_guest_pages(socket) do
+    case refresh_guest_pages(socket) do
+      :ok -> {:ok, assign_flash(socket, :info, l("Visitors will see your changes now."))}
+      _ -> {:error, assign_flash(socket, :error, l("You can't publish changes to this instance."))}
+    end
+  end
+
+  def handle_event("refresh_homepage", _params, socket) do
+    {_, socket} = publish_guest_pages(socket)
+    {:noreply, socket}
   end
 
   def handle_event("validate", _params, socket) do

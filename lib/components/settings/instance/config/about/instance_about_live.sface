@@ -54,6 +54,7 @@
     module={maybe_component(Bonfire.UI.Common.SettingsLinksEditorLive, @__context__)}
     id="instance_welcome_links_editor"
     scope={:instance}
+    max={6}
     keys={[:ui, :theme, :instance_welcome, :links]}
     name={l("Community Links")}
     description={l("Links shown to visitors on the guest homepage (e.g., forum, chat, documentation).")}

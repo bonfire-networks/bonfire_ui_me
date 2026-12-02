@@ -8,6 +8,8 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
 
   # the people line's wording
   doctest Bonfire.UI.Me.WidgetIntroLive
+  # the board's own helpers (link targets, sheet widths, layout assigns)
+  doctest Bonfire.UI.Common.GuestBoardLive
 
   alias Bonfire.Social.Pins
   alias Bonfire.Posts
@@ -336,7 +338,7 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       |> refute_has("#guest-home [data-widget-id=community_rules]")
     end
 
-    test "by default Home leaves the community links to the footer and About" do
+    test "by default Home leaves the community links out of its widgets and footer, to the header menu and About" do
       Process.delete([:bonfire, Bonfire.Web.Views.HomeLive, :widgets])
 
       Process.put([:bonfire, :ui, :theme, :instance_welcome, :links], [
@@ -346,7 +348,8 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       conn()
       |> get_conn_render("/?cache=skip")
       |> refute_has("#guest-home [data-widget-id=community_links]")
-      |> assert_has("#guest-board-footer a[href='https://example.org/handbook']")
+      |> assert_has("#guest-board-nav [data-role=guest-board-menu-link] a[href='https://example.org/handbook']")
+      |> refute_has("#guest-board-footer a[href='https://example.org/handbook']")
 
       conn()
       |> get_conn_render("/about?cache=skip")
@@ -705,7 +708,7 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
 
       conn()
       |> get_conn_render("/about")
-      # About is how the place is run: its links are a section there too (and in the footer)
+      # About is how the place is run: its links are a section there too (and in the header's menu)
       |> assert_has("#about-page #community-links a[href='https://example.org/handbook']")
       |> assert_has(
         "#mods [data-role=widget-user-row] a[href='/character/#{admin.character.username}']",

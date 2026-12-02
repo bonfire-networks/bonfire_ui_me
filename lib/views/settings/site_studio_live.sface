@@ -1,0 +1,456 @@
+{!-- the whole screen: a top bar, the preview, and the inspector. Tabs and preview size are browser state (`data-studio-tab`, `data-device`), as Customize's tabs are --}
+<div
+  id="site_studio"
+  data-studio-tab="look"
+  data-device="desktop"
+  class="fixed inset-0 z-50 flex flex-col bg-base-300 text-base-content"
+>
+  <header class="flex items-center gap-3 h-14 shrink-0 px-3 bg-base-100 border-b border-divider">
+    <a
+      href={~p"/settings/instance"}
+      class="btn btn-sm btn-ghost btn-circle"
+      aria-label={l("Back to instance settings")}
+    >
+      <#Icon iconify="ph:caret-left" class="size-4" />
+    </a>
+    <h1 class="type-name">{l("Site design")}</h1>
+
+    {!-- `RadioGroup` (radio_group.js): one Tab stop, arrow keys between the buttons --}
+    <div
+      id="site_studio_devices"
+      phx-hook="RadioGroup"
+      role="radiogroup"
+      aria-label={l("Preview size")}
+      class="flex gap-0.5 p-0.5 mx-auto rounded-full bg-fill-strong"
+    >
+      {!-- two buttons written out: `#Icon` takes its icon name as a literal --}
+      <button
+        type="button"
+        role="radio"
+        aria-checked="true"
+        data-device-button="desktop"
+        phx-click={Bonfire.UI.Me.SiteStudioLive.show_device("desktop")}
+        title={l("Desktop")}
+        class="inline-flex items-center justify-center h-8 w-10 rounded-full text-muted focus-ring hover:text-base-content aria-checked:bg-base-100 aria-checked:text-base-content aria-checked:shadow-sm"
+      >
+        <#Icon iconify="ph:desktop" class="size-4" />
+        <span class="sr-only">{l("Desktop")}</span>
+      </button>
+      <button
+        type="button"
+        role="radio"
+        aria-checked="false"
+        data-device-button="mobile"
+        phx-click={Bonfire.UI.Me.SiteStudioLive.show_device("mobile")}
+        title={l("Phone")}
+        class="inline-flex items-center justify-center h-8 w-10 rounded-full text-muted focus-ring hover:text-base-content aria-checked:bg-base-100 aria-checked:text-base-content aria-checked:shadow-sm"
+      >
+        <#Icon iconify="ph:device-mobile" class="size-4" />
+        <span class="sr-only">{l("Phone")}</span>
+      </button>
+    </div>
+
+    {!-- since this page opened: a change makes it "Unpublished changes" until Publish (changes saved before it opened aren't known). Always there, empty at first, so a screen reader announces each change --}
+    <span
+      data-role="publish_status"
+      role="status"
+      class="flex items-center gap-1.5 type-caption text-muted"
+    >
+      <span
+        :if={not is_nil(@unpublished)}
+        aria-hidden="true"
+        class={"size-1.5 rounded-full", "bg-warning": @unpublished, "bg-success": !@unpublished}
+      />
+      {if not is_nil(@unpublished), do: if(@unpublished, do: l("Unpublished changes"), else: l("Published"))}
+    </span>
+    {!-- the preview on its own: `/` would take a signed-in admin to their dashboard --}
+    <a href={~p"/settings/instance/site/preview"} target="_blank" rel="noopener" class="btn btn-sm btn-ghost text-muted">
+      {l("View site")}
+      <span class="sr-only">{l("(opens in a new tab)")}</span>
+    </a>
+    {!-- neutral, not the admin's own accent: the Studio's chrome stays out of the way of the colours being chosen --}
+    <button
+      type="button"
+      phx-click="publish"
+      data-role="publish"
+      title={l("Visitors may be shown a saved copy of a page for a while. Publishing shows them your changes now.")}
+      aria-describedby="site_studio_publish_help"
+      class="btn btn-sm btn-neutral opaque-on-click"
+    >{l("Publish")}</button>
+    <span id="site_studio_publish_help" class="sr-only">{l("Visitors may be shown a saved copy of a page for a while. Publishing shows them your changes now.")}</span>
+  </header>
+
+  <div class="flex flex-1 min-h-0">
+    <Bonfire.UI.Me.SiteStudioPreviewLive />
+
+    {!-- Homepage tab: the widgets in edit mode where the preview was, at the homepage's width; `contain-layout` keeps edit mode's Undo bar inside this area --}
+    <div
+      id="site_studio_homepage"
+      class="hidden flex-1 min-w-0 overflow-y-auto overscroll-contain px-6 py-8 contain-layout in-data-[studio-tab=homepage]:block"
+    >
+      <div class="mx-auto flex max-w-180 flex-col gap-4">
+        <div class="flex flex-col gap-1 px-4">
+          <h2 class="type-heading">{l("Homepage")}</h2>
+          <p class="type-meta text-muted">{l("What the homepage shows, and in which order. Drag to move, − to remove, + to add.")}</p>
+        </div>
+        <Bonfire.UI.Common.SettingsWidgetsLive
+          place={Bonfire.Web.Views.HomeLive}
+          widgets={@widgets_editing}
+          scope={:instance}
+        />
+      </div>
+    </div>
+
+    <aside
+      aria-label={l("Site design settings")}
+      class="flex flex-col w-95 shrink-0 min-h-0 bg-base-100 border-l border-divider"
+    >
+      <div
+        id="site_studio_tabs"
+        phx-hook="RadioGroup"
+        role="radiogroup"
+        aria-label={l("Settings")}
+        class="flex gap-1 px-4 pt-3 border-b border-divider"
+      >
+        <button
+          :for={{tab, label} <- [{"header", l("Header")}, {"look", l("Look")}, {"homepage", l("Homepage")}]}
+          type="button"
+          role="radio"
+          aria-checked={to_string(tab == "look")}
+          data-studio-tab-button={tab}
+          phx-click={Bonfire.UI.Me.SiteStudioLive.show_tab(tab)}
+          class="-mb-px px-2.5 pt-2 pb-3 type-meta text-muted border-b-2 border-transparent focus-ring hover:text-base-content aria-checked:text-base-content aria-checked:font-medium aria-checked:border-base-content"
+        >{label}</button>
+      </div>
+
+      <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pb-10">
+        {!-- HEADER: the header's layout, the instance's links in it (its community links, also on the About tab), and the announcement above it --}
+        <section
+          data-studio-panel="header"
+          aria-label={l("Header")}
+          class="hidden divide-y divide-divider in-data-[studio-tab=header]:block"
+        >
+          <form
+            id="site_studio_header_form"
+            class="flex flex-col gap-3 py-4"
+            phx-change="Bonfire.Common.Settings:set"
+            phx-auto-recover="ignore"
+          >
+            <input type="hidden" name="_quiet" value="true">
+            <input type="hidden" name="scope" value="instance">
+            <span id="site_studio_header_label" class="type-meta font-medium">{l("Layout")}</span>
+            <div role="radiogroup" aria-labelledby="site_studio_header_label" class="grid grid-cols-3 gap-2">
+              <label
+                :for={{value, label} <- [
+                  {"logo_left", l("Logo left")},
+                  {"masthead", l("Masthead")},
+                  {"minimal", l("Minimal")}
+                ]}
+                class="cursor-pointer"
+              >
+                <input
+                  type="radio"
+                  name="ui[theme][guest_header]"
+                  value={value}
+                  checked={value == @guest_header}
+                  class="peer sr-only"
+                />
+                <span class="flex flex-col gap-2 p-2 rounded-box border border-divider bg-base-100 transition-shadow duration-150 motion-reduce:transition-none peer-checked:border-base-content peer-checked:ring-1 peer-checked:ring-base-content peer-focus-visible:outline-2 peer-focus-visible:outline-primary">
+                  {!-- a small drawing of each layout: the logo, the name, the links and the join button --}
+                  <span class="grid place-items-center h-13 px-2 rounded-field bg-base-200" aria-hidden="true">
+                    {#case value}
+                      {#match "masthead"}
+                        <span class="flex w-full flex-col items-center gap-1">
+                          <span class="h-1.5 w-1/3 rounded-full bg-muted" />
+                          <span class="flex gap-1">
+                            <span class="h-1 w-3 rounded-full bg-subtle" />
+                            <span class="h-1 w-3 rounded-full bg-subtle" />
+                            <span class="h-1 w-3 rounded-full bg-subtle" />
+                          </span>
+                        </span>
+                      {#match "logo_left"}
+                        <span class="flex w-full items-center gap-1">
+                          <span class="size-2 rounded-xs bg-primary" />
+                          <span class="h-1 w-1/5 rounded-full bg-muted" />
+                          <span class="h-1 w-2 rounded-full bg-subtle" />
+                          <span class="h-1 w-2 rounded-full bg-subtle" />
+                          <span class="ml-auto h-2 w-4 rounded-full bg-primary" />
+                        </span>
+                      {#match _}
+                        <span class="flex w-full items-center gap-1">
+                          <span class="size-2 rounded-xs bg-primary" />
+                          <span class="h-1 w-1/4 rounded-full bg-muted" />
+                          <span class="ml-auto h-2 w-4 rounded-full bg-primary" />
+                          <span class="flex flex-col gap-0.5">
+                            <span class="h-0.5 w-2 rounded-full bg-subtle" />
+                            <span class="h-0.5 w-2 rounded-full bg-subtle" />
+                          </span>
+                        </span>
+                    {/case}
+                  </span>
+                  <span class="px-0.5 type-caption font-medium">{label}</span>
+                </span>
+              </label>
+            </div>
+          </form>
+
+          <div role="group" aria-labelledby="site_studio_links_label" class="flex flex-col gap-3 py-4">
+            <div class="flex items-baseline justify-between gap-2">
+              <span id="site_studio_links_label" class="type-meta font-medium">{l("Header links")}</span>
+              <span class="type-caption text-muted">{l("In the menu on phones, and always with Minimal")}</span>
+            </div>
+            <Bonfire.UI.Common.SettingsLinksEditorLive
+              id="site_studio_links"
+              keys={[:ui, :theme, :instance_welcome, :links]}
+              scope={:instance}
+              max={6}
+              submit_class="btn btn-sm btn-neutral"
+            />
+          </div>
+
+          {!-- flipping the switch saves the whole form, typed line included (`announcement_change`); typing alone waits for Save. The hidden "false" is what an unchecked switch sends --}
+          <form
+            id="site_studio_announcement_form"
+            class="flex flex-col gap-3 py-4"
+            phx-change="announcement_change"
+            phx-submit="Bonfire.Common.Settings:set"
+            phx-auto-recover="ignore"
+          >
+            <input type="hidden" name="scope" value="instance">
+            <div class="flex items-center justify-between gap-2">
+              <label for="site_studio_announcement" class="type-meta font-medium">{l("Announcement")}</label>
+              <input type="hidden" name="ui[theme][guest_announcement_on]" value="false">
+              <input
+                id="site_studio_announcement_on"
+                type="checkbox"
+                name="ui[theme][guest_announcement_on]"
+                value="true"
+                checked={@announcement_on}
+                aria-label={l("Show the announcement")}
+                class="toggle toggle-sm shrink-0 focus-ring"
+              />
+            </div>
+            <textarea
+              id="site_studio_announcement"
+              name="ui[theme][guest_announcement]"
+              rows="2"
+              phx-debounce="500"
+              placeholder={l("A line above the header, for visitors")}
+              class="textarea w-full"
+            >{@announcement}</textarea>
+            <div class="flex items-start justify-between gap-3">
+              <p class="type-caption text-muted">{l("Visitors only. Members see their own notifications.")}</p>
+              <button type="submit" data-role="save_announcement" class="btn btn-sm btn-neutral shrink-0">{l("Save")}</button>
+            </div>
+          </form>
+        </section>
+
+        {!-- LOOK: the instance's own keys, so this is the look visitors get and new members start with. Every form opts out of form recovery, as Customize's do --}
+        <section
+          data-studio-panel="look"
+          aria-label={l("Look")}
+          class="hidden divide-y divide-divider in-data-[studio-tab=look]:block"
+        >
+          <form
+            id="site_studio_theme_mode_form"
+            class="py-4"
+            phx-change="Bonfire.Common.Settings:set"
+            phx-auto-recover="ignore"
+          >
+            <input type="hidden" name="_quiet" value="true">
+            <Bonfire.UI.Common.SettingsRadiosLive
+              variant={:theme_cards}
+              theme_names={Bonfire.UI.Common.ThemeHelper.theme_config(%{})}
+              keys={[:ui, :theme, :preferred]}
+              name={l("Appearance")}
+              description={l("Automatic follows each visitor's device")}
+              options={[{"system", l("Automatic")}, {"light", l("Light")}, {"dark", l("Dark")}]}
+              default_value="system"
+              scope={:instance}
+            />
+          </form>
+
+          <form
+            id="site_studio_accent_form"
+            class="py-4"
+            phx-change="Bonfire.Common.Settings:set"
+            phx-auto-recover="ignore"
+          >
+            <input type="hidden" name="_quiet" value="true">
+            <Bonfire.UI.Common.SettingsRadiosLive
+              variant={:swatches}
+              keys={[:ui, :theme, :accent]}
+              name={l("Accent")}
+              description={l("Buttons, links and the join button")}
+              options={[
+                {"blue", l("Blue")},
+                {"ember", l("Ember")},
+                {"moss", l("Moss")},
+                {"plum", l("Plum")},
+                {"ink", l("Ink")}
+              ]}
+              scope={:instance}
+            />
+            {!-- the instance's own colours are the custom palette, which applies when Appearance is "Custom" (set there) --}
+            <a
+              href={~p"/settings/instance/preferences"}
+              class="inline-flex items-center gap-1 mt-3 type-caption text-muted hover:text-base-content"
+            >
+              {l("Custom colours")}
+              <#Icon iconify="ph:arrow-up-right" class="size-3" />
+            </a>
+          </form>
+
+          <form
+            id="site_studio_font_form"
+            class="py-4"
+            phx-change="Bonfire.Common.Settings:set"
+            phx-auto-recover="ignore"
+          >
+            <input type="hidden" name="_quiet" value="true">
+            <Bonfire.UI.Common.SettingsRadiosLive
+              variant={:fonts}
+              keys={[:ui, :font_family]}
+              name={l("Typeface")}
+              description={l("Used for all text")}
+              options={Settings.get([:ui, :font_families], ["Inter"], context: @__context__)}
+              scope={:instance}
+            />
+          </form>
+
+          {!-- the Studio's own tiles, each drawing its corner, rather than a segmented control: you see the shape before picking it --}
+          <form
+            id="site_studio_corners_form"
+            class="flex flex-col gap-3 py-4"
+            phx-change="Bonfire.Common.Settings:set"
+            phx-auto-recover="ignore"
+          >
+            <input type="hidden" name="_quiet" value="true">
+            <input type="hidden" name="scope" value="instance">
+            <div class="flex flex-col gap-0.5">
+              <span id="site_studio_corners_label" class="type-meta font-medium">{l("Corners")}</span>
+              <span class="type-caption text-muted">{l("Cards, images and buttons on the pages visitors see")}</span>
+            </div>
+            <div role="radiogroup" aria-labelledby="site_studio_corners_label" class="grid grid-cols-3 gap-2">
+              <label
+                :for={{value, label, shape} <- [
+                  {"sharp", l("Sharp"), "rounded-xs"},
+                  {"soft", l("Soft"), "rounded-field"},
+                  {"round", l("Round"), "rounded-full"}
+                ]}
+                class="cursor-pointer"
+              >
+                <input
+                  type="radio"
+                  name="ui[theme][guest_corners]"
+                  value={value}
+                  checked={value == @guest_corners}
+                  class="peer sr-only"
+                />
+                <span class="flex flex-col gap-2 p-2 rounded-box border border-divider bg-base-100 transition-shadow duration-150 motion-reduce:transition-none peer-checked:border-base-content peer-checked:ring-1 peer-checked:ring-base-content peer-focus-visible:outline-2 peer-focus-visible:outline-primary">
+                  <span class="grid place-items-center h-13 rounded-field bg-base-200" aria-hidden="true">
+                    <span class={"w-1/2 h-6.5 border-2 border-current text-muted", shape} />
+                  </span>
+                  <span class="px-0.5 type-caption font-medium">{label}</span>
+                </span>
+              </label>
+            </div>
+          </form>
+
+          <form
+            id="site_studio_name_form"
+            class="flex flex-col gap-2 py-4"
+            phx-submit="Bonfire.Common.Settings:set"
+            phx-auto-recover="ignore"
+          >
+            <input type="hidden" name="scope" value="instance">
+            <label for="site_studio_name" class="type-meta font-medium">{l("Name")}</label>
+            {!-- saved with its button, not as you type --}
+            <div class="flex items-center gap-2">
+              <input
+                id="site_studio_name"
+                name="ui[theme][instance_name]"
+                type="text"
+                value={@instance_name}
+                placeholder={Bonfire.UI.Common.GuestBoardLive.instance_name()}
+                class="input w-full min-w-0"
+              />
+              <button type="submit" data-role="save_name" class="btn btn-sm btn-neutral shrink-0">{l("Save")}</button>
+            </div>
+          </form>
+
+          {!-- the homepage's opening words: the big title (the tagline) and the welcome text under it, the same keys the About tab edits; saved together with the button --}
+          <form
+            id="site_studio_intro_form"
+            class="flex flex-col gap-3 py-4"
+            phx-submit="Bonfire.Common.Settings:set"
+            phx-auto-recover="ignore"
+          >
+            <input type="hidden" name="scope" value="instance">
+            <div class="flex flex-col gap-2">
+              <label for="site_studio_tagline" class="type-meta font-medium">{l("Headline")}</label>
+              <input
+                id="site_studio_tagline"
+                name="ui[theme][instance_tagline]"
+                type="text"
+                value={@instance_tagline}
+                placeholder={l("Say who it's for, in one line")}
+                class="input w-full"
+              />
+            </div>
+            <div class="flex flex-col gap-2">
+              <label for="site_studio_welcome" class="type-meta font-medium">{l("Welcome text")}</label>
+              <textarea
+                id="site_studio_welcome"
+                name="ui[theme][instance_welcome][description]"
+                rows="4"
+                class="textarea w-full"
+              >{@welcome_text}</textarea>
+            </div>
+            <div class="flex items-start justify-between gap-3">
+              <p class="type-caption text-muted">{l("Under the banner on the homepage, and on About. The welcome text supports Markdown.")}</p>
+              <button type="submit" data-role="save_intro" class="btn btn-sm btn-neutral shrink-0">{l("Save")}</button>
+            </div>
+          </form>
+
+          {!-- the same upload components as the instance's config tab, which save on their own --}
+          <div class="flex flex-col gap-3 py-4">
+            <span class="type-meta font-medium">{l("Banner and icon")}</span>
+            <StatefulComponent
+              module={maybe_component(Bonfire.Files.Web.UploadBannerLive, @__context__)}
+              id={:site_studio_banner}
+              object={:instance}
+              boundary_verb={:edit}
+              src={Settings.get([:bonfire, :ui, :theme, :instance_image], "", :instance)}
+              set_field={[:bonfire, :ui, :theme, :instance_image]}
+              set_fn={&Bonfire.UI.Me.SiteStudioLive.set_image_setting/5}
+            />
+            <StatefulComponent
+              module={maybe_component(Bonfire.Files.Web.UploadIconLive, @__context__)}
+              id={:site_studio_icon}
+              container_class="relative bg-base-100 flex-shrink-0 block size-16 overflow-hidden rounded-box ring-1 ring-divider"
+              class="inline-block size-16"
+              object={:instance}
+              boundary_verb={:edit}
+              uploader={Bonfire.Files.InstanceIconUploader}
+              src={Settings.get([:bonfire, :ui, :theme, :instance_icon], "", :instance)}
+              set_field={[:bonfire, :ui, :theme, :instance_icon]}
+              set_fn={&Bonfire.UI.Me.SiteStudioLive.set_image_setting/5}
+            />
+            <p class="type-caption text-muted">{l("A square icon, at least 512×512 pixels. The preview shows a new image after it reloads.")}</p>
+          </div>
+          <p class="py-4 type-caption text-muted">{l("This is the look visitors see and new members start with. Members can still pick their own.")}</p>
+        </section>
+
+        {!-- HOMEPAGE: the widgets are edited in the main area (`#site_studio_homepage`); the panel only says so --}
+        <section
+          data-studio-panel="homepage"
+          aria-label={l("Homepage")}
+          class="hidden py-4 in-data-[studio-tab=homepage]:block"
+        >
+          <p class="type-meta text-muted">{l("Arrange the homepage on the left: drag a widget to move it, − to remove it, + to add one. Header and Look show the preview again, with your changes.")}</p>
+        </section>
+      </div>
+    </aside>
+  </div>
+</div>

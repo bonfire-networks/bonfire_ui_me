@@ -64,6 +64,16 @@ defmodule Bonfire.UI.Me.Routes do
         plug(Bonfire.UI.Me.Plugs.AdminRequired)
       end
 
+      # pages for people who can configure the instance (`can?(:configure, :instance)`), behind `:account_required`
+      pipeline :instance_configure_required do
+        plug(Bonfire.UI.Me.Plugs.InstanceConfigureRequired)
+      end
+
+      # the same check, then the page renders as a visitor sees it (the site design preview)
+      pipeline :instance_preview_as_guest do
+        plug(Bonfire.UI.Me.Plugs.InstanceConfigureRequired, as_guest: true)
+      end
+
       # pages anyone can view
       scope "/", Bonfire.UI.Me do
         pipe_through(:browser)
@@ -220,6 +230,18 @@ defmodule Bonfire.UI.Me.Routes do
         live("/settings/account/:tab", SettingsLive, :account, as: :account_settings)
         live("/settings/account/:tab/:id", SettingsLive, :account, as: :account_settings)
         live("/settings/account/:tab/:id/:section", SettingsLive, :account, as: :account_settings)
+
+        # the site design Studio, full-screen, before `/settings/instance/:tab` which would otherwise take it
+        scope "/settings/instance/site" do
+          pipe_through(:instance_configure_required)
+          live("/", SiteStudioLive, :instance, as: :site_studio)
+        end
+
+        # the guest Home rendered as a visitor sees it, framed by the Studio
+        scope "/settings/instance/site/preview" do
+          pipe_through(:instance_preview_as_guest)
+          live("/", SiteStudioHomePreviewLive, :preview, as: :site_preview)
+        end
 
         live("/settings/instance", InstanceSettingsLive, :instance, as: :instance_settings)
         live("/settings/instance/:tab", InstanceSettingsLive, :instance, as: :instance_settings)

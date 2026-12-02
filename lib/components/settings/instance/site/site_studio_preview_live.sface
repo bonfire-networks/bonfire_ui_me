@@ -1,0 +1,27 @@
+<section
+  id="site_studio_preview"
+  :hook
+  aria-label={l("Preview")}
+  class="flex flex-1 min-w-0 justify-center p-6 overflow-hidden in-data-[studio-tab=homepage]:hidden"
+>
+  {!-- a browser window around the page, as in the prototype; at phone width the bar goes --}
+  <div class="flex flex-col w-full h-full max-w-full overflow-hidden rounded-box bg-base-100 border border-divider shadow-lg transition-[max-width] duration-(--transition-duration-base) ease-out-expo motion-reduce:transition-none in-data-[device=mobile]:max-w-97.5">
+    <div
+      aria-hidden="true"
+      class="flex items-center gap-1.5 h-8 shrink-0 px-3 border-b border-divider in-data-[device=mobile]:hidden"
+    >
+      <span class="size-2 rounded-full bg-fill-strong" />
+      <span class="size-2 rounded-full bg-fill-strong" />
+      <span class="size-2 rounded-full bg-fill-strong" />
+      <span class="mx-auto px-3.5 py-0.5 rounded-full bg-fill type-caption text-muted">{host()}</span>
+    </div>
+    {!-- `phx-update="ignore"` so a re-render of the Studio never resets the frame --}
+    <iframe
+      id="site_preview"
+      phx-update="ignore"
+      src={~p"/settings/instance/site/preview"}
+      title={l("Preview of your homepage, as visitors see it")}
+      class="flex-1 w-full min-h-0 bg-base-100"
+    ></iframe>
+  </div>
+</section>

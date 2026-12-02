@@ -29,10 +29,9 @@
             opts={role: "tab", "aria-selected": to_string(@place == "home")}
           >{l("Homepage (visitors)")}</LinkPatchLive>
         </div>
-        {!-- the homepage's refresh, for admins (who can clear the copies visitors get); outside the tablist, which holds only tabs --}
+        {!-- the homepage's refresh, for people who can configure the instance (who can clear the copies visitors get); outside the tablist, which holds only tabs --}
         <button
-          :if={@place == "home" and
-            maybe_apply(Bonfire.Me.Accounts, :is_admin?, [@__context__], fallback_return: nil) == true}
+          :if={@place == "home" and @can_configure_instance}
           type="button"
           data-role="refresh_homepage"
           phx-click="refresh_homepage"
