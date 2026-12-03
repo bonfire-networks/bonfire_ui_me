@@ -9,7 +9,7 @@
     <LinkLive
       to={~p"/settings/instance"}
       class="btn btn-sm btn-ghost btn-circle"
-      aria-label={l("Back to instance settings")}
+      label={l("Back to instance settings")}
     >
       <#Icon iconify="ph:caret-left" class="size-4" />
     </LinkLive>

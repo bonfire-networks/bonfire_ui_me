@@ -104,7 +104,7 @@
         <li>
           <LinkLive
             to={~p"/settings/instance/site"}
-            data-role="site_studio_link"
+            opts={"data-role": "site_studio_link"}
             class={[
               "nav-row transition-colors duration-150",
               Bonfire.UI.Common.LinkWidgetLive.active_link_class(false)
