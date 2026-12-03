@@ -9,9 +9,9 @@
         followers_count: followers_count,
         following_count: following_count,
         user_federating?: user_federating?,
-        blocked_count: blocked_count,
-        ghosted_count: ghosted_count,
-        silenced_count: silenced_count,
+        blocked_count: _blocked_count,
+        ghosted_count: _ghosted_count,
+        silenced_count: _silenced_count,
         undiscoverable?: undiscoverable?,
         search_indexing_disabled?: search_indexing_disabled?
       }}

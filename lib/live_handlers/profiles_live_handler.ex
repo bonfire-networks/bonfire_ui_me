@@ -6,7 +6,7 @@ defmodule Bonfire.Me.Profiles.LiveHandler do
   alias Bonfire.Me.Integration
   alias Bonfire.Me.Users
 
-  def handle_event("validate", params, socket) do
+  def handle_event("validate", _params, socket) do
     {:noreply, socket}
   end
 
@@ -309,8 +309,8 @@ defmodule Bonfire.Me.Profiles.LiveHandler do
         do: l("Your profile"),
         else: name
 
-    weather_widget_enabled =
-      Settings.get([Bonfire.Geolocate, :weather], nil, current_user: current_user)
+    # weather_widget_enabled =
+    #   Settings.get([Bonfire.Geolocate, :weather], nil, current_user: current_user)
 
     recent_publication_widget_enabled =
       Settings.get([Bonfire.OpenScience, :recent_publication_widget], false,

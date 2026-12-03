@@ -7,7 +7,7 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.SharedUserLive do
 
   @doc "The specific users co-managing this organisation profile (the invited co-managers and the creator) — the roster's display identities. Never the account's other personas, so nothing leaks."
   def caretaker_users(current_user) do
-    list = Bonfire.Me.SharedUsers.list_linked_users(current_user)
+    Bonfire.Me.SharedUsers.list_linked_users(current_user)
 
     # # TODO: remove this once the roster is always correct and never empty
     # (if show_me_row?(current_user, list),
