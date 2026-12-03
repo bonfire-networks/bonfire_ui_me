@@ -293,13 +293,7 @@
               keys={[:ui, :theme, :accent]}
               name={l("Accent")}
               description={l("Buttons, links and the join button")}
-              options={[
-                {"blue", l("Blue")},
-                {"ember", l("Ember")},
-                {"moss", l("Moss")},
-                {"plum", l("Plum")},
-                {"ink", l("Ink")}
-              ]}
+              options={Bonfire.UI.Common.ThemeHelper.accent_options()}
               scope={:instance}
             />
             {!-- the instance's own colours are the custom palette, which applies when Appearance is "Custom" (set there) --}

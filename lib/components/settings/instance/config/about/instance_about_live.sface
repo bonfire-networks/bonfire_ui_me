@@ -56,7 +56,7 @@
     scope={:instance}
     max={Bonfire.UI.Common.GuestBoardLive.max_header_links()}
     keys={[:ui, :theme, :instance_welcome, :links]}
-    name={l("Community Links")}
+    name={l("Header links")}
     description={l("Links shown to visitors on the guest homepage (e.g., forum, chat, documentation).")}
   />
 
