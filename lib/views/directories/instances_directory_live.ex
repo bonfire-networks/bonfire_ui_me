@@ -60,12 +60,17 @@ defmodule Bonfire.UI.Me.InstancesDirectoryLive do
 
   defp list_instances(attrs) do
     %{edges: instances, page_info: page_info} =
-      Instances.list_paginated(attrs)
+      maybe_apply(Instances, :list_paginated, [attrs],
+        fallback_return: %{edges: [], page_info: nil}
+      )
 
     peer_ids = Enum.map(instances, & &1.id)
 
-    user_counts = Instances.count_users_by_peer_ids(peer_ids)
-    last_activities = Instances.last_activity_by_peer_ids(peer_ids)
+    user_counts =
+      maybe_apply(Instances, :count_users_by_peer_ids, [peer_ids], fallback_return: %{})
+
+    last_activities =
+      maybe_apply(Instances, :last_activity_by_peer_ids, [peer_ids], fallback_return: %{})
 
     instances_metadata =
       Map.new(instances, fn instance ->
