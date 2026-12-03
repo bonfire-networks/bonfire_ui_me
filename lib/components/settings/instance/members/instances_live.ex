@@ -38,18 +38,22 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.InstancesLive do
 
   def list_instances(attrs \\ nil) do
     %{edges: instances, page_info: page_info} =
-      Instances.list_paginated(
-        skip_boundary_check: true,
-        paginate: input_to_atoms(attrs)
+      maybe_apply(
+        Instances,
+        :list_paginated,
+        [[skip_boundary_check: true, paginate: input_to_atoms(attrs)]],
+        fallback_return: %{edges: [], page_info: nil}
       )
 
     peer_ids = Enum.map(instances, & &1.id)
 
     # Batch query for user counts (single query instead of N+1)
-    user_counts = Instances.count_users_by_peer_ids(peer_ids)
+    user_counts =
+      maybe_apply(Instances, :count_users_by_peer_ids, [peer_ids], fallback_return: %{})
 
     # Batch query for last activity timestamps
-    last_activities = Instances.last_activity_by_peer_ids(peer_ids)
+    last_activities =
+      maybe_apply(Instances, :last_activity_by_peer_ids, [peer_ids], fallback_return: %{})
 
     # TODO: implement `Bonfire.Boundaries.Blocks.LiveHandler.update_many` so we don't do n+1 on these!
     # For now, keep the existing block status computation

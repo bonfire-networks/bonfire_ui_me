@@ -25,10 +25,12 @@ defmodule Bonfire.UI.Me.UsersDirectoryLive do
           if instance = params["instance"] do
             case uid(instance) do
               nil ->
-                Bonfire.Federate.ActivityPub.Instances.get_by_domain(instance)
+                maybe_apply(Bonfire.Federate.ActivityPub.Instances, :get_by_domain, [instance])
 
               instance_id ->
-                from_ok(Bonfire.Federate.ActivityPub.Instances.get_by_id(instance_id))
+                from_ok(
+                  maybe_apply(Bonfire.Federate.ActivityPub.Instances, :get_by_id, [instance_id])
+                )
             end
           end
           |> debug("instanceeee")

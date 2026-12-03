@@ -9,7 +9,7 @@
     >{rich(
         Config.get(
           [:ui, :theme, :instance_tagline],
-          "Welcome to #{maybe_apply(Bonfire.Application, :name_and_flavour, [], fallback_return: "Bonfire")}"
+          "Welcome to #{if app = Config.app_module(), do: app.name_and_flavour(), else: "Bonfire"}"
         )
       )}</div>
   {/if}
