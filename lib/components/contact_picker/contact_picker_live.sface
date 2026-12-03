@@ -1,0 +1,168 @@
+<div class="flex flex-col h-full bonfire-wrapper">
+  {!-- Header --}
+  <div class="sticky top-0 z-50">
+    <div class="pb-2 flex items-center gap-3 justify-between">
+      <div class="flex items-center gap-3">
+        <button
+          :if={@back_event}
+          phx-click={@back_event}
+          class="btn btn-ghost btn-sm btn-circle"
+          aria-label={l("Back")}
+        >
+          <#Icon iconify="ph:arrow-left" class="size-4" />
+        </button>
+        <h3 class="text-base flex-1">
+          {@title || l("New message")}
+        </h3>
+      </div>
+      {!-- Submit button --}
+      {#if @show_submit and @selected_recipients != []}
+        <button
+          phx-click={@submit_event}
+          phx-value-people={selected_ids(@selected_recipients, "user")}
+          phx-value-circles={selected_ids(@selected_recipients, "circle")}
+          {...Map.new(@submit_values, fn {name, value} -> {:"phx-value-#{name}", value} end)}
+          data-role="contact_picker_submit"
+          class="btn btn-primary btn-sm"
+        >
+          {@submit_label || l("Compose")}
+        </button>
+      {/if}
+    </div>
+
+    {!-- Search input --}
+    <div class="pb-2">
+      <form phx-change="search_contacts" phx-target={@myself}>
+        <label class="input-sm border-hair border-divider input w-full">
+          <#Icon iconify="ph:magnifying-glass-duotone" class="size-5 text-muted" />
+          <input
+            type="search"
+            name="search"
+            placeholder={@search_placeholder || l("Search people...")}
+            value={@search_text}
+            phx-debounce="300"
+            class="grow"
+            autofocus
+          />
+        </label>
+      </form>
+    </div>
+
+    {!-- Selected recipients chips --}
+    {#if @selected_recipients != []}
+      <div class="pb-2 flex flex-wrap gap-1.5">
+        {#for recipient <- @selected_recipients}
+          <span data-role="contact_picker_selected" class="badge badge-primary badge-sm gap-1">
+            {elem(recipient, 1)}
+            <button
+              phx-click={@toggle_event}
+              phx-target={@toggle_target}
+              phx-value-id={elem(recipient, 0)}
+              phx-value-name={elem(recipient, 1)}
+              phx-value-type={selected_type(recipient)}
+              class="btn btn-ghost btn-sm btn-circle !w-4 !h-4 !min-h-0"
+            >
+              <#Icon iconify="ph:x-bold" class="size-3" />
+            </button>
+          </span>
+        {/for}
+      </div>
+    {/if}
+  </div>
+
+  {!-- Contact list --}
+  <div class="flex-1 overflow-y-auto -mx-4">
+    {#case circles_for(@show_circles, current_user(@__context__), @search_text)}
+      {#match circles}
+        {#if circles != []}
+          <div class="px-4 py-2">
+            <span class="text-xs uppercase tracking-wide">{l("Circles")}</span>
+          </div>
+          <div class="flex flex-col divide-hair divide-divider">
+            {#for circle <- circles}
+              <button
+                phx-click={@toggle_event}
+                phx-target={@toggle_target}
+                phx-value-id={id(circle)}
+                phx-value-name={e(circle, :named, :name, nil)}
+                phx-value-type="circle"
+                data-role="contact_picker_circle"
+                class="flex items-center gap-3 px-4 py-2.5 w-full hover:bg-fill transition-colors"
+              >
+                <div class="flex-none">
+                  <input
+                    type="checkbox"
+                    checked={Enum.any?(@selected_recipients, fn r -> elem(r, 0) == id(circle) end)}
+                    class="checkbox checkbox-sm checkbox-primary"
+                    tabindex="-1"
+                  />
+                </div>
+                <#Icon iconify="ph:circles-three-duotone" class="size-5 flex-none" />
+                <span class="text-sm font-medium truncate">{e(circle, :named, :name, nil)}</span>
+              </button>
+            {/for}
+          </div>
+        {/if}
+    {/case}
+    {#case display_contacts(@search_text, @search_results, @suggested_users)}
+      {#match {users, section_label, empty_message}}
+        {#if users != []}
+          <div class="px-4 py-2">
+            <span class="text-xs uppercase tracking-wide">{section_label}</span>
+          </div>
+          <div class="flex flex-col divide-hair divide-divider">
+            {#for user <- users}
+              <button
+                phx-click={@toggle_event}
+                phx-target={@toggle_target}
+                phx-value-id={id(user)}
+                phx-value-name={e(user, :profile, :name, nil) || e(user, :character, :username, l("someone"))}
+                phx-value-username={e(user, :character, :username, nil)}
+                phx-value-type="user"
+                class="flex items-center gap-3 px-4 py-2.5 w-full hover:bg-fill transition-colors"
+              >
+                <div class="flex-none">
+                  <input
+                    type="checkbox"
+                    checked={Enum.any?(@selected_recipients, fn r -> elem(r, 0) == id(user) end)}
+                    class="checkbox checkbox-sm checkbox-primary"
+                    tabindex="-1"
+                  />
+                </div>
+                <Bonfire.UI.Common.AvatarLive
+                  src={Media.avatar_url(user)}
+                  user_id={id(user)}
+                  wrapper_class="border-0 avatar !flex size-10 flex-none"
+                  class="size-10 rounded-full object-cover"
+                  is_remote={false}
+                />
+                <div class="flex flex-col items-start min-w-0">
+                  <span class="text-sm font-medium truncate">{e(user, :profile, :name, nil) || e(user, :character, :username, l("someone"))}</span>
+                  <span class="text-xs text-muted truncate">@{e(user, :character, :username, "")}</span>
+                </div>
+              </button>
+            {/for}
+          </div>
+          {!-- Infinite scroll for suggested users (not search results) --}
+          {#if @load_more_handler && String.length(@search_text || "") < 2}
+            <Bonfire.UI.Common.LoadMoreLive
+              live_handler={@load_more_handler}
+              page_info={e(@suggested_users, :page_info, nil)}
+              context="contacts"
+              target={@myself}
+              infinite_scroll
+              hide_if_no_more
+            />
+          {/if}
+        {#else}
+          <div class="flex flex-col items-center gap-2 py-8 text-center px-6">
+            <p class="text-sm text-muted">
+              {if String.length(@search_text || "") < 2,
+                do: @empty_search_text || empty_message,
+                else: empty_message}
+            </p>
+          </div>
+        {/if}
+    {/case}
+  </div>
+</div>
