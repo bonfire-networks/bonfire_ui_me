@@ -40,7 +40,7 @@
         <#Icon iconify="carbon:chevron-down" class="size-4 text-muted" />
       </button>
       <button type="button" class="btn btn-square btn-sm btn-ghost" x-show="!open">
-        <#Icon iconify="carbon:chevron-up-duotone" class="size-4 text-muted" />
+        <#Icon iconify="carbon:chevron-up" class="size-4 text-muted" />
       </button>
     </div>
     <div x-show="open" x-cloak x-collapse>

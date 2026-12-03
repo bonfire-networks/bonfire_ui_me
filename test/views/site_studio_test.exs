@@ -32,7 +32,10 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
   # keys with a config default can't be cleared (that would drop the default): put back what was there
   defp restore_on_exit(keys_list) do
     originals = Enum.map(keys_list, &{&1, Bonfire.Common.Config.get(&1)})
-    on_exit(fn -> Enum.each(originals, fn {keys, value} -> Bonfire.Common.Config.put(keys, value) end) end)
+
+    on_exit(fn ->
+      Enum.each(originals, fn {keys, value} -> Bonfire.Common.Config.put(keys, value) end)
+    end)
   end
 
   setup do
@@ -54,10 +57,15 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
      account: account}
   end
 
-  defp reload(account), do: Bonfire.Common.Config.repo().get!(Bonfire.Data.Identity.Account, account.id)
+  defp reload(account),
+    do: Bonfire.Common.Config.repo().get!(Bonfire.Data.Identity.Account, account.id)
 
   defp accent_of(conn),
-    do: conn |> html_response(200) |> Floki.parse_document!() |> Floki.attribute("html", "data-accent")
+    do:
+      conn
+      |> html_response(200)
+      |> Floki.parse_document!()
+      |> Floki.attribute("html", "data-accent")
 
   # the live plug as a live connection runs it (connected, no HTTP plug before it)
   defp live_plug(assigns) do
@@ -157,7 +165,9 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
 
     test "Publish clears the saved copies of every guest page", %{admin_conn: admin_conn} do
       # a stand-in for the saved pages' folder, as in `DashboardSettingsTest`: Publish deletes files there
-      dir = Path.join(System.tmp_dir!(), "site_studio_static_#{System.unique_integer([:positive])}")
+      dir =
+        Path.join(System.tmp_dir!(), "site_studio_static_#{System.unique_integer([:positive])}")
+
       on_exit(fn -> File.rm_rf(dir) end)
       Process.put([:bonfire_ui_common, Bonfire.UI.Common.StaticGenerator, :output_dir], dir)
 
@@ -202,21 +212,23 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       refute has_element?(view, "[data-role=publish_status]", "Unpublished changes")
     end
 
-    test "over a live connection, which skips the route's plug, only who can configure the instance gets in", %{
-      admin: admin,
-      admin_account: admin_account,
-      me: me,
-      account: account
-    } do
+    test "over a live connection, which skips the route's plug, only who can configure the instance gets in",
+         %{
+           admin: admin,
+           admin_account: admin_account,
+           me: me,
+           account: account
+         } do
       # the accounts as a request loads them (the setup's copies hold the admin flag from before it was set)
       assert {:ok, _} = live_plug(%{current_user: admin, current_account: reload(admin_account)})
       assert {:halt, _} = live_plug(%{current_user: me, current_account: reload(account)})
       assert {:halt, _} = live_plug(%{})
     end
 
-    test "removing a homepage widget saves it, reloads the preview and marks the page unpublished", %{
-      admin_conn: admin_conn
-    } do
+    test "removing a homepage widget saves it, reloads the preview and marks the page unpublished",
+         %{
+           admin_conn: admin_conn
+         } do
       {:ok, view, _html} = live(admin_conn, @studio)
 
       [id | _] =
@@ -333,11 +345,14 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       |> get_conn_render("/")
       |> assert_has("#guest-board header[data-header=minimal]")
       |> refute_has("#guest-board-links")
-      |> assert_has("#guest-board-nav [data-role=guest-board-menu-link] a[href='https://example.org/repair'][target=_blank]",
+      |> assert_has(
+        "#guest-board-nav [data-role=guest-board-menu-link] a[href='https://example.org/repair'][target=_blank]",
         text: "Repair café"
       )
       # a page of the instance opens in place
-      |> assert_has("#guest-board-nav [data-role=guest-board-menu-link] a[href='/about']", text: "About us")
+      |> assert_has("#guest-board-nav [data-role=guest-board-menu-link] a[href='/about']",
+        text: "About us"
+      )
       # and the fixed pages stay in the menu
       |> assert_has("#guest-board-nav a[href='/conduct']", text: "Code of conduct")
     end
@@ -352,7 +367,9 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       )
       # on a phone the inline row hides, and the ☰ menu keeps every link
       |> assert_has("#guest-board-header-nav[class*='max-md:hidden']")
-      |> assert_has("#guest-board-nav [data-role=guest-board-menu-link] a[href='https://example.org/repair']")
+      |> assert_has(
+        "#guest-board-nav [data-role=guest-board-menu-link] a[href='https://example.org/repair']"
+      )
     end
 
     test "a layout or corners saved as an atom still apply (saving turns a value into an existing atom)" do
@@ -370,7 +387,9 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
 
       conn()
       |> get_conn_render("/")
-      |> assert_has("#guest-board header[data-header=masthead] #guest-board-links a[href='/about']")
+      |> assert_has(
+        "#guest-board header[data-header=masthead] #guest-board-links a[href='/about']"
+      )
     end
 
     test "a link to the people directory shows only when visitors can see it" do
@@ -414,7 +433,9 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       {:ok, view, _html} = live(admin_conn, @studio)
 
       view
-      |> form("#site_studio_announcement_form", %{"ui" => %{"theme" => %{"guest_announcement_on" => "false"}}})
+      |> form("#site_studio_announcement_form", %{
+        "ui" => %{"theme" => %{"guest_announcement_on" => "false"}}
+      })
       |> render_change(%{"_target" => ["ui", "theme", "guest_announcement_on"]})
 
       assert_push_event(view, "site_studio:reload", %{})
@@ -433,7 +454,12 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
 
       view
       |> form("#site_studio_announcement_form", %{
-        "ui" => %{"theme" => %{"guest_announcement_on" => "true", "guest_announcement" => "Typed, not saved yet"}}
+        "ui" => %{
+          "theme" => %{
+            "guest_announcement_on" => "true",
+            "guest_announcement" => "Typed, not saved yet"
+          }
+        }
       })
       |> render_change(%{"_target" => ["ui", "theme", "guest_announcement_on"]})
 
@@ -446,13 +472,17 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       {:ok, view, _html} = live(admin_conn, @studio)
 
       view
-      |> form("#site_studio_announcement_form", %{"ui" => %{"theme" => %{"guest_announcement" => "Half typed"}}})
+      |> form("#site_studio_announcement_form", %{
+        "ui" => %{"theme" => %{"guest_announcement" => "Half typed"}}
+      })
       |> render_change(%{"_target" => ["ui", "theme", "guest_announcement"]})
 
       assert is_nil(Bonfire.UI.Common.GuestBoardLive.announcement())
     end
 
-    test "the announcement is saved with its button, and the preview reloads", %{admin_conn: admin_conn} do
+    test "the announcement is saved with its button, and the preview reloads", %{
+      admin_conn: admin_conn
+    } do
       {:ok, view, _html} = live(admin_conn, @studio)
 
       view
@@ -466,7 +496,9 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       assert has_element?(view, "#site_studio_announcement", "Seed swap on Sunday")
     end
 
-    test "the name is saved with its button, and its field keeps the new name", %{admin_conn: admin_conn} do
+    test "the name is saved with its button, and its field keeps the new name", %{
+      admin_conn: admin_conn
+    } do
       {:ok, view, _html} = live(admin_conn, @studio)
 
       view
@@ -478,7 +510,9 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       assert has_element?(view, "#site_studio_name[value='Riverside']")
     end
 
-    test "the homepage's headline and welcome text are saved with their button", %{admin_conn: admin_conn} do
+    test "the homepage's headline and welcome text are saved with their button", %{
+      admin_conn: admin_conn
+    } do
       {:ok, view, _html} = live(admin_conn, @studio)
 
       view
@@ -537,7 +571,12 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       |> render_submit()
 
       assert_push_event(view, "site_studio:reload", %{})
-      assert stored_links() == [{"About us", "/about"}, {"Newsletter", "https://example.org/news"}]
+
+      assert stored_links() == [
+               {"About us", "/about"},
+               {"Newsletter", "https://example.org/news"}
+             ]
+
       # the editor saves on its own, so it tells the page itself
       assert has_element?(view, "[data-role=publish_status]", "Unpublished changes")
 
@@ -550,7 +589,10 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       # the component's flash shows on the page's next render
       assert render(view) =~ "a link must go to an address starting with http(s)://"
 
-      assert stored_links() == [{"About us", "/about"}, {"Newsletter", "https://example.org/news"}]
+      assert stored_links() == [
+               {"About us", "/about"},
+               {"Newsletter", "https://example.org/news"}
+             ]
     end
 
     test "stop at six", %{admin_conn: admin_conn} do
@@ -578,7 +620,11 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       view
       |> element("#site_studio_links form")
       |> render_submit(%{
-        "links" => Map.new(0..6, &{"#{&1}", %{"name" => "Link #{&1}", "url" => "https://example.org/#{&1}"}})
+        "links" =>
+          Map.new(
+            0..6,
+            &{"#{&1}", %{"name" => "Link #{&1}", "url" => "https://example.org/#{&1}"}}
+          )
       })
 
       assert render(view) =~ "can have at most 6 items"

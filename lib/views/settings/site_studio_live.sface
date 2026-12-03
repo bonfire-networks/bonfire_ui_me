@@ -6,13 +6,13 @@
   class="fixed inset-0 z-50 flex flex-col bg-base-300 text-base-content"
 >
   <header class="flex items-center gap-3 h-14 shrink-0 px-3 bg-base-100 border-b border-divider">
-    <a
-      href={~p"/settings/instance"}
+    <LinkLive
+      to={~p"/settings/instance"}
       class="btn btn-sm btn-ghost btn-circle"
       aria-label={l("Back to instance settings")}
     >
       <#Icon iconify="ph:caret-left" class="size-4" />
-    </a>
+    </LinkLive>
     <h1 class="type-name truncate">{l("Site design")}</h1>
 
     {!-- `RadioGroup` (radio_group.js): one Tab stop, arrow keys between the buttons. Not on a phone, where the preview is phone-sized anyway --}
@@ -62,11 +62,17 @@
         aria-hidden="true"
         class={"size-1.5 rounded-full", "bg-warning": @unpublished, "bg-success": !@unpublished}
       />
-      <span class="max-md:sr-only">{if not is_nil(@unpublished), do: if(@unpublished, do: l("Unpublished changes"), else: l("Published"))}</span>
+      <span class="max-md:sr-only">{if not is_nil(@unpublished),
+          do: if(@unpublished, do: l("Unpublished changes"), else: l("Published"))}</span>
     </span>
     {!-- the preview on its own: `/` would take a signed-in admin to their dashboard --}
-    <a href={~p"/settings/instance/site/preview"} target="_blank" rel="noopener" class="btn btn-sm btn-ghost text-muted max-md:hidden">
-      {l("View site")}
+    <a
+      href={~p"/settings/instance/site/preview"}
+      target="_blank"
+      rel="noopener"
+      class="btn btn-sm btn-ghost text-muted max-md:hidden"
+    >
+      {l("Preview site")}
       <span class="sr-only">{l("(opens in a new tab)")}</span>
     </a>
     {!-- neutral, not the admin's own accent: the Studio's chrome stays out of the way of the colours being chosen --}
@@ -77,7 +83,9 @@
       aria-describedby="site_studio_publish_help"
       class="btn btn-sm btn-neutral shrink-0 opaque-on-click"
     >{l("Publish")}</button>
-    <span id="site_studio_publish_help" class="sr-only">{l("Visitors may be shown a saved copy of a page for a while. Publishing shows them your changes now.")}</span>
+    <span id="site_studio_publish_help" class="sr-only">{l(
+        "Visitors may be shown a saved copy of a page for a while. Publishing shows them your changes now."
+      )}</span>
   </header>
 
   {!-- side by side from md; on a phone the preview on top and the inspector under it --}
@@ -90,17 +98,17 @@
       class="hidden relative flex-1 min-w-0 min-h-0 contain-layout max-md:flex-none max-md:h-1/2 in-data-[studio-tab=homepage]:block"
     >
       <div class="h-full overflow-y-auto overscroll-contain px-6 py-8 max-md:px-3 max-md:py-4">
-      <div class="mx-auto flex max-w-180 flex-col gap-4">
-        <div class="flex flex-col gap-1 px-4">
-          <h2 class="type-heading">{l("Homepage")}</h2>
-          <p class="type-meta text-muted">{l("What the homepage shows, and in which order. Drag to move, − to remove, + to add.")}</p>
+        <div class="mx-auto flex max-w-180 flex-col gap-4">
+          <div class="flex flex-col gap-1 px-4">
+            <h2 class="type-heading">{l("Homepage")}</h2>
+            <p class="type-meta text-muted">{l("What the homepage shows, and in which order. Drag to move, − to remove, + to add.")}</p>
+          </div>
+          <Bonfire.UI.Common.SettingsWidgetsLive
+            place={Bonfire.Web.Views.HomeLive}
+            widgets={@widgets_editing}
+            scope={:instance}
+          />
         </div>
-        <Bonfire.UI.Common.SettingsWidgetsLive
-          place={Bonfire.Web.Views.HomeLive}
-          widgets={@widgets_editing}
-          scope={:instance}
-        />
-      </div>
       </div>
     </div>
 
@@ -295,13 +303,13 @@
               scope={:instance}
             />
             {!-- the instance's own colours are the custom palette, which applies when Appearance is "Custom" (set there) --}
-            <a
-              href={~p"/settings/instance/preferences"}
+            <LinkLive
+              to={~p"/settings/instance/preferences"}
               class="inline-flex items-center gap-1 mt-3 type-caption text-muted hover:text-base-content"
             >
               {l("Custom colours")}
               <#Icon iconify="ph:arrow-up-right" class="size-3" />
-            </a>
+            </LinkLive>
           </form>
 
           <form
@@ -408,7 +416,12 @@
                 name="ui[theme][instance_welcome][description]"
                 rows="4"
                 class="textarea w-full"
-              >{Bonfire.UI.Me.SiteStudioLive.instance_setting(@__context__, [:ui, :theme, :instance_welcome, :description])}</textarea>
+              >{Bonfire.UI.Me.SiteStudioLive.instance_setting(@__context__, [
+                  :ui,
+                  :theme,
+                  :instance_welcome,
+                  :description
+                ])}</textarea>
             </div>
             <div class="flex items-start justify-between gap-3">
               <p class="type-caption text-muted">{l("Under the banner on the homepage, and on About. The welcome text supports Markdown.")}</p>
@@ -451,7 +464,9 @@
           aria-label={l("Homepage")}
           class="hidden py-4 in-data-[studio-tab=homepage]:block"
         >
-          <p class="type-meta text-muted">{l("Arrange the homepage on the left: drag a widget to move it, − to remove it, + to add one. Header and Look show the preview again, with your changes.")}</p>
+          <p class="type-meta text-muted">{l(
+              "Arrange the homepage on the left: drag a widget to move it, − to remove it, + to add one. Header and Look show the preview again, with your changes."
+            )}</p>
         </section>
       </div>
     </aside>

@@ -20,8 +20,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
        trigger_submit: false,
        scope: :instance,
        # for the homepage's "Refresh for visitors" button
-       can_configure_instance:
-         Bonfire.Common.Settings.can_configure_instance?(socket)
+       can_configure_instance: Bonfire.Common.Settings.can_configure_instance?(socket)
      )
      # the members' Dashboard tab shows its own sidebar list, so the layout's sidebar is hidden there and back on for any other tab, the Homepage tab included
      |> Phoenix.LiveView.attach_hook(:dashboard_tab_layout, :handle_params, fn params,
@@ -228,8 +227,11 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
   """
   def publish_guest_pages(socket) do
     case refresh_guest_pages(socket) do
-      :ok -> {:ok, assign_flash(socket, :info, l("Visitors will see your changes now."))}
-      _ -> {:error, assign_flash(socket, :error, l("You can't publish changes to this instance."))}
+      :ok ->
+        {:ok, assign_flash(socket, :info, l("Visitors will see your changes now."))}
+
+      _ ->
+        {:error, assign_flash(socket, :error, l("You can't publish changes to this instance."))}
     end
   end
 

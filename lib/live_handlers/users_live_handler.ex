@@ -66,12 +66,13 @@ defmodule Bonfire.Me.Users.LiveHandler do
     end
   end
 
-  def handle_event("delete_account", _params, socket) do
-    current_account(socket) || Bonfire.Common.Utils.fail_auth(:needs_login)
-
-    {:noreply,
-     redirect_to(socket, "/account/confirm?action=Bonfire.Me.SensitiveActions.DeleteAccount")}
-  end
+  # TODO: nothing sends this event (the UI deletes accounts through the `/account/confirm` sensitive-action flow); before re-enabling, `Bonfire.Common.Utils.fail_auth/1` must be public (it's a `defp`)
+  # def handle_event("delete_account", _params, socket) do
+  #   current_account(socket) || Bonfire.Common.Utils.fail_auth(:needs_login)
+  #
+  #   {:noreply,
+  #    redirect_to(socket, "/account/confirm?action=Bonfire.Me.SensitiveActions.DeleteAccount")}
+  # end
 
   def handle_event("fetch_outbox", params, socket) do
     # the actor the button names (a person, or a group, whose page assigns it as `category` rather than `user`), else the page's own user
