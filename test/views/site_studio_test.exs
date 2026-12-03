@@ -548,7 +548,7 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       |> render_submit()
 
       # the component's flash shows on the page's next render
-      assert render(view) =~ "A link must go to an address starting with http(s)://"
+      assert render(view) =~ "a link must go to an address starting with http(s)://"
 
       assert stored_links() == [{"About us", "/about"}, {"Newsletter", "https://example.org/news"}]
     end
@@ -581,7 +581,7 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
         "links" => Map.new(0..6, &{"#{&1}", %{"name" => "Link #{&1}", "url" => "https://example.org/#{&1}"}})
       })
 
-      assert render(view) =~ "Up to 6 links"
+      assert render(view) =~ "can have at most 6 items"
       assert stored_links() == [{"Start", "https://example.org/start"}]
     end
 

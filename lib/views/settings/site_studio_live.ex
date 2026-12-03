@@ -99,7 +99,7 @@ defmodule Bonfire.UI.Me.SiteStudioLive do
         Bonfire.Common.Settings.LiveHandler.scoped(:instance, context)
       )
 
-  @doc "The header layout the Header tab shows as chosen (as `Bonfire.UI.Common.GuestBoardLive.header_layout/0` reads it for visitors). As text: a saved value comes back as an atom when one of that name exists (`Settings.set/2` turns values into existing atoms)."
+  @doc "The header layout the Header tab shows as chosen (as `Bonfire.UI.Common.GuestBoardLive.header_layout/0` reads it for visitors). As text: the key is declared as a text enum (there), so a save stores the text, but a value set in config, or saved before the declaration, can be an atom."
   def header_layout(context) do
     case to_string(instance_setting(context, [:ui, :theme, :guest_header])) do
       layout when layout in ["logo_left", "masthead"] -> layout

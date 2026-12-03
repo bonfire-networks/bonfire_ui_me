@@ -529,6 +529,13 @@ defmodule Bonfire.Me.Profiles.LiveHandler do
         |> maybe_assign_context(settings)
         #  |> redirect_to(~p"/about")
       }
+    else
+      # refused by the key's declared type (eg. `:image`, `Bonfire.UI.Common.GuestBoardLive.banner_image/0`)
+      {:error, message} when is_binary(message) ->
+        {:noreply, assign_flash(socket, :error, message)}
+
+      other ->
+        other
     end
   end
 
@@ -550,6 +557,13 @@ defmodule Bonfire.Me.Profiles.LiveHandler do
         |> maybe_assign_context(settings)
         #  |> redirect_to(~p"/about")
       }
+    else
+      # refused by the key's declared type (eg. `:image`, `Bonfire.UI.Common.GuestBoardLive.banner_image/0`)
+      {:error, message} when is_binary(message) ->
+        {:noreply, assign_flash(socket, :error, message)}
+
+      other ->
+        other
     end
   end
 
