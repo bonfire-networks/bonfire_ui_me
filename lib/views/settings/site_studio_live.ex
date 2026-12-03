@@ -2,7 +2,7 @@ defmodule Bonfire.UI.Me.SiteStudioLive do
   @moduledoc """
   The site design Studio (`/settings/instance/site`): a full-screen editor of what visitors see before they join. The guest Home fills the screen as a live preview (`Bonfire.UI.Me.SiteStudioPreviewLive`, framing `Bonfire.UI.Me.SiteStudioHomePreviewLive`), with an inspector beside it: Header (layout, links, announcement), Look (appearance, accent, typeface, corners, name, headline and welcome text, banner and icon) and Homepage (its widgets, edited where the preview was).
 
-  Choices save as they are picked, text with its Save button (`Bonfire.Common.Settings:set`, instance scope); the preview reloads after each save. Visitors may still be served a saved copy of a guest page: Publish clears those copies (`Bonfire.UI.Me.InstanceSettingsLive.refresh_guest_pages/1`).
+  Choices save as they are picked, text with its Save button (`Bonfire.Common.Settings:set`, instance scope); the preview reloads after each save. Visitors may still be served a saved copy of a guest page: Publish clears those copies (`Bonfire.UI.Me.InstanceSettingsLive.publish_guest_pages/1`).
 
   For people who can configure the instance (`Bonfire.UI.Me.Plugs.InstanceConfigureRequired`).
   """
@@ -60,12 +60,12 @@ defmodule Bonfire.UI.Me.SiteStudioLive do
   def reloads_preview?(event),
     do: String.starts_with?(event, ["Bonfire.Common.Settings:", "Bonfire.UI.Common.Widgets:"])
 
-  # runs the save itself (`handle_event/3`, through its LiveHandler), so the preview reloads, the status changes and the controls move only once it's saved: a failed save comes back with an error flash, a refused widget drop with a reply
+  # runs the save itself (`handle_event/3`, through its LiveHandler), so the preview reloads, the status changes and the controls move only once it's saved: a failed save comes back with an error flash (cleared first, so a repeat of the last one counts too), a refused widget drop with a reply
   defp reload_preview(event, params, socket) do
     if reloads_preview?(event) do
-      case handle_event(event, params, socket) do
+      case handle_event(event, params, Phoenix.LiveView.clear_flash(socket, :error)) do
         {:noreply, after_save} ->
-          if save_failed?(socket, after_save),
+          if Phoenix.Flash.get(after_save.assigns.flash, :error),
             do: {:halt, after_save},
             else: {:halt, saved(after_save, params)}
 
@@ -77,11 +77,6 @@ defmodule Bonfire.UI.Me.SiteStudioLive do
     end
   end
 
-  defp save_failed?(before, after_save) do
-    error = Phoenix.Flash.get(after_save.assigns.flash, :error)
-    not is_nil(error) and error != Phoenix.Flash.get(before.assigns.flash, :error)
-  end
-
   # what a save changes on the page: the preview reloads, the status, and the Studio's own controls
   defp saved(socket, params) do
     socket
@@ -91,19 +86,16 @@ defmodule Bonfire.UI.Me.SiteStudioLive do
   end
 
   @doc "Shows the preview at a device width (`data-device` on `#site_studio`, browser state as Customize's tabs) and marks its button."
-  def show_device(js \\ %JS{}, device) when device in ~w(desktop mobile) do
-    js
-    |> JS.set_attribute({"data-device", device}, to: "#site_studio")
-    |> JS.set_attribute({"aria-checked", "false"}, to: "[data-device-button]")
-    |> JS.set_attribute({"aria-checked", "true"}, to: "[data-device-button=#{device}]")
-  end
+  def show_device(device) when device in ~w(desktop mobile), do: select("device", device)
 
   @doc "Shows one of the inspector's tabs (`data-studio-tab` on `#site_studio`) and marks its button."
-  def show_tab(js \\ %JS{}, tab) when tab in ~w(header look homepage) do
-    js
-    |> JS.set_attribute({"data-studio-tab", tab}, to: "#site_studio")
-    |> JS.set_attribute({"aria-checked", "false"}, to: "[data-studio-tab-button]")
-    |> JS.set_attribute({"aria-checked", "true"}, to: "[data-studio-tab-button=#{tab}]")
+  def show_tab(tab) when tab in ~w(header look homepage), do: select("studio-tab", tab)
+
+  # sets `data-<name>` on `#site_studio`, and checks the one `[data-<name>-button]` for it
+  defp select(name, value) do
+    JS.set_attribute({"data-#{name}", value}, to: "#site_studio")
+    |> JS.set_attribute({"aria-checked", "false"}, to: "[data-#{name}-button]")
+    |> JS.set_attribute({"aria-checked", "true"}, to: "[data-#{name}-button=#{value}]")
   end
 
   @doc """

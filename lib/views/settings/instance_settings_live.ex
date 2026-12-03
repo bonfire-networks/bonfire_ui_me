@@ -202,12 +202,8 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
   # the `:cacheable_page` routes (`lib/bonfire/web/router/routes.ex`), which carry the instance's look; `/about/:section` pages are cleared under `/about` below
   @guest_pages ["/", "/about", "/conduct", "/privacy", "/impressum", "/changelog"]
 
-  @doc """
-  Clears the saved copies of the guest pages that visitors are served, so they see the instance's changes now (its homepage, look, name and images). For people who can configure the instance; returns `:ok`, or `{:error, :unauthorized}`.
-
-  That's the pages saved on disk (`Bonfire.UI.Common.StaticGenerator`, which guests are always served from when a page is saved there), cleared right away, `/about/<section>` pages included; and, for the pages listed (not each `/about/<section>`), any proxy or CDN set up (`Bonfire.Common.Cache.HTTPPurge`).
-  """
-  def refresh_guest_pages(socket) do
+  # Clears the saved copies of the guest pages that visitors are served, so they see the instance's changes now (its homepage, look, name and images). For people who can configure the instance: `:ok`, or `{:error, :unauthorized}`. That's the pages saved on disk (`Bonfire.UI.Common.StaticGenerator`, which guests are always served from when a page is saved there), cleared right away, `/about/<section>` pages included; and, for the pages listed (not each `/about/<section>`), any proxy or CDN set up (`Bonfire.Common.Cache.HTTPPurge`).
+  defp refresh_guest_pages(socket) do
     if Bonfire.Common.Settings.can_configure_instance?(socket) do
       Bonfire.UI.Common.Cache.HTTPPurge.StaticGenerator.bust_urls(@guest_pages)
       # and every saved page under it, eg. `/about/rules`
@@ -227,7 +223,9 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
     end
   end
 
-  @doc "`refresh_guest_pages/1`, telling the admin how it went: `{:ok, socket}` or `{:error, socket}`, with a flash either way (\"Refresh for visitors\" here, Publish in the site design Studio)."
+  @doc """
+  Clears the saved copies of the guest pages that visitors are served, so they see the instance's changes now, and tells the admin how it went: `{:ok, socket}` or `{:error, socket}`, with a flash either way ("Refresh for visitors" here, Publish in the site design Studio). For people who can configure the instance.
+  """
   def publish_guest_pages(socket) do
     case refresh_guest_pages(socket) do
       :ok -> {:ok, assign_flash(socket, :info, l("Visitors will see your changes now."))}

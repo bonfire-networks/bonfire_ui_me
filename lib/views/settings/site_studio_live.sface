@@ -13,15 +13,15 @@
     >
       <#Icon iconify="ph:caret-left" class="size-4" />
     </a>
-    <h1 class="type-name">{l("Site design")}</h1>
+    <h1 class="type-name truncate">{l("Site design")}</h1>
 
-    {!-- `RadioGroup` (radio_group.js): one Tab stop, arrow keys between the buttons --}
+    {!-- `RadioGroup` (radio_group.js): one Tab stop, arrow keys between the buttons. Not on a phone, where the preview is phone-sized anyway --}
     <div
       id="site_studio_devices"
       phx-hook="RadioGroup"
       role="radiogroup"
       aria-label={l("Preview size")}
-      class="flex gap-0.5 p-0.5 mx-auto rounded-full bg-fill-strong"
+      class="flex gap-0.5 p-0.5 mx-auto rounded-full bg-fill-strong max-md:hidden"
     >
       {!-- two buttons written out: `#Icon` takes its icon name as a literal --}
       <button
@@ -51,20 +51,21 @@
     </div>
 
     {!-- since this page opened: a change makes it "Unpublished changes" until Publish (changes saved before it opened aren't known). Always there, empty at first, so a screen reader announces each change --}
+    {!-- on a phone only its dot shows (the words stay for screen readers), and it takes the toggle's place pushing the actions right --}
     <span
       data-role="publish_status"
       role="status"
-      class="flex items-center gap-1.5 type-caption text-muted"
+      class="flex shrink-0 items-center gap-1.5 type-caption text-muted max-md:ml-auto"
     >
       <span
         :if={not is_nil(@unpublished)}
         aria-hidden="true"
         class={"size-1.5 rounded-full", "bg-warning": @unpublished, "bg-success": !@unpublished}
       />
-      {if not is_nil(@unpublished), do: if(@unpublished, do: l("Unpublished changes"), else: l("Published"))}
+      <span class="max-md:sr-only">{if not is_nil(@unpublished), do: if(@unpublished, do: l("Unpublished changes"), else: l("Published"))}</span>
     </span>
     {!-- the preview on its own: `/` would take a signed-in admin to their dashboard --}
-    <a href={~p"/settings/instance/site/preview"} target="_blank" rel="noopener" class="btn btn-sm btn-ghost text-muted">
+    <a href={~p"/settings/instance/site/preview"} target="_blank" rel="noopener" class="btn btn-sm btn-ghost text-muted max-md:hidden">
       {l("View site")}
       <span class="sr-only">{l("(opens in a new tab)")}</span>
     </a>
@@ -73,21 +74,22 @@
       type="button"
       phx-click="publish"
       data-role="publish"
-      title={l("Visitors may be shown a saved copy of a page for a while. Publishing shows them your changes now.")}
       aria-describedby="site_studio_publish_help"
-      class="btn btn-sm btn-neutral opaque-on-click"
+      class="btn btn-sm btn-neutral shrink-0 opaque-on-click"
     >{l("Publish")}</button>
     <span id="site_studio_publish_help" class="sr-only">{l("Visitors may be shown a saved copy of a page for a while. Publishing shows them your changes now.")}</span>
   </header>
 
-  <div class="flex flex-1 min-h-0">
+  {!-- side by side from md; on a phone the preview on top and the inspector under it --}
+  <div class="flex flex-1 min-h-0 max-md:flex-col">
     <Bonfire.UI.Me.SiteStudioPreviewLive />
 
-    {!-- Homepage tab: the widgets in edit mode where the preview was, at the homepage's width; `contain-layout` keeps edit mode's Undo bar inside this area --}
+    {!-- Homepage tab: the widgets in edit mode where the preview was, at the homepage's width. `contain-layout` keeps edit mode's Undo bar inside this area; the scrolling is on the inner box, so the bar stays at the area's foot as the list scrolls --}
     <div
       id="site_studio_homepage"
-      class="hidden flex-1 min-w-0 overflow-y-auto overscroll-contain px-6 py-8 contain-layout in-data-[studio-tab=homepage]:block"
+      class="hidden relative flex-1 min-w-0 min-h-0 contain-layout max-md:flex-none max-md:h-1/2 in-data-[studio-tab=homepage]:block"
     >
+      <div class="h-full overflow-y-auto overscroll-contain px-6 py-8 max-md:px-3 max-md:py-4">
       <div class="mx-auto flex max-w-180 flex-col gap-4">
         <div class="flex flex-col gap-1 px-4">
           <h2 class="type-heading">{l("Homepage")}</h2>
@@ -99,11 +101,12 @@
           scope={:instance}
         />
       </div>
+      </div>
     </div>
 
     <aside
       aria-label={l("Site design settings")}
-      class="flex flex-col w-95 shrink-0 min-h-0 bg-base-100 border-l border-divider"
+      class="flex flex-col w-95 shrink-0 min-h-0 bg-base-100 border-l border-divider max-md:w-full max-md:flex-1 max-md:border-l-0 max-md:border-t"
     >
       <div
         id="site_studio_tabs"
@@ -203,7 +206,7 @@
               id="site_studio_links"
               keys={[:ui, :theme, :instance_welcome, :links]}
               scope={:instance}
-              max={6}
+              max={Bonfire.UI.Common.GuestBoardLive.max_header_links()}
               submit_class="btn btn-sm btn-neutral"
             />
           </div>

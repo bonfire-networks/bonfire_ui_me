@@ -2,7 +2,7 @@ defmodule Bonfire.UI.Me.LivePlugs.InstanceConfigureRequired do
   @moduledoc """
   Halts unless the current account may configure the instance (`Bonfire.Common.Settings.can_configure_instance?/2`), for the live connection, which doesn't re-run plugs. Route it behind the plug of the same name as well, which guards the first page load.
 
-  Defers during the loading-screen phase, as `Bonfire.UI.Me.LivePlugs.AdminRequired` does: on a disconnected mount the user isn't loaded yet, and the HTTP request has already passed the plug.
+  Checks only once connected, as `Bonfire.UI.Me.LivePlugs.AdminRequired` reasons: a disconnected mount runs inside the HTTP request, which has already passed the plug (and during the loading screen the user isn't loaded yet).
   """
 
   use Bonfire.UI.Common.Web, :live_plug
@@ -24,6 +24,9 @@ defmodule Bonfire.UI.Me.LivePlugs.InstanceConfigureRequired do
       )
       when is_binary(id),
       do: {:ok, socket}
+
+  # the disconnected render runs inside the HTTP request, which the plug of the same name has just checked (the site design preview reloads after every save)
+  def mount(_params, _session, %{transport_pid: nil} = socket), do: {:ok, socket}
 
   def mount(_params, session, socket) do
     # an account-only session has no current user to find the account through: load it from the session, as `AdminRequired` does

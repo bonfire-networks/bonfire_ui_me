@@ -16,7 +16,10 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
     [:ui, :theme, :guest_announcement],
     [:ui, :theme, :guest_announcement_on],
     [:ui, :theme, :guest_header],
-    [:ui, :theme, :accent]
+    [:ui, :theme, :accent],
+    # the homepage's widgets, which the Homepage tab edits
+    [Bonfire.Web.Views.HomeLive, :include],
+    [:ui, :widget_order, :home_main_widgets]
   ]
 
   defp clear_instance_settings do
@@ -44,7 +47,26 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
 
     {:ok,
      admin_conn: conn(user: admin, account: admin_account),
-     conn: conn(user: me, account: account)}
+     conn: conn(user: me, account: account),
+     admin: admin,
+     admin_account: admin_account,
+     me: me,
+     account: account}
+  end
+
+  defp reload(account), do: Bonfire.Common.Config.repo().get!(Bonfire.Data.Identity.Account, account.id)
+
+  defp accent_of(conn),
+    do: conn |> html_response(200) |> Floki.parse_document!() |> Floki.attribute("html", "data-accent")
+
+  # the live plug as a live connection runs it (connected, no HTTP plug before it)
+  defp live_plug(assigns) do
+    socket = %Phoenix.LiveView.Socket{
+      transport_pid: self(),
+      assigns: Map.merge(%{__changed__: %{}, flash: %{}}, assigns)
+    }
+
+    Bonfire.UI.Me.LivePlugs.InstanceConfigureRequired.mount(nil, %{}, socket)
   end
 
   describe "the Studio" do
@@ -111,6 +133,10 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
 
       refute_push_event(view, "set_accent", %{accent: "moss"})
       assert Bonfire.Common.Config.get([:ui, :theme, :accent]) == "moss"
+
+      # visitors, and the preview, get it rather than the admin's own
+      assert accent_of(conn() |> get("/")) == ["moss"]
+      assert accent_of(admin_conn |> get(@preview)) == ["moss"]
     end
 
     test "a typeface saved there is the instance's, and doesn't change the admin's own font", %{
@@ -172,6 +198,38 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
 
       refute_push_event(view, "site_studio:reload", %{})
       refute has_element?(view, "[data-role=publish_status]", "Unpublished changes")
+    end
+
+    test "over a live connection, which skips the route's plug, only who can configure the instance gets in", %{
+      admin: admin,
+      admin_account: admin_account,
+      me: me,
+      account: account
+    } do
+      # the accounts as a request loads them (the setup's copies hold the admin flag from before it was set)
+      assert {:ok, _} = live_plug(%{current_user: admin, current_account: reload(admin_account)})
+      assert {:halt, _} = live_plug(%{current_user: me, current_account: reload(account)})
+      assert {:halt, _} = live_plug(%{})
+    end
+
+    test "removing a homepage widget saves it, reloads the preview and marks the page unpublished", %{
+      admin_conn: admin_conn
+    } do
+      {:ok, view, _html} = live(admin_conn, @studio)
+
+      [id | _] =
+        view
+        |> render()
+        |> Floki.parse_fragment!()
+        |> Floki.find("#site_studio_homepage [data-role=remove_widget]")
+        |> Floki.attribute("phx-value-id")
+
+      view
+      |> element("#site_studio_homepage [data-role=remove_widget][phx-value-id='#{id}']")
+      |> render_click()
+
+      assert_push_event(view, "site_studio:reload", %{})
+      assert has_element?(view, "[data-role=publish_status]", "Unpublished changes")
     end
 
     test "picking a header layout saves it and reloads the preview", %{admin_conn: admin_conn} do
@@ -247,6 +305,10 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
     end
 
     test "the guest pages take the theme's font, set by the instance, instead of a hardcoded Inter" do
+      Process.put([:bonfire, :ui, :font_family], "Luciole")
+
+      assert conn() |> get("/") |> html_response(200) =~ ~s(--font-sans: "Luciole")
+
       conn()
       |> get_conn_render("/")
       |> assert_has("#guest-board.font-sans")
@@ -286,6 +348,9 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       |> assert_has(
         "#guest-board header[data-header=logo_left] nav[aria-label='Site links'] #guest-board-links a[href='https://example.org/repair']"
       )
+      # on a phone the inline row hides, and the ☰ menu keeps every link
+      |> assert_has("#guest-board-header-nav[class*='max-md:hidden']")
+      |> assert_has("#guest-board-nav [data-role=guest-board-menu-link] a[href='https://example.org/repair']")
     end
 
     test "as a masthead, the links have their own row" do
@@ -506,6 +571,19 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
 
       assert render(view) =~ "Up to 6 links"
       assert stored_links() == [{"Start", "https://example.org/start"}]
+    end
+
+    test "the About tab's editor stops at the same six", %{admin_conn: admin_conn} do
+      Bonfire.Common.Settings.put(
+        @links,
+        for(i <- 1..6, do: %{name: "Link #{i}", url: "https://example.org/#{i}"}),
+        scope: :instance,
+        skip_boundary_check: true
+      )
+
+      {:ok, view, _html} = live(admin_conn, "/settings/instance/about")
+
+      assert has_element?(view, "#instance_welcome_links_editor [data-role=add_link][disabled]")
     end
   end
 end
