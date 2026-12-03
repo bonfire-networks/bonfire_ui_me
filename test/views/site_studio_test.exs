@@ -116,6 +116,8 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
 
       assert_push_event(view, "site_studio:reload", %{})
       assert has_element?(view, "[data-role=publish_status]", "Unpublished changes")
+      # and its tile shows the choice (it comes back saved as the atom `:round`)
+      assert has_element?(view, "input[name='ui[theme][guest_corners]'][value=round][checked]")
 
       conn()
       |> get_conn_render("/")
@@ -351,6 +353,16 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       # on a phone the inline row hides, and the ☰ menu keeps every link
       |> assert_has("#guest-board-header-nav[class*='max-md:hidden']")
       |> assert_has("#guest-board-nav [data-role=guest-board-menu-link] a[href='https://example.org/repair']")
+    end
+
+    test "a layout or corners saved as an atom still apply (saving turns a value into an existing atom)" do
+      Process.put([:bonfire, :ui, :theme, :guest_header], :masthead)
+      Process.put([:bonfire, :ui, :theme, :guest_corners], :round)
+
+      conn()
+      |> get_conn_render("/")
+      |> assert_has("#guest-board header[data-header=masthead]")
+      |> assert_has("#guest-board[data-corners=round]")
     end
 
     test "as a masthead, the links have their own row" do

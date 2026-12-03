@@ -29,16 +29,7 @@ defmodule Bonfire.UI.Me.SiteStudioLive do
        no_header: true,
        hide_mobile_dock: true,
        # nil until something changes on this page, then true until Publish
-       unpublished: nil,
-       # as assigns so a save re-renders the controls: a setting read in the template isn't tracked
-       guest_header: Bonfire.UI.Common.GuestBoardLive.header_layout(),
-       guest_corners: Bonfire.UI.Common.GuestBoardLive.corners() || "soft",
-       announcement_on: Bonfire.UI.Common.GuestBoardLive.announcement_on?(),
-       announcement: Config.get([:ui, :theme, :guest_announcement], nil),
-       # only a name the instance set: the fallback is the field's placeholder, so Save doesn't store it
-       instance_name: Config.get([:ui, :theme, :instance_name], nil),
-       instance_tagline: Config.get([:ui, :theme, :instance_tagline], nil),
-       welcome_text: Config.get([:ui, :theme, :instance_welcome, :description], nil)
+       unpublished: nil
      )
      |> Bonfire.UI.Common.Widgets.LiveHandler.assign_settings_page(
        Bonfire.Web.Views.HomeLive,
@@ -67,7 +58,7 @@ defmodule Bonfire.UI.Me.SiteStudioLive do
         {:noreply, after_save} ->
           if Phoenix.Flash.get(after_save.assigns.flash, :error),
             do: {:halt, after_save},
-            else: {:halt, saved(after_save, params)}
+            else: {:halt, saved(after_save)}
 
         {:reply, reply, after_save} ->
           {:halt, reply, after_save}
@@ -77,12 +68,11 @@ defmodule Bonfire.UI.Me.SiteStudioLive do
     end
   end
 
-  # what a save changes on the page: the preview reloads, the status, and the Studio's own controls
-  defp saved(socket, params) do
+  # what a save changes on the page: the preview reloads and the status (the controls follow the saved settings themselves, see `instance_setting/3`)
+  defp saved(socket) do
     socket
     |> Phoenix.LiveView.push_event("site_studio:reload", %{})
     |> assign(unpublished: true)
-    |> assign(studio_choices(params))
   end
 
   @doc "Shows the preview at a device width (`data-device` on `#site_studio`, browser state as Customize's tabs) and marks its button."
@@ -99,34 +89,30 @@ defmodule Bonfire.UI.Me.SiteStudioLive do
   end
 
   @doc """
-  The Studio's own choices a save sends, as assigns, so its controls show them once saved.
-
-      iex> Bonfire.UI.Me.SiteStudioLive.studio_choices(%{"ui" => %{"theme" => %{"guest_header" => "masthead"}}})
-      [guest_header: "masthead"]
-
-      iex> Bonfire.UI.Me.SiteStudioLive.studio_choices(%{"ui" => %{"theme" => %{"guest_announcement_on" => "false"}}})
-      [announcement_on: false]
-
-      iex> Bonfire.UI.Me.SiteStudioLive.studio_choices(%{"ui" => %{"theme" => %{"instance_name" => "Riverside"}}})
-      [instance_name: "Riverside"]
-
-      iex> Bonfire.UI.Me.SiteStudioLive.studio_choices(%{"ui" => %{"theme" => %{"instance_welcome" => %{"description" => "Hello"}}}})
-      [welcome_text: "Hello"]
+  An instance setting as the page holds it, for the Studio's own controls: from the instance settings a save puts in the page's context (`Bonfire.UI.Common.maybe_assign_context/2`), or the app config before any save, as `Bonfire.UI.Common.SettingsRadiosLive` reads its value. A control reading it re-renders after a save, as it reads `@__context__`.
   """
-  def studio_choices(%{"ui" => %{"theme" => theme}}) when is_map(theme) do
-    Enum.flat_map(theme, fn
-      {"guest_header", value} -> [guest_header: value]
-      {"guest_corners", value} -> [guest_corners: value]
-      {"guest_announcement_on", value} -> [announcement_on: Types.maybe_to_boolean(value) == true]
-      {"guest_announcement", value} -> [announcement: value]
-      {"instance_name", value} -> [instance_name: value]
-      {"instance_tagline", value} -> [instance_tagline: value]
-      {"instance_welcome", %{"description" => value}} -> [welcome_text: value]
-      _ -> []
-    end)
+  def instance_setting(context, keys, default \\ nil),
+    do:
+      Settings.__get__(
+        keys,
+        default,
+        Bonfire.Common.Settings.LiveHandler.scoped(:instance, context)
+      )
+
+  @doc "The header layout the Header tab shows as chosen (as `Bonfire.UI.Common.GuestBoardLive.header_layout/0` reads it for visitors). As text: a saved value comes back as an atom when one of that name exists (`Settings.set/2` turns values into existing atoms)."
+  def header_layout(context) do
+    case to_string(instance_setting(context, [:ui, :theme, :guest_header])) do
+      layout when layout in ["logo_left", "masthead"] -> layout
+      _ -> "minimal"
+    end
   end
 
-  def studio_choices(_), do: []
+  @doc "The corners the Look tab shows as chosen: `sharp`, `soft` (the theme's own, when none is set) or `round`, as text (see `header_layout/1`)."
+  def corners(context), do: to_string(instance_setting(context, [:ui, :theme, :guest_corners]) || "soft")
+
+  @doc "Whether the announcement is switched on: on unless switched off (as `Bonfire.UI.Common.GuestBoardLive.announcement_on?/0`)."
+  def announcement_on?(context),
+    do: Types.maybe_to_boolean(instance_setting(context, [:ui, :theme, :guest_announcement_on], true)) != false
 
   @doc "Saves an uploaded banner or icon as the instance's config tab does (`Bonfire.Me.Profiles.LiveHandler.set_image_setting/5`), then asks the preview to reload and marks the page unpublished: the upload components save on their own, so the page's reload hook doesn't see it."
   def set_image_setting(type, scope, uploaded_media, settings_key, socket) do
@@ -160,7 +146,7 @@ defmodule Bonfire.UI.Me.SiteStudioLive do
         socket
       ) do
     with {:noreply, socket} <- Bonfire.Common.Settings.LiveHandler.handle_event("set", params, socket) do
-      {:noreply, saved(socket, params)}
+      {:noreply, saved(socket)}
     end
   end
 

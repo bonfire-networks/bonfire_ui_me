@@ -155,7 +155,7 @@
                   type="radio"
                   name="ui[theme][guest_header]"
                   value={value}
-                  checked={value == @guest_header}
+                  checked={value == Bonfire.UI.Me.SiteStudioLive.header_layout(@__context__)}
                   class="peer sr-only"
                 />
                 <span class="flex flex-col gap-2 p-2 rounded-box border border-divider bg-base-100 transition-shadow duration-150 motion-reduce:transition-none peer-checked:border-base-content peer-checked:ring-1 peer-checked:ring-base-content peer-focus-visible:outline-2 peer-focus-visible:outline-primary">
@@ -228,7 +228,7 @@
                 type="checkbox"
                 name="ui[theme][guest_announcement_on]"
                 value="true"
-                checked={@announcement_on}
+                checked={Bonfire.UI.Me.SiteStudioLive.announcement_on?(@__context__)}
                 aria-label={l("Show the announcement")}
                 class="toggle toggle-sm shrink-0 focus-ring"
               />
@@ -240,7 +240,7 @@
               phx-debounce="500"
               placeholder={l("A line above the header, for visitors")}
               class="textarea w-full"
-            >{@announcement}</textarea>
+            >{Bonfire.UI.Me.SiteStudioLive.instance_setting(@__context__, [:ui, :theme, :guest_announcement])}</textarea>
             <div class="flex items-start justify-between gap-3">
               <p class="type-caption text-muted">{l("Visitors only. Members see their own notifications.")}</p>
               <button type="submit" data-role="save_announcement" class="btn btn-sm btn-neutral shrink-0">{l("Save")}</button>
@@ -347,7 +347,7 @@
                   type="radio"
                   name="ui[theme][guest_corners]"
                   value={value}
-                  checked={value == @guest_corners}
+                  checked={value == Bonfire.UI.Me.SiteStudioLive.corners(@__context__)}
                   class="peer sr-only"
                 />
                 <span class="flex flex-col gap-2 p-2 rounded-box border border-divider bg-base-100 transition-shadow duration-150 motion-reduce:transition-none peer-checked:border-base-content peer-checked:ring-1 peer-checked:ring-base-content peer-focus-visible:outline-2 peer-focus-visible:outline-primary">
@@ -374,7 +374,7 @@
                 id="site_studio_name"
                 name="ui[theme][instance_name]"
                 type="text"
-                value={@instance_name}
+                value={Bonfire.UI.Me.SiteStudioLive.instance_setting(@__context__, [:ui, :theme, :instance_name])}
                 placeholder={Bonfire.UI.Common.GuestBoardLive.instance_name()}
                 class="input w-full min-w-0"
               />
@@ -396,7 +396,7 @@
                 id="site_studio_tagline"
                 name="ui[theme][instance_tagline]"
                 type="text"
-                value={@instance_tagline}
+                value={Bonfire.UI.Me.SiteStudioLive.instance_setting(@__context__, [:ui, :theme, :instance_tagline])}
                 placeholder={l("Say who it's for, in one line")}
                 class="input w-full"
               />
@@ -408,7 +408,7 @@
                 name="ui[theme][instance_welcome][description]"
                 rows="4"
                 class="textarea w-full"
-              >{@welcome_text}</textarea>
+              >{Bonfire.UI.Me.SiteStudioLive.instance_setting(@__context__, [:ui, :theme, :instance_welcome, :description])}</textarea>
             </div>
             <div class="flex items-start justify-between gap-3">
               <p class="type-caption text-muted">{l("Under the banner on the homepage, and on About. The welcome text supports Markdown.")}</p>
