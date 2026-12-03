@@ -22,6 +22,6 @@
       src={~p"/settings/instance/site/preview"}
       title={l("Preview of your homepage, as visitors see it")}
       class="flex-1 w-full min-h-0 bg-base-100"
-    ></iframe>
+    />
   </div>
 </section>

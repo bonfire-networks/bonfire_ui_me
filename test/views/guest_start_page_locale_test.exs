@@ -87,6 +87,7 @@ defmodule Bonfire.Web.Views.GuestStartPageLocaleTest do
       ])
 
       doc = italian_guest_page()
+
       assert text_at(doc, "#guest-board-nav [data-role=guest-board-menu-link] a[href='#{about}']") ==
                "Informazioni su Bonfire"
 

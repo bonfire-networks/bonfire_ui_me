@@ -1,6 +1,7 @@
 defmodule Bonfire.UI.Me.Sudo do
   @moduledoc "Conn-side sudo proof: read and stamp the session's factors map, and check an action's requirement against it. The domain logic lives in `Bonfire.Me.SensitiveActions`."
   import Plug.Conn
+  require Untangle
   alias Bonfire.Me.SensitiveActions
 
   @doc "The session's factors map."

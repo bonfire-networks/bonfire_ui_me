@@ -102,8 +102,8 @@
 
         {!-- the site design Studio is its own full-screen page, so a plain link (a full navigation) rather than a patch --}
         <li>
-          <a
-            href={~p"/settings/instance/site"}
+          <LinkLive
+            to={~p"/settings/instance/site"}
             data-role="site_studio_link"
             class={[
               "nav-row transition-colors duration-150",
@@ -117,7 +117,7 @@
               />
             </div>
             <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(false)]}>{l("Site design")}</span>
-          </a>
+          </LinkLive>
         </li>
         <li>
           {#case @selected_tab == "dashboard"}

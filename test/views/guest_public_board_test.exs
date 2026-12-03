@@ -348,7 +348,9 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       conn()
       |> get_conn_render("/?cache=skip")
       |> refute_has("#guest-home [data-widget-id=community_links]")
-      |> assert_has("#guest-board-nav [data-role=guest-board-menu-link] a[href='https://example.org/handbook']")
+      |> assert_has(
+        "#guest-board-nav [data-role=guest-board-menu-link] a[href='https://example.org/handbook']"
+      )
       |> refute_has("#guest-board-footer a[href='https://example.org/handbook']")
 
       conn()

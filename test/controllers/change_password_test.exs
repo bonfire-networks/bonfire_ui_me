@@ -87,6 +87,16 @@ defmodule Bonfire.UI.Me.ChangePasswordController.Test do
     refute Accounts.login_valid?(account.id, @new_password)
   end
 
+  test "when the account's other sessions cannot be ended, this session is left as it was" do
+    # an account that was never stored: its settings cannot be written, so the revoke really fails
+    gone = %{id: Needle.ULID.generate()}
+
+    conn = init_test_session(build_conn(), %{})
+    conn = Bonfire.UI.Me.Sudo.revoke_other_sessions(conn, gone)
+
+    refute get_session(conn, :session_started_at)
+  end
+
   test "a successful reset consumes the one-time resetting-password session flag" do
     account = fake_account!()
 
