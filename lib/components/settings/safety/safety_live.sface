@@ -6,7 +6,8 @@
 <div class="divide-hair divide-divider">
   <div
     class="p-4 cursor-pointer"
-    :if={@scope != :instance and ActivityPub.Config.federating?() != false}
+    :if={@scope != :instance and module_enabled?(Bonfire.Federate.ActivityPub, @__context__) and
+      ActivityPub.Config.federating?() != false}
   >
     <div class="flex items-center justify-between gap-4">
       <div class="flex flex-col gap-1">

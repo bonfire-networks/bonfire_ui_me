@@ -1445,4 +1445,47 @@ defmodule Bonfire.UI.Me.SettingsTest do
       |> assert_has("div", text: @passwordless_locked_text)
     end
   end
+
+  describe "Federation mode section without the federation extension" do
+    setup do
+      account = fake_account!()
+      admin = fake_admin!(account)
+      {:ok, conn: conn(user: admin, account: account)}
+    end
+
+    test "the instance settings offer the federation mode only when the extension is enabled", %{
+      conn: conn
+    } do
+      conn
+      |> visit("/settings/instance/configuration")
+      |> wait_async()
+      |> assert_has("#federation_mode_options_instance")
+
+      Process.put([:bonfire_federate_activitypub, :modularity], :disabled)
+
+      conn
+      |> visit("/settings/instance/configuration")
+      |> wait_async()
+      |> assert_has("#federation_privacy_settings")
+      |> refute_has("#federation_mode_options_instance")
+    end
+
+    test "the user's privacy & safety settings offer the federation mode only when the extension is enabled",
+         %{conn: conn} do
+      conn
+      |> visit("/settings/user/safety")
+      |> wait_async()
+      |> assert_has("[id^=federation_mode_options_]")
+      |> assert_has("*", text: "Enable federation?")
+
+      Process.put([:bonfire_federate_activitypub, :modularity], :disabled)
+
+      conn
+      |> visit("/settings/user/safety")
+      |> wait_async()
+      |> assert_has("*", text: "Privacy & Safety")
+      |> refute_has("[id^=federation_mode_options_]")
+      |> refute_has("*", text: "Enable federation?")
+    end
+  end
 end

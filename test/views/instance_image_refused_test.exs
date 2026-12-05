@@ -36,7 +36,13 @@ defmodule Bonfire.UI.Me.InstanceImageRefusedTest do
 
   test "a refused icon shows the refusal and stores nothing", %{socket: socket} do
     assert {:noreply, socket} =
-             Bonfire.Me.Profiles.LiveHandler.set_image_setting(:icon, :instance, media(), @icon, socket)
+             Bonfire.Me.Profiles.LiveHandler.set_image_setting(
+               :icon,
+               :instance,
+               media(),
+               @icon,
+               socket
+             )
 
     assert socket.assigns.flash["error"] =~ "must be the address of an image"
     refute Settings.get(@icon, nil, scope: :instance) == "https://example.org/an image.png"

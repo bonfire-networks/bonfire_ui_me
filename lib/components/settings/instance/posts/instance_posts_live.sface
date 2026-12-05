@@ -17,7 +17,7 @@
       </div>
       <div class="flex items-center gap-2">
         <a
-          href={Bonfire.Pages.page_path(page, @__context__)}
+          href={maybe_apply(Bonfire.Pages, :page_path, [page, @__context__], fallback_return: nil)}
           target="_blank"
           class="gap-2 normal-case btn btn-sm"
         >

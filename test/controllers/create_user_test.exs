@@ -39,6 +39,30 @@ defmodule Bonfire.UI.Me.CreateUserController.Test do
     |> assert_has("#create-user-label")
   end
 
+  test "an account with a selected profile can open the create form from the switch page" do
+    account = fake_account!()
+    me = fake_user!(account)
+
+    # `visit` does a connected mount, which is where the account check runs over the websocket
+    conn(user: me, account: account)
+    |> visit("/switch-user")
+    |> click_link("New personal profile")
+    |> assert_path("/create-user")
+    |> assert_has("#create-user-form")
+    |> refute_has("[role=alert]", text: "You need to log in first")
+  end
+
+  test "an account with a selected profile keeps the create form through the connected mount" do
+    account = fake_account!()
+    me = fake_user!(account)
+
+    conn(user: me, account: account)
+    |> visit("/create-user")
+    |> assert_path("/create-user")
+    |> assert_has("#create-user-form")
+    |> refute_has("[role=alert]", text: "You need to log in first")
+  end
+
   test "form renders" do
     alice = fake_account!()
     conn = conn(account: alice)

@@ -85,7 +85,9 @@
       <span>{l("Federation & Privacy")}</span>
     </div>
 
-    <Bonfire.UI.Me.SettingsViewsLive.FederationModeLive scope={:instance} />
+    {#if module_enabled?(Bonfire.Federate.ActivityPub, @__context__)}
+      <Bonfire.UI.Me.SettingsViewsLive.FederationModeLive scope={:instance} />
+    {/if}
 
     <Bonfire.UI.Me.SettingsViewsLive.ObanThroughputLive scope={:instance} />
 

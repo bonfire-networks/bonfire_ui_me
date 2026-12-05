@@ -96,7 +96,7 @@ defmodule Bonfire.UI.Me.ProfileLive do
     LiveHandler.init(id, params, socket)
   end
 
-  defp maybe_init(params, socket) do
+  defp maybe_init(_params, socket) do
     if current_username = e(current_user(socket), :character, :username, nil) do
       {:noreply,
        redirect_to(
