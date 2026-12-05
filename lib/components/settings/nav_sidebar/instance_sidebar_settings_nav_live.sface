@@ -635,7 +635,8 @@
           <span>{l("Advanced")}</span>
         </summary>
 
-        <li :if={Bonfire.Federate.ActivityPub.federating?() && Bonfire.UI.Me.InstanceSettings.access(@__context__, "federation_status")}>
+        <li :if={Bonfire.Federate.ActivityPub.federating?() &&
+          Bonfire.UI.Me.InstanceSettings.access(@__context__, "federation_status")}>
           {#case @selected_tab == "federation_status"}
             {#match active}
               <LinkPatchLive
@@ -656,7 +657,8 @@
               </LinkPatchLive>
           {/case}
         </li>
-        <li :if={Bonfire.Federate.ActivityPub.allowlist_only?() && Bonfire.UI.Me.InstanceSettings.access(@__context__, "remote_allow_list")}>
+        <li :if={Bonfire.Federate.ActivityPub.allowlist_only?() &&
+          Bonfire.UI.Me.InstanceSettings.access(@__context__, "remote_allow_list")}>
           {#case @selected_tab == "remote_allow_list"}
             {#match active}
               <LinkPatchLive
@@ -784,7 +786,8 @@
               </LinkPatchLive>
           {/case}
         </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "config_settings_registry") && module_enabled?(Bonfire.Me.SharedUsers, @__context__) &&
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "config_settings_registry") &&
+          module_enabled?(Bonfire.Me.SharedUsers, @__context__) &&
           Settings.get(:experimental_features_enabled, false,
             context: @__context__,
             name: l("Experimental Features"),

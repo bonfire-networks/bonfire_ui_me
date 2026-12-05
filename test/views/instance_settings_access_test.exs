@@ -157,7 +157,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       merged =
         Elixir.Config.Reader.merge(
           [bonfire_ui_me: [{InstanceSettings, [tabs: tabs]}]],
-          [bonfire_ui_me: [{InstanceSettings, [tabs: [blocks_import: [access: [read: false]]]]}]]
+          bonfire_ui_me: [{InstanceSettings, [tabs: [blocks_import: [access: [read: false]]]]}]
         )[:bonfire_ui_me][InstanceSettings][:tabs]
 
       assert merged[:blocks_import][:access] == [edit: :block, read: false]

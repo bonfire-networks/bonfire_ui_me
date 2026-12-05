@@ -38,8 +38,11 @@ defmodule Bonfire.UI.Me.InstanceSettings do
   def any_access?(context, tabs \\ nil) do
     entries =
       case tabs do
-        nil -> [default_access_entry() | Enum.map(declared_tabs(), fn {tab, _} -> tab_access(tab) end)]
-        tabs -> Enum.map(tabs, &tab_access/1)
+        nil ->
+          [default_access_entry() | Enum.map(declared_tabs(), fn {tab, _} -> tab_access(tab) end)]
+
+        tabs ->
+          Enum.map(tabs, &tab_access/1)
       end
 
     verbs =

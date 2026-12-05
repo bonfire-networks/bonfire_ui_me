@@ -16,7 +16,10 @@ defmodule Bonfire.UI.Me.RuntimeConfig do
       tabs: [
         # also the bare /settings/instance page
         dashboard: [
-          access: [edit: :configure, read: {:any, [:toggle, :grant, :assign, :invite, :mediate, :block]}]
+          access: [
+            edit: :configure,
+            read: {:any, [:toggle, :grant, :assign, :invite, :mediate, :block]}
+          ]
         ],
         # instance moderators hold `:edit` and may change the banner
         configuration: [access: [edit: {:any, [:configure, :edit]}]],

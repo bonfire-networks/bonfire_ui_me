@@ -15,218 +15,218 @@
   </label>
   {!-- a role that may only look at this tab gets every input and button inside disabled; the writes check their own verbs (`Bonfire.UI.Me.InstanceSettings`) --}
   <fieldset disabled={@read_only} class="min-w-0 m-0 p-0 border-0">
-  {#case @selected_tab}
-    {#match "dashboard"}
-      {!-- the instance's widgets, one place per tab, as chips like the feed tabs (`tab-chip`) --}
-      <div class="flex flex-wrap items-center gap-1 px-3 pt-2">
-        <div role="tablist" class="flex flex-wrap gap-1" data-role="widget_places">
-          <LinkPatchLive
-            to={~p"/settings/instance/dashboard"}
-            class="tab-chip"
-            opts={role: "tab", "aria-selected": to_string(@place != "home")}
-          >{l("Dashboard (members)")}</LinkPatchLive>
-          <LinkPatchLive
-            to={~p"/settings/instance/dashboard?place=home"}
-            class="tab-chip"
-            opts={role: "tab", "aria-selected": to_string(@place == "home")}
-          >{l("Homepage (visitors)")}</LinkPatchLive>
+    {#case @selected_tab}
+      {#match "dashboard"}
+        {!-- the instance's widgets, one place per tab, as chips like the feed tabs (`tab-chip`) --}
+        <div class="flex flex-wrap items-center gap-1 px-3 pt-2">
+          <div role="tablist" class="flex flex-wrap gap-1" data-role="widget_places">
+            <LinkPatchLive
+              to={~p"/settings/instance/dashboard"}
+              class="tab-chip"
+              opts={role: "tab", "aria-selected": to_string(@place != "home")}
+            >{l("Dashboard (members)")}</LinkPatchLive>
+            <LinkPatchLive
+              to={~p"/settings/instance/dashboard?place=home"}
+              class="tab-chip"
+              opts={role: "tab", "aria-selected": to_string(@place == "home")}
+            >{l("Homepage (visitors)")}</LinkPatchLive>
+          </div>
+          {!-- the homepage's refresh, for people who can configure the instance (who can clear the copies visitors get); outside the tablist, which holds only tabs --}
+          <button
+            :if={@place == "home" and @can_configure_instance}
+            type="button"
+            data-role="refresh_homepage"
+            phx-click="refresh_homepage"
+            title={l("Visitors may see a saved copy of the homepage for a while. This shows them your changes now.")}
+            class="btn btn-sm btn-ghost text-muted normal-case opaque-on-click ml-auto"
+          >
+            <#Icon iconify="ph:arrow-clockwise" class="size-4" />
+            {l("Refresh for visitors")}
+          </button>
         </div>
-        {!-- the homepage's refresh, for people who can configure the instance (who can clear the copies visitors get); outside the tablist, which holds only tabs --}
-        <button
-          :if={@place == "home" and @can_configure_instance}
-          type="button"
-          data-role="refresh_homepage"
-          phx-click="refresh_homepage"
-          title={l("Visitors may see a saved copy of the homepage for a while. This shows them your changes now.")}
-          class="btn btn-sm btn-ghost text-muted normal-case opaque-on-click ml-auto"
-        >
-          <#Icon iconify="ph:arrow-clockwise" class="size-4" />
-          {l("Refresh for visitors")}
-        </button>
-      </div>
-      {#if @place == "home"}
-        <div class="flex flex-col gap-4 py-4">
-          <p class="text-sm px-4 leading-relaxed text-muted">{l("What visitors see before signing in.")}</p>
-          <Bonfire.UI.Common.SettingsWidgetsLive
-            place={Bonfire.Web.Views.HomeLive}
-            widgets={@widgets_editing}
-            scope={:instance}
-          />
-        </div>
-      {#else}
-        {!-- the same page as a user's own dashboard settings, setting the defaults for everyone who hasn't set theirs --}
-        <Bonfire.UI.Me.DashboardSettingsLive scope={:instance} widgets={@widgets_editing} />
-      {/if}
-    {#match "admins"}
-      <StatefulComponent
-        :if={current_user(@__context__)}
-        module={maybe_component(Bonfire.UI.Boundaries.CircleMembersLive, @__context__)}
-        selected_tab={@selected_tab}
-        id="admin_circle"
-        show_add={maybe_apply(Bonfire.Me.Accounts, :is_admin?, [@__context__], fallback_return: nil) == true}
-        description={l(
-          "Admins have full control over the instance, including managing users, roles, content, and settings."
-        )}
-        scope={@scope}
-        circle_id={maybe_apply(Bonfire.Boundaries.Scaffold.Instance, :admin_circle, [])}
-        local_only
-      />
-    {#match "mods"}
-      <StatefulComponent
-        :if={current_user(@__context__)}
-        module={maybe_component(Bonfire.UI.Boundaries.CircleMembersLive, @__context__)}
-        selected_tab={@selected_tab}
-        id="mod_circle"
-        scope={@scope}
-        description={l(
-          "Moderators help maintain a safe and welcoming community by managing content and user behavior."
-        )}
-        show_add={maybe_apply(Bonfire.Me.Accounts, :is_admin?, [@__context__], fallback_return: nil) == true}
-        circle_id={maybe_apply(Bonfire.Boundaries.Scaffold.Instance, :mod_circle, [])}
-        local_only
-      />
-    {#match "feeds"}
-      <StatelessComponent
-        module={maybe_component(Bonfire.UI.Social.FeedsSettingsLive, @__context__)}
-        id={@id}
-        scope={@scope}
-      />
-    {#match "suggested_profiles"}
-      <StatefulComponent
-        :if={current_user(@__context__)}
-        module={maybe_component(Bonfire.UI.Boundaries.CircleMembersLive, @__context__)}
-        selected_tab={@selected_tab}
-        id="suggested_profiles_circle"
-        scope={@scope}
-        description={l("A curated list of profiles that new users of this instance may want to follow.")}
-        show_add={maybe_apply(Bonfire.Me.Accounts, :is_admin?, [@__context__], fallback_return: nil) == true or
-          maybe_apply(Bonfire.Boundaries, :can?, [@__context__, :mediate, :instance],
-            fallback_return: nil
-          ) == true}
-        circle_id={maybe_apply(Bonfire.Boundaries.Scaffold.Instance, :suggested_profiles_circle, [])}
-      />
-    {#match "remote_allow_list"}
-      <StatefulComponent
-        :if={current_user(@__context__)}
-        module={maybe_component(Bonfire.UI.Boundaries.AllowlistLive, @__context__)}
-        id="remote_allow_list"
-        scope={:instance_wide}
-        title={l("Instance Federation Archipelago")}
-        description={l("""
-        Add a domain (e.g. `mastodon.social`) to allow all actors on that instance, or paste a specific actor URL to allow just that person.
+        {#if @place == "home"}
+          <div class="flex flex-col gap-4 py-4">
+            <p class="text-sm px-4 leading-relaxed text-muted">{l("What visitors see before signing in.")}</p>
+            <Bonfire.UI.Common.SettingsWidgetsLive
+              place={Bonfire.Web.Views.HomeLive}
+              widgets={@widgets_editing}
+              scope={:instance}
+            />
+          </div>
+        {#else}
+          {!-- the same page as a user's own dashboard settings, setting the defaults for everyone who hasn't set theirs --}
+          <Bonfire.UI.Me.DashboardSettingsLive scope={:instance} widgets={@widgets_editing} />
+        {/if}
+      {#match "admins"}
+        <StatefulComponent
+          :if={current_user(@__context__)}
+          module={maybe_component(Bonfire.UI.Boundaries.CircleMembersLive, @__context__)}
+          selected_tab={@selected_tab}
+          id="admin_circle"
+          show_add={maybe_apply(Bonfire.Me.Accounts, :is_admin?, [@__context__], fallback_return: nil) == true}
+          description={l(
+            "Admins have full control over the instance, including managing users, roles, content, and settings."
+          )}
+          scope={@scope}
+          circle_id={maybe_apply(Bonfire.Boundaries.Scaffold.Instance, :admin_circle, [])}
+          local_only
+        />
+      {#match "mods"}
+        <StatefulComponent
+          :if={current_user(@__context__)}
+          module={maybe_component(Bonfire.UI.Boundaries.CircleMembersLive, @__context__)}
+          selected_tab={@selected_tab}
+          id="mod_circle"
+          scope={@scope}
+          description={l(
+            "Moderators help maintain a safe and welcoming community by managing content and user behavior."
+          )}
+          show_add={maybe_apply(Bonfire.Me.Accounts, :is_admin?, [@__context__], fallback_return: nil) == true}
+          circle_id={maybe_apply(Bonfire.Boundaries.Scaffold.Instance, :mod_circle, [])}
+          local_only
+        />
+      {#match "feeds"}
+        <StatelessComponent
+          module={maybe_component(Bonfire.UI.Social.FeedsSettingsLive, @__context__)}
+          id={@id}
+          scope={@scope}
+        />
+      {#match "suggested_profiles"}
+        <StatefulComponent
+          :if={current_user(@__context__)}
+          module={maybe_component(Bonfire.UI.Boundaries.CircleMembersLive, @__context__)}
+          selected_tab={@selected_tab}
+          id="suggested_profiles_circle"
+          scope={@scope}
+          description={l("A curated list of profiles that new users of this instance may want to follow.")}
+          show_add={maybe_apply(Bonfire.Me.Accounts, :is_admin?, [@__context__], fallback_return: nil) == true or
+            maybe_apply(Bonfire.Boundaries, :can?, [@__context__, :mediate, :instance],
+              fallback_return: nil
+            ) == true}
+          circle_id={maybe_apply(Bonfire.Boundaries.Scaffold.Instance, :suggested_profiles_circle, [])}
+        />
+      {#match "remote_allow_list"}
+        <StatefulComponent
+          :if={current_user(@__context__)}
+          module={maybe_component(Bonfire.UI.Boundaries.AllowlistLive, @__context__)}
+          id="remote_allow_list"
+          scope={:instance_wide}
+          title={l("Instance Federation Archipelago")}
+          description={l("""
+          Add a domain (e.g. `mastodon.social`) to allow all actors on that instance, or paste a specific actor URL to allow just that person.
 
-        - Only instances and actors listed here (or in a user's personal allowlist) can federate with this instance.
-        - Users can extend this list with their own personal allowlist, which applies to their own outgoing activities and to direct messages and @mentions addressed to them.
-        - Blocks (instance-wide and per-user) always take priority over allowlists.
-        """)}
-      />
-    {#match "about"}
-      <Bonfire.UI.Me.SettingsViewsLive.InstanceAboutLive selected_tab={@selected_tab} />
-    {#match "configuration"}
-      <Bonfire.UI.Me.SettingsViewsLive.InstanceConfigLive selected_tab={@selected_tab} />
-    {#match "preferences"}
-      <Bonfire.UI.Me.SettingsViewsLive.PreferencesLive
-        selected_tab={@selected_tab}
-        id={@id}
-        scope={:instance}
-      />
-      {!-- {#match "navigation"}
+          - Only instances and actors listed here (or in a user's personal allowlist) can federate with this instance.
+          - Users can extend this list with their own personal allowlist, which applies to their own outgoing activities and to direct messages and @mentions addressed to them.
+          - Blocks (instance-wide and per-user) always take priority over allowlists.
+          """)}
+        />
+      {#match "about"}
+        <Bonfire.UI.Me.SettingsViewsLive.InstanceAboutLive selected_tab={@selected_tab} />
+      {#match "configuration"}
+        <Bonfire.UI.Me.SettingsViewsLive.InstanceConfigLive selected_tab={@selected_tab} />
+      {#match "preferences"}
+        <Bonfire.UI.Me.SettingsViewsLive.PreferencesLive
+          selected_tab={@selected_tab}
+          id={@id}
+          scope={:instance}
+        />
+        {!-- {#match "navigation"}
         <Bonfire.UI.Me.SettingsViewsLive.InstanceNavigationLive selected_tab={@selected_tab} /> --}
-    {#match "extensions"}
-      <Bonfire.UI.Common.ExtensionsLive id="extensions" scope={:instance} />
-    {#match "safety"}
-      <Bonfire.UI.Me.SettingsViewsLive.SafetyLive selected_tab={@selected_tab} scope={:instance} />
-    {#match "flags"}
-      <StatefulComponent
-        module={maybe_component(Bonfire.UI.Moderation.FlagsLive, @__context__)}
-        id="flags"
-        selected_tab={@selected_tab}
-        scope={:instance}
-      />
-    {#match "silenced"}
-      <StatefulComponent
-        module={maybe_component(Bonfire.UI.Boundaries.BlocksLive, @__context__)}
-        scope={:instance_wide}
-        id="blocks"
-        selected_tab="silenced"
-        name={l("Silenced instance-wide")}
-        title={l("People & instances silenced instance-wide")}
-        description={l(
-          "Silenced users and instances are hidden from feeds and notifications on this instance. They won't appear in posts, mentions, or messages, but can still see public content."
-        )}
-      />
-    {#match "ghosted"}
-      <StatefulComponent
-        module={maybe_component(Bonfire.UI.Boundaries.BlocksLive, @__context__)}
-        scope={:instance_wide}
-        id="blocks"
-        selected_tab="ghosted"
-        name={l("Ghosted instance-wide")}
-        title={l("People & instances ghosted instance-wide")}
-        description={l(
-          "Ghosted users and instances cannot see or interact with anyone on this instance. This is a stronger form of blocking where they are completely invisible to each other."
-        )}
-      />
-    {#match "blocked"}
-      <StatefulComponent
-        module={maybe_component(Bonfire.UI.Boundaries.BlocksLive, @__context__)}
-        scope={:instance_wide}
-        id="blocks"
-        selected_tab="blocked"
-        name={l("Blocked instance-wide")}
-        title={l("People & instances blocked instance-wide")}
-        description={l(
-          "Blocked users and instances are completely blocked from this instance. This combines both silencing (they won't appear in feeds) and ghosting (mutual invisibility). This is the strongest form of blocking available."
-        )}
-      />
-    {#match "acl"}
-      <StatefulComponent
-        :if={current_user(@__context__)}
-        module={maybe_component(Bonfire.UI.Boundaries.AclLive, @__context__)}
-        title={l("Instance permissions")}
-        description={l("Define who can do what on this instance")}
-        selected_tab="acls"
-        id="acl"
-        scope={:instance}
-        usage={:ops}
-        acl_id={maybe_apply(Bonfire.Boundaries.Scaffold.Instance, :instance_acl, [])}
-      />
-    {#match "blocks_import"}
-      <StatefulComponent
-        module={maybe_component(Bonfire.UI.Social.ImportLive, @__context__)}
-        selected_tab={@selected_tab}
-        type={:blocks}
-        scope={:instance_wide}
-        id="import"
-      />
-    {#match "blocks_export"}
-      <StatelessComponent
-        module={maybe_component(Bonfire.UI.Social.InstanceExportLive, @__context__)}
-        selected_tab={@selected_tab}
-        scope={:instance_wide}
-        id="export"
-      />
-    {#match "terms"}
-      <Bonfire.UI.Me.SettingsViewsLive.TermsLive selected_tab={@selected_tab} />
-    {#match "branding"}
-      <Bonfire.UI.Me.SettingsViewsLive.InstanceAuthLive selected_tab={@selected_tab} />
-    {#match "invites"}
-      <StatefulComponent
-        module={maybe_component(Bonfire.Invite.Links.Web.InvitesLive, @__context__)}
-        id="admin_invites"
-        selected_tab={@selected_tab}
-      />
-    {#match "posts"}
-      <Bonfire.UI.Me.SettingsViewsLive.InstancePostsLive
-        id={:instance_posts}
-        selected_tab={@selected_tab}
-      />
-      {!-- {#match "flags"}
+      {#match "extensions"}
+        <Bonfire.UI.Common.ExtensionsLive id="extensions" scope={:instance} />
+      {#match "safety"}
+        <Bonfire.UI.Me.SettingsViewsLive.SafetyLive selected_tab={@selected_tab} scope={:instance} />
+      {#match "flags"}
+        <StatefulComponent
+          module={maybe_component(Bonfire.UI.Moderation.FlagsLive, @__context__)}
+          id="flags"
+          selected_tab={@selected_tab}
+          scope={:instance}
+        />
+      {#match "silenced"}
+        <StatefulComponent
+          module={maybe_component(Bonfire.UI.Boundaries.BlocksLive, @__context__)}
+          scope={:instance_wide}
+          id="blocks"
+          selected_tab="silenced"
+          name={l("Silenced instance-wide")}
+          title={l("People & instances silenced instance-wide")}
+          description={l(
+            "Silenced users and instances are hidden from feeds and notifications on this instance. They won't appear in posts, mentions, or messages, but can still see public content."
+          )}
+        />
+      {#match "ghosted"}
+        <StatefulComponent
+          module={maybe_component(Bonfire.UI.Boundaries.BlocksLive, @__context__)}
+          scope={:instance_wide}
+          id="blocks"
+          selected_tab="ghosted"
+          name={l("Ghosted instance-wide")}
+          title={l("People & instances ghosted instance-wide")}
+          description={l(
+            "Ghosted users and instances cannot see or interact with anyone on this instance. This is a stronger form of blocking where they are completely invisible to each other."
+          )}
+        />
+      {#match "blocked"}
+        <StatefulComponent
+          module={maybe_component(Bonfire.UI.Boundaries.BlocksLive, @__context__)}
+          scope={:instance_wide}
+          id="blocks"
+          selected_tab="blocked"
+          name={l("Blocked instance-wide")}
+          title={l("People & instances blocked instance-wide")}
+          description={l(
+            "Blocked users and instances are completely blocked from this instance. This combines both silencing (they won't appear in feeds) and ghosting (mutual invisibility). This is the strongest form of blocking available."
+          )}
+        />
+      {#match "acl"}
+        <StatefulComponent
+          :if={current_user(@__context__)}
+          module={maybe_component(Bonfire.UI.Boundaries.AclLive, @__context__)}
+          title={l("Instance permissions")}
+          description={l("Define who can do what on this instance")}
+          selected_tab="acls"
+          id="acl"
+          scope={:instance}
+          usage={:ops}
+          acl_id={maybe_apply(Bonfire.Boundaries.Scaffold.Instance, :instance_acl, [])}
+        />
+      {#match "blocks_import"}
+        <StatefulComponent
+          module={maybe_component(Bonfire.UI.Social.ImportLive, @__context__)}
+          selected_tab={@selected_tab}
+          type={:blocks}
+          scope={:instance_wide}
+          id="import"
+        />
+      {#match "blocks_export"}
+        <StatelessComponent
+          module={maybe_component(Bonfire.UI.Social.InstanceExportLive, @__context__)}
+          selected_tab={@selected_tab}
+          scope={:instance_wide}
+          id="export"
+        />
+      {#match "terms"}
+        <Bonfire.UI.Me.SettingsViewsLive.TermsLive selected_tab={@selected_tab} />
+      {#match "branding"}
+        <Bonfire.UI.Me.SettingsViewsLive.InstanceAuthLive selected_tab={@selected_tab} />
+      {#match "invites"}
+        <StatefulComponent
+          module={maybe_component(Bonfire.Invite.Links.Web.InvitesLive, @__context__)}
+          id="admin_invites"
+          selected_tab={@selected_tab}
+        />
+      {#match "posts"}
+        <Bonfire.UI.Me.SettingsViewsLive.InstancePostsLive
+          id={:instance_posts}
+          selected_tab={@selected_tab}
+        />
+        {!-- {#match "flags"}
         <Bonfire.UI.Me.SettingsViewsLive.AdminReportsLive
           
         /> --}
 
-      <!-- {#match "team"}
+        <!-- {#match "team"}
     <div class="p-3">
       <div class="border border-divider rounded-box p-3">
         <span class="font-bold">Admins</span>
@@ -237,24 +237,24 @@
       </div>
 
     </div> -->
-    {#match "members"}
-      <Bonfire.UI.Me.SettingsViewsLive.InstanceMembersLive
-        id="instance_members"
-        title={l("Local Members")}
-      />
-    {#match "remote_users"}
-      <Bonfire.UI.Me.SettingsViewsLive.InstanceMembersLive
-        id="remote_users"
-        show={:remote}
-        title={l("Remote Users")}
-      />
-    {#match "remote_instances"}
-      <Bonfire.UI.Me.SettingsViewsLive.InstancesLive
-        id="remote_instances"
-        title={l("Remote Instances")}
-      />
+      {#match "members"}
+        <Bonfire.UI.Me.SettingsViewsLive.InstanceMembersLive
+          id="instance_members"
+          title={l("Local Members")}
+        />
+      {#match "remote_users"}
+        <Bonfire.UI.Me.SettingsViewsLive.InstanceMembersLive
+          id="remote_users"
+          show={:remote}
+          title={l("Remote Users")}
+        />
+      {#match "remote_instances"}
+        <Bonfire.UI.Me.SettingsViewsLive.InstancesLive
+          id="remote_instances"
+          title={l("Remote Instances")}
+        />
 
-      {!-- {#match "instance_silenced"}
+        {!-- {#match "instance_silenced"}
       <StatefulComponent
         module={maybe_component(Bonfire.UI.Boundaries.BlocksLive, @__context__)}
         scope={:instance_wide} id="blocks" selected_tab="silenced" name={l "Ghosted instance-wide"} />
@@ -262,12 +262,12 @@
       <StatefulComponent
         module={maybe_component(Bonfire.UI.Boundaries.BlocksLive, @__context__)}
         scope={:instance_wide} id="blocks" selected_tab="ghosted" name={l "Silenced instance-wide"} /> --}
-    {#match "shared_user"}
-      <Bonfire.UI.Me.SettingsViewsLive.SharedUserLive
-        current_user={current_user(@__context__) |> repo().maybe_preload(:shared_user)}
-        selected_tab={@selected_tab}
-      />
-      {!-- {#match "instance_circles"}
+      {#match "shared_user"}
+        <Bonfire.UI.Me.SettingsViewsLive.SharedUserLive
+          current_user={current_user(@__context__) |> repo().maybe_preload(:shared_user)}
+          selected_tab={@selected_tab}
+        />
+        {!-- {#match "instance_circles"}
       <StatefulComponent
         module={maybe_component(Bonfire.UI.Boundaries.MyCirclesLive, @__context__) and current_user(@__context__)}
         id="circles"
@@ -281,84 +281,84 @@
         scope={:instance}
       /> --}
 
-      {!-- TODO: move boundaries cases to ui_boundaries --}
-    {#match "circles"}
-      <StatefulComponent
-        :if={current_user(@__context__)}
-        module={maybe_component(Bonfire.UI.Boundaries.MyCirclesLive, @__context__)}
-        id="circles"
-        scope={:instance}
-      />
-    {#match "roles"}
-      <StatefulComponent
-        :if={current_user(@__context__)}
-        module={maybe_component(Bonfire.UI.Boundaries.RolesLive, @__context__)}
-        id="roles"
-        scope={:instance}
-        read_only={@read_only}
-      />
-    {#match "acls"}
-      <StatefulComponent
-        :if={current_user(@__context__)}
-        module={maybe_component(Bonfire.UI.Boundaries.MyAclsLive, @__context__)}
-        selected_tab="acls"
-        section={@section}
-        id="acls"
-        scope={:instance}
-      />
-    {#match "crawler_boundaries"}
-      <StatefulComponent
-        module={maybe_component(Bonfire.UI.Common.CrawlerBoundaries.SettingsLive, @__context__)}
-        id="crawler_boundaries"
-        selected_tab={@selected_tab}
-        scope={@scope}
-      />
-    {#match "code"}
-      <Bonfire.UI.Common.ExtraDepsLive />
-    {#match "config_settings_registry"}
-      <Bonfire.UI.Common.ConfigSettingsRegistryLive id="config_settings_registry" scope={:instance} />
-    {#match "icons"}
-      <Bonfire.UI.Common.SettingsViewsLive.IconsLive selected_tab={@selected_tab} />
-    {#match "emojis"}
-      <StatefulComponent
-        module={maybe_component(Bonfire.Files.Web.UploadEmojiLive, @__context__)}
-        id="custom_emojis"
-        scope={:instance}
-        description={l("You can define custom emoji for all users on this instance.")}
-      />
-    {#match "federation_status"}
-      <StatefulComponent
-        module={maybe_component(Bonfire.UI.Social.BackgroundProcessingStatusLive, @__context__)}
-        selected_tab="federation"
-        page_title={l("Federation Status")}
-        id="federation_status"
-        scope={:instance_wide}
-      />
-    {#match "import_status"}
-      <StatefulComponent
-        module={maybe_component(Bonfire.UI.Social.BackgroundProcessingStatusLive, @__context__)}
-        selected_tab="import"
-        page_title={l("Import Status")}
-        id="import_status"
-        scope={:instance_wide}
-      />
-    {#match _}
-      {#case maybe_to_atom!(@selected_tab)}
-        {#match nil}
-          <Bonfire.UI.Me.SettingsViewsLive.InstanceConfigLive selected_tab={@selected_tab} />
-        {#match extension}
-          {!-- a declared settings category renders as a generated page, before the extension match --}
-          {#if Bonfire.UI.Me.SettingsViewLive.category?(extension)}
-            <Bonfire.UI.Me.SettingsViewLive id="generated_settings" category={extension} scope={:instance} />
-          {#else}
-            <Bonfire.UI.Me.ExtensionSettingsLive
-              id="extension_settings"
-              extension={extension}
-              scope={:instance}
-            />
-          {/if}
-      {/case}
-  {/case}
+        {!-- TODO: move boundaries cases to ui_boundaries --}
+      {#match "circles"}
+        <StatefulComponent
+          :if={current_user(@__context__)}
+          module={maybe_component(Bonfire.UI.Boundaries.MyCirclesLive, @__context__)}
+          id="circles"
+          scope={:instance}
+        />
+      {#match "roles"}
+        <StatefulComponent
+          :if={current_user(@__context__)}
+          module={maybe_component(Bonfire.UI.Boundaries.RolesLive, @__context__)}
+          id="roles"
+          scope={:instance}
+          read_only={@read_only}
+        />
+      {#match "acls"}
+        <StatefulComponent
+          :if={current_user(@__context__)}
+          module={maybe_component(Bonfire.UI.Boundaries.MyAclsLive, @__context__)}
+          selected_tab="acls"
+          section={@section}
+          id="acls"
+          scope={:instance}
+        />
+      {#match "crawler_boundaries"}
+        <StatefulComponent
+          module={maybe_component(Bonfire.UI.Common.CrawlerBoundaries.SettingsLive, @__context__)}
+          id="crawler_boundaries"
+          selected_tab={@selected_tab}
+          scope={@scope}
+        />
+      {#match "code"}
+        <Bonfire.UI.Common.ExtraDepsLive />
+      {#match "config_settings_registry"}
+        <Bonfire.UI.Common.ConfigSettingsRegistryLive id="config_settings_registry" scope={:instance} />
+      {#match "icons"}
+        <Bonfire.UI.Common.SettingsViewsLive.IconsLive selected_tab={@selected_tab} />
+      {#match "emojis"}
+        <StatefulComponent
+          module={maybe_component(Bonfire.Files.Web.UploadEmojiLive, @__context__)}
+          id="custom_emojis"
+          scope={:instance}
+          description={l("You can define custom emoji for all users on this instance.")}
+        />
+      {#match "federation_status"}
+        <StatefulComponent
+          module={maybe_component(Bonfire.UI.Social.BackgroundProcessingStatusLive, @__context__)}
+          selected_tab="federation"
+          page_title={l("Federation Status")}
+          id="federation_status"
+          scope={:instance_wide}
+        />
+      {#match "import_status"}
+        <StatefulComponent
+          module={maybe_component(Bonfire.UI.Social.BackgroundProcessingStatusLive, @__context__)}
+          selected_tab="import"
+          page_title={l("Import Status")}
+          id="import_status"
+          scope={:instance_wide}
+        />
+      {#match _}
+        {#case maybe_to_atom!(@selected_tab)}
+          {#match nil}
+            <Bonfire.UI.Me.SettingsViewsLive.InstanceConfigLive selected_tab={@selected_tab} />
+          {#match extension}
+            {!-- a declared settings category renders as a generated page, before the extension match --}
+            {#if Bonfire.UI.Me.SettingsViewLive.category?(extension)}
+              <Bonfire.UI.Me.SettingsViewLive id="generated_settings" category={extension} scope={:instance} />
+            {#else}
+              <Bonfire.UI.Me.ExtensionSettingsLive
+                id="extension_settings"
+                extension={extension}
+                scope={:instance}
+              />
+            {/if}
+        {/case}
+    {/case}
   </fieldset>
 </section>
 {!-- </div> --}

@@ -53,6 +53,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
   # the tab as the clauses below see it, after the `boundaries/` unwrap
   defp access_tab(%{"tab" => "boundaries", "id" => sub_tab}), do: sub_tab
   defp access_tab(%{"tab" => tab}), do: tab
+
   # the bare /settings/instance page, opened by the same roles as the dashboard tab (not keyed `instance_dashboard`: that atom would make the page's fallback render it as an extension)
   defp access_tab(_), do: "dashboard"
 
