@@ -26,9 +26,10 @@ defmodule Bonfire.UI.Me.SignupFormLive do
     e
   end
 
-  defp prepare_error(nil) do
-    nil
-  end
+  # TODO: shadowed by the `is_atom` clause above, as `nil` is an atom
+  # defp prepare_error(nil) do
+  #   nil
+  # end
 
   defp prepare_error(e) do
     inspect(e)

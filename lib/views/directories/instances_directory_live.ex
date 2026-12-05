@@ -20,7 +20,7 @@ defmodule Bonfire.UI.Me.InstancesDirectoryLive do
          maybe_apply(Bonfire.Me.Accounts, :is_admin?, [assigns(socket)[:__context__]],
            fallback_return: nil
          ) == true do
-      if (show_to == :guests or current_user) || current_account(socket) do
+      if (show_to == :guests or current_user) || current_account_id(socket) do
         %{instances: instances, instances_metadata: instances_metadata, page_info: page_info} =
           list_instances(
             Bonfire.UI.Common.LiveHandlers.unwrap_namespaced_params(params, __MODULE__)

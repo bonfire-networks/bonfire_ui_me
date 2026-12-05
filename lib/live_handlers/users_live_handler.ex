@@ -98,11 +98,13 @@ defmodule Bonfire.Me.Users.LiveHandler do
         %{"add_shared_user" => emails_or_usernames} = attrs,
         socket
       ) do
+    current_user = current_user_required!(socket)
+
     with {:ok, shared_user} <-
            Bonfire.Common.Utils.maybe_apply(
              Bonfire.Me.SharedUsers,
              :add_accounts,
-             [current_user_required!(socket), emails_or_usernames, attrs]
+             [current_user, emails_or_usernames, attrs, [current_user: current_user]]
            ) do
       {:noreply,
        socket

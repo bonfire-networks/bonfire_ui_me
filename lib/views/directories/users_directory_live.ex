@@ -20,7 +20,7 @@ defmodule Bonfire.UI.Me.UsersDirectoryLive do
          maybe_apply(Bonfire.Me.Accounts, :is_admin?, [assigns(socket)[:__context__]],
            fallback_return: nil
          ) == true do
-      if (show_to == :guests or current_user) || current_account(socket) do
+      if (show_to == :guests or current_user) || current_account_id(socket) do
         instance =
           if instance = params["instance"] do
             case uid(instance) do

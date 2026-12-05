@@ -669,6 +669,12 @@ defmodule Bonfire.UI.Me.SettingsTest do
                "input[phx-value-extension=bonfire_ui_groups][phx-value-scope=instance]"
              )
 
+      # the toggle explains itself on hover, and keeps its own layout
+      assert view
+             |> has_element?(
+               "label.tooltip.cursor-pointer[data-tip] input[phx-value-extension=bonfire_ui_groups][phx-value-scope=instance]"
+             )
+
       refute render(view) =~ "Contact the admins to enable this extension"
     end
   end
@@ -1468,6 +1474,30 @@ defmodule Bonfire.UI.Me.SettingsTest do
       |> wait_async()
       |> assert_has("#federation_privacy_settings")
       |> refute_has("#federation_mode_options_instance")
+    end
+
+    test "the instance settings offer the signature selects only when the extension is enabled",
+         %{
+           conn: conn
+         } do
+      conn
+      |> visit("/settings/instance/configuration")
+      |> wait_async()
+      |> assert_has("#reject_unsigned")
+      |> then(fn session ->
+        if :mldsa44 in :crypto.supports(:public_keys),
+          do: assert_has(session, "#pq_signature_level"),
+          else: session
+      end)
+
+      Process.put([:bonfire_federate_activitypub, :modularity], :disabled)
+
+      conn
+      |> visit("/settings/instance/configuration")
+      |> wait_async()
+      |> assert_has("#federation_privacy_settings")
+      |> refute_has("#reject_unsigned")
+      |> refute_has("#pq_signature_level")
     end
 
     test "the user's privacy & safety settings offer the federation mode only when the extension is enabled",

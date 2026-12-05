@@ -27,7 +27,7 @@ defmodule Bonfire.Me.Profiles.LiveHandler do
 
     with {:ok, _edit_profile} <-
            Users.update(current_user_required!(socket), params,
-             context: assigns(socket)[:__context__] || current_account(socket)
+             context: assigns(socket)[:__context__] || current_account_or_id(socket)
            ) do
       # debug(icon: Map.get(params, "icon"))
       cond do

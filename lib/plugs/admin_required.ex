@@ -13,7 +13,7 @@ defmodule Bonfire.UI.Me.Plugs.AdminRequired do
 
   def init(opts), do: opts
 
-  def call(conn, _opts), do: check(current_account(conn.assigns), conn)
+  def call(conn, _opts), do: check(current_account_or_id(conn.assigns), conn)
 
   defp check(%Account{} = account, conn) do
     account = repo().maybe_preload(account, :instance_admin)

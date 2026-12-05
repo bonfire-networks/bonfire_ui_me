@@ -48,7 +48,7 @@ defmodule Bonfire.UI.Me.LivePlugs.AdminRequired do
       do: {:ok, socket}
 
   def mount(_params, session, socket),
-    do: check(current_account(socket), session, socket)
+    do: check(current_account_or_id(socket), session, socket)
 
   defp check(nil, session, socket) when is_map(session),
     do: Bonfire.UI.Me.LivePlugs.LoadCurrentAccount.mount(session, socket) ~> mount()
