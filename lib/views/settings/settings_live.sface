@@ -167,11 +167,16 @@
           <!-- <Bonfire.UI.Me.SettingsViewsLive.UserDashboardLive selected_tab={@selected_tab} /> -->
         {#match extension}
           <div class="bonfire-wrapper page-panel">
-            <Bonfire.UI.Me.ExtensionSettingsLive
-              id="extension_settings"
-              extension={extension}
-              scope={@scope}
-            />
+            {!-- a declared settings category renders as a generated page, before the extension match --}
+            {#if Bonfire.UI.Me.SettingsViewLive.category?(extension)}
+              <Bonfire.UI.Me.SettingsViewLive id="generated_settings" category={extension} scope={@scope} />
+            {#else}
+              <Bonfire.UI.Me.ExtensionSettingsLive
+                id="extension_settings"
+                extension={extension}
+                scope={@scope}
+              />
+            {/if}
           </div>
       {/case}
   {/case}

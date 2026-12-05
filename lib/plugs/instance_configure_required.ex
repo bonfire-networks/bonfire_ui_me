@@ -1,6 +1,6 @@
 defmodule Bonfire.UI.Me.Plugs.InstanceConfigureRequired do
   @moduledoc """
-  Halts unless the current account may configure the instance (`Bonfire.Common.Settings.can_configure_instance?/2`, the check instance settings are saved with).
+  Halts unless the current account may configure the instance (`Bonfire.Common.Settings.can_configure_instance?/1`, the check for instance settings pages and actions; a save checks each key's own verb instead).
 
   With `as_guest: true` the request then carries on as a visitor: the signed-in user and account are taken out of the request's assigns (the session keeps them), so the page and its root layout render as a guest sees them, with the instance's look rather than the admin's own, in the visitor's language. The site design preview uses it.
   """

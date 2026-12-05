@@ -20,8 +20,11 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
        trigger_submit: false,
        scope: :instance,
        # for the homepage's "Refresh for visitors" button
-       can_configure_instance: Bonfire.Common.Settings.can_configure_instance?(socket)
+       can_configure_instance: Bonfire.Common.Settings.can_configure_instance?(socket),
+       read_only: false
      )
+     # who may open the tab, checked before any `handle_params` clause below assigns it
+     |> Phoenix.LiveView.attach_hook(:instance_settings_access, :handle_params, &check_access/3)
      # the members' Dashboard tab shows its own sidebar list, so the layout's sidebar is hidden there and back on for any other tab, the Homepage tab included
      |> Phoenix.LiveView.attach_hook(:dashboard_tab_layout, :handle_params, fn params,
                                                                                _url,
@@ -32,6 +35,26 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
         )}
      end)}
   end
+
+  # Each tab declares who may change it or only look at it (`Bonfire.UI.Me.InstanceSettings`). Refused before the tab is assigned, and sent to the error page rather than raised: raised here, the error would only become a notice (`Bonfire.UI.Common.ErrorHandling.undead/3`) and the page would still render its default tab.
+  defp check_access(params, _url, socket) do
+    case Bonfire.UI.Me.InstanceSettings.access(socket, access_tab(params)) do
+      nil ->
+        {:halt,
+         socket
+         |> assign_error(:unauthorized)
+         |> redirect_to("/error/unauthorized")}
+
+      access ->
+        {:cont, assign(socket, read_only: access == :read)}
+    end
+  end
+
+  # the tab as the clauses below see it, after the `boundaries/` unwrap
+  defp access_tab(%{"tab" => "boundaries", "id" => sub_tab}), do: sub_tab
+  defp access_tab(%{"tab" => tab}), do: tab
+  # the bare /settings/instance page, opened by the same roles as the dashboard tab (not keyed `instance_dashboard`: that atom would make the page's fallback render it as an extension)
+  defp access_tab(_), do: "dashboard"
 
   # Unwrap /settings/instance/boundaries/:sub_tab which otherwise matches
   # /settings/instance/:tab/:id as {tab: "boundaries", id: sub_tab}.

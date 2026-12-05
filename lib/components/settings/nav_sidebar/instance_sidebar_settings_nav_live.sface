@@ -6,7 +6,7 @@
           <span>{l("Instance")}</span>
         </summary>
 
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "configuration")}>
           {#case @selected_tab == "configuration" or @selected_tab in [nil, "instance_settings"]}
             {#match active}
               <LinkPatchLive
@@ -27,7 +27,7 @@
               </LinkPatchLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "preferences")}>
           {#case @id == "behaviours"}
             {#match active}
               <LinkLive
@@ -49,7 +49,7 @@
           {/case}
         </li>
 
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "feeds")}>
           {#case @selected_tab == "feeds"}
             {#match active}
               <LinkPatchLive
@@ -70,7 +70,7 @@
               </LinkPatchLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "acl")}>
           {#case @selected_tab == "acl"}
             {#match active}
               <LinkLive
@@ -101,7 +101,7 @@
         </summary>
 
         {!-- the site design Studio is its own full-screen page, so a plain link (a full navigation) rather than a patch --}
-        <li>
+        <li :if={Bonfire.Common.Settings.can_configure_instance?(@__context__)}>
           <LinkLive
             to={~p"/settings/instance/site"}
             opts={"data-role": "site_studio_link"}
@@ -119,7 +119,7 @@
             <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(false)]}>{l("Site design")}</span>
           </LinkLive>
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "dashboard")}>
           {#case @selected_tab == "dashboard"}
             {#match active}
               <LinkPatchLive
@@ -140,7 +140,7 @@
               </LinkPatchLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "about")}>
           {#case @selected_tab == "about"}
             {#match active}
               <LinkPatchLive
@@ -161,7 +161,7 @@
               </LinkPatchLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "terms")}>
           {#case @selected_tab == "terms"}
             {#match active}
               <LinkPatchLive
@@ -182,7 +182,7 @@
               </LinkPatchLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "branding")}>
           {#case @selected_tab == "branding"}
             {#match active}
               <LinkPatchLive
@@ -212,7 +212,7 @@
           <span>{l("Members")}</span>
         </summary>
 
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "invites")}>
           {#case @selected_tab == "invites"}
             {#match active}
               <LinkPatchLive
@@ -234,7 +234,7 @@
               </LinkPatchLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "mods")}>
           {#case @selected_tab == "mods"}
             {#match active}
               <LinkLive
@@ -255,7 +255,7 @@
               </LinkLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "admins")}>
           {#case @selected_tab == "admins"}
             {#match active}
               <LinkLive
@@ -276,7 +276,7 @@
               </LinkLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "suggested_profiles")}>
           {#case @selected_tab == "suggested_profiles"}
             {#match active}
               <LinkLive
@@ -297,7 +297,7 @@
               </LinkLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "members")}>
           {#case @selected_tab == "members"}
             {#match active}
               <LinkLive
@@ -318,7 +318,7 @@
               </LinkLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "remote_users")}>
           {#case @selected_tab == "remote_users"}
             {#match active}
               <LinkLive
@@ -339,7 +339,7 @@
               </LinkLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "remote_instances")}>
           {#case @selected_tab == "remote_instances"}
             {#match active}
               <LinkLive
@@ -369,7 +369,7 @@
           <span>{l("Extensions")}</span>
         </summary>
 
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "extensions")}>
           {#case @selected_tab == "extensions"}
             {#match active}
               <LinkLive
@@ -390,7 +390,9 @@
               </LinkLive>
           {/case}
         </li>
+        {!-- links to each extension's own settings, a tab nobody declared --}
         <Bonfire.UI.Me.ExtensionsSidebarSettingsNavLive
+          :if={Bonfire.UI.Me.InstanceSettings.default_access(@__context__)}
           page={@page}
           selected_tab={@selected_tab}
           scope={:instance}
@@ -404,7 +406,7 @@
           <span>{l("Safety")}</span>
         </summary>
 
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "safety")}>
           {#case @selected_tab == "safety"}
             {#match active}
               <LinkLive
@@ -425,7 +427,7 @@
               </LinkLive>
           {/case}
         </li>
-        <li :if={Bonfire.Boundaries.can?(@__context__, :mediate, :instance) and
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "flags") &&
           extension_enabled?(:bonfire_ui_moderation, @__context__)}>
           {#case @selected_tab == "flags"}
             {#match active}
@@ -447,7 +449,7 @@
               </LinkPatchLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "blocked")}>
           {#case @selected_tab == "blocked"}
             {#match active}
               <LinkLive
@@ -468,7 +470,7 @@
               </LinkLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "ghosted")}>
           {#case @selected_tab == "ghosted"}
             {#match active}
               <LinkLive
@@ -489,7 +491,7 @@
               </LinkLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "silenced")}>
           {#case @selected_tab == "silenced"}
             {#match active}
               <LinkLive
@@ -510,7 +512,7 @@
               </LinkLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "blocks_import")}>
           {#case @selected_tab == "blocks_import"}
             {#match active}
               <LinkLive
@@ -531,7 +533,7 @@
               </LinkLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "blocks_export")}>
           {#case @selected_tab == "blocks_export"}
             {#match active}
               <LinkLive
@@ -561,7 +563,7 @@
           <span>{l("Instance Boundaries")}</span>
         </summary>
 
-        <li :if={Bonfire.Boundaries.can?(@__context__, :assign, :instance)}>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "circles")}>
           {#case @selected_tab == "circles"}
             {#match active}
               <LinkLive
@@ -582,7 +584,7 @@
               </LinkLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "roles")}>
           {#case @selected_tab == "roles"}
             {#match active}
               <LinkLive
@@ -603,29 +605,27 @@
               </LinkLive>
           {/case}
         </li>
-        {#if Bonfire.Boundaries.can?(@__context__, :grant, :instance)}
-          <li>
-            {#case @selected_tab == "acls"}
-              {#match active}
-                <LinkLive
-                  to={~p"/settings/instance/boundaries/acls"}
-                  class={[
-                    "nav-row transition-colors duration-150",
-                    Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                  ]}
-                  opts={if active, do: ["aria-current": "page"], else: []}
-                >
-                  <div class="nav-icon">
-                    <#Icon
-                      iconify="ph:shield-check-duotone"
-                      class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                    />
-                  </div>
-                  <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Boundary Presets")}</span>
-                </LinkLive>
-            {/case}
-          </li>
-        {/if}
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "acls")}>
+          {#case @selected_tab == "acls"}
+            {#match active}
+              <LinkLive
+                to={~p"/settings/instance/boundaries/acls"}
+                class={[
+                  "nav-row transition-colors duration-150",
+                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                ]}
+                opts={if active, do: ["aria-current": "page"], else: []}
+              >
+                <div class="nav-icon">
+                  <#Icon
+                    iconify="ph:shield-check-duotone"
+                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                  />
+                </div>
+                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Boundary Presets")}</span>
+              </LinkLive>
+          {/case}
+        </li>
       </details>
     </li>
 
@@ -635,7 +635,7 @@
           <span>{l("Advanced")}</span>
         </summary>
 
-        <li :if={Bonfire.Federate.ActivityPub.federating?()}>
+        <li :if={Bonfire.Federate.ActivityPub.federating?() && Bonfire.UI.Me.InstanceSettings.access(@__context__, "federation_status")}>
           {#case @selected_tab == "federation_status"}
             {#match active}
               <LinkPatchLive
@@ -656,7 +656,7 @@
               </LinkPatchLive>
           {/case}
         </li>
-        <li :if={Bonfire.Federate.ActivityPub.allowlist_only?()}>
+        <li :if={Bonfire.Federate.ActivityPub.allowlist_only?() && Bonfire.UI.Me.InstanceSettings.access(@__context__, "remote_allow_list")}>
           {#case @selected_tab == "remote_allow_list"}
             {#match active}
               <LinkPatchLive
@@ -721,7 +721,7 @@
               </LinkLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "import_status")}>
           {#case @selected_tab == "import_status"}
             {#match active}
               <LinkPatchLive
@@ -742,7 +742,7 @@
               </LinkPatchLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "code")}>
           {#case @selected_tab == "code"}
             {#match active}
               <LinkPatchLive
@@ -763,7 +763,7 @@
               </LinkPatchLive>
           {/case}
         </li>
-        <li>
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "emojis")}>
           {#case @selected_tab == "emojis"}
             {#match active}
               <LinkPatchLive
@@ -784,7 +784,7 @@
               </LinkPatchLive>
           {/case}
         </li>
-        <li :if={module_enabled?(Bonfire.Me.SharedUsers, @__context__) &&
+        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "config_settings_registry") && module_enabled?(Bonfire.Me.SharedUsers, @__context__) &&
           Settings.get(:experimental_features_enabled, false,
             context: @__context__,
             name: l("Experimental Features"),
@@ -810,7 +810,7 @@
               </LinkPatchLive>
           {/case}
         </li>
-        <li :if={Config.env() == :dev}>
+        <li :if={Config.env() == :dev && Bonfire.UI.Me.InstanceSettings.access(@__context__, "icons")}>
           {#case @selected_tab == "icons"}
             {#match active}
               <LinkPatchLive

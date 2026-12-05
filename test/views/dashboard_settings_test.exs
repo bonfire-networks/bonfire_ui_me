@@ -890,15 +890,8 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
     } do
       %{key: key} = List.last(shown(user))
 
-      # the page only needs an account, so a member can open it and send the event
-      {:ok, view, _html} = live(conn, @instance_settings)
-      render_click(view, "Bonfire.UI.Common.Widgets:remove", %{"id" => to_string(key)})
-
-      assert Bonfire.Common.Settings.get(
-               [Bonfire.Web.Views.DashboardLive, :include, key],
-               :unset,
-               :instance
-             ) == :unset
+      # the page itself is refused to a member (`Bonfire.UI.Me.InstanceSettings`, `dashboard` needs an instance role)
+      assert {:error, {:redirect, %{to: "/error/unauthorized"}}} = live(conn, @instance_settings)
 
       # the handler itself, as the instance page sets it up: `Settings.put/3` refuses instance scope to a non-admin by raising (the page's event wrapper turns that into an error message)
       socket = %Phoenix.LiveView.Socket{
@@ -1042,9 +1035,9 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
       assert_receive {:bust_urls, urls}, 1_000
       assert "/" in urls and "/about" in urls
 
-      # someone who isn't an admin gets no button (instance settings only need an account for now; once they need an admin, this is a refused mount)
-      {:ok, view, _html} = live(conn, "#{@instance_settings}?place=home")
-      refute has_element?(view, "[data-role=refresh_homepage]")
+      # someone who isn't an admin gets no button: the page itself is refused to them (`Bonfire.UI.Me.InstanceSettings`)
+      assert {:error, {:redirect, %{to: "/error/unauthorized"}}} =
+               live(conn, "#{@instance_settings}?place=home")
     end
 
     test "the refresh button clears the saved copies of the homepage that guests are served, even with no proxy set up",

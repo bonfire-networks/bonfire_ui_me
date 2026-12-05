@@ -1,0 +1,42 @@
+defmodule Bonfire.UI.Me.SettingsViewLive do
+  @moduledoc """
+  A settings page generated from declarations: the settings declared in a category (`category:` of `Bonfire.Common.Settings.declare_and_get/4`) that may be stored at the page's scope, each rendered by `Bonfire.UI.Common.DeclaredSettingLive`. Reached through the `{#match _}` fallthrough of the user, account and instance settings dispatchers, at `/settings/<scope>/<category>`.
+
+  Who may open it is the page's to decide: at instance scope `Bonfire.UI.Me.InstanceSettings` refuses the page before it renders, and a role that may only look gets the rows disabled by the page's fieldset.
+
+  Stateful so that its rows are worked out once per category, scope and locale (`update/2`), not again on every re-render, such as after each save. The locale is part of the key because the rows' labels are translated when worked out (as `Bonfire.UI.Common.NavModule.default_nav/0` keys its cache).
+  """
+  use Bonfire.UI.Common.Web, :stateful_component
+
+  prop category, :atom, required: true
+  prop scope, :any, default: :user
+
+  # set by `update/2`, with `assign` (not `assign_new`), so the data defaults don't stop it
+  data computed_for, :any, default: nil
+  data category_declaration, :list, default: []
+  data rows, :list, default: []
+
+  def update(assigns, socket) do
+    socket = assign(socket, assigns)
+    category = socket.assigns.category
+    scope = socket.assigns[:scope] || :user
+    key = {category, scope, Bonfire.Common.Localise.get_locale_id()}
+
+    if socket.assigns[:computed_for] == key do
+      {:ok, socket}
+    else
+      {:ok,
+       assign(socket,
+         computed_for: key,
+         category_declaration: Bonfire.Common.ConfigSettingsRegistry.category(category),
+         rows: Bonfire.Common.ConfigSettingsRegistry.in_category(category, scope)
+       )}
+    end
+  end
+
+  @doc "Whether a tab slug names a declared settings category (so the dispatchers render this page for it)."
+  def category?(slug) when is_atom(slug) and not is_nil(slug),
+    do: Map.has_key?(Bonfire.Common.ConfigSettingsRegistry.categories(), slug)
+
+  def category?(_), do: false
+end

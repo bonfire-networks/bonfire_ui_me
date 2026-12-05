@@ -1,6 +1,6 @@
 defmodule Bonfire.UI.Me.LivePlugs.InstanceConfigureRequired do
   @moduledoc """
-  Halts unless the current account may configure the instance (`Bonfire.Common.Settings.can_configure_instance?/2`), for the live connection, which doesn't re-run plugs. Route it behind the plug of the same name as well, which guards the first page load.
+  Halts unless the current account may configure the instance (`Bonfire.Common.Settings.can_configure_instance?/1`), for the live connection, which doesn't re-run plugs. Route it behind the plug of the same name as well, which guards the first page load.
 
   Checks only once connected, as `Bonfire.UI.Me.LivePlugs.AdminRequired` reasons: a disconnected mount runs inside the HTTP request, which has already passed the plug (and during the loading screen the user isn't loaded yet).
   """

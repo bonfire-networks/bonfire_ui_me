@@ -10,6 +10,25 @@ defmodule Bonfire.UI.Me.RuntimeConfig do
   def config do
     import Config
 
+    # Who may open each of this extension's instance settings tabs (`Bonfire.UI.Me.InstanceSettings`): `edit:` may change it, `read:` may only look. Keyword lists, so another extension or a flavour can override one field without restating the tab.
+    # A tab not listed (an extension's own settings page, or any tab only `:configure` may open) gets `default_access:`, which is `[edit: :configure]` unless a flavour sets it. Such tabs have no row, so none goes stale once their settings declare their own verbs.
+    config :bonfire_ui_me, Bonfire.UI.Me.InstanceSettings,
+      tabs: [
+        # also the bare /settings/instance page
+        dashboard: [
+          access: [edit: :configure, read: {:any, [:toggle, :grant, :assign, :invite, :mediate, :block]}]
+        ],
+        # instance moderators hold `:edit` and may change the banner
+        configuration: [access: [edit: {:any, [:configure, :edit]}]],
+        branding: [access: [edit: {:any, [:configure, :edit]}]],
+        members: [access: [edit: :mediate]],
+        remote_users: [access: [edit: :mediate]],
+        suggested_profiles: [access: [edit: :mediate]],
+        remote_instances: [access: [edit: {:any, [:mediate, :block]}]],
+        admins: [access: [edit: :assign]],
+        mods: [access: [edit: :assign]]
+      ]
+
     # config :bonfire_ui_me,
     #   modularity: :disabled
 

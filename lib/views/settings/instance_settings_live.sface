@@ -13,6 +13,8 @@
     <span class="flex-1 text-sm font-medium text-base-content">{l("All settings")}</span>
     <#Icon iconify="carbon:chevron-right" class="shrink-0 size-4 text-subtle" />
   </label>
+  {!-- a role that may only look at this tab gets every input and button inside disabled; the writes check their own verbs (`Bonfire.UI.Me.InstanceSettings`) --}
+  <fieldset disabled={@read_only} class="min-w-0 m-0 p-0 border-0">
   {#case @selected_tab}
     {#match "dashboard"}
       {!-- the instance's widgets, one place per tab, as chips like the feed tabs (`tab-chip`) --}
@@ -293,6 +295,7 @@
         module={maybe_component(Bonfire.UI.Boundaries.RolesLive, @__context__)}
         id="roles"
         scope={:instance}
+        read_only={@read_only}
       />
     {#match "acls"}
       <StatefulComponent
@@ -344,12 +347,18 @@
         {#match nil}
           <Bonfire.UI.Me.SettingsViewsLive.InstanceConfigLive selected_tab={@selected_tab} />
         {#match extension}
-          <Bonfire.UI.Me.ExtensionSettingsLive
-            id="extension_settings"
-            extension={extension}
-            scope={:instance}
-          />
+          {!-- a declared settings category renders as a generated page, before the extension match --}
+          {#if Bonfire.UI.Me.SettingsViewLive.category?(extension)}
+            <Bonfire.UI.Me.SettingsViewLive id="generated_settings" category={extension} scope={:instance} />
+          {#else}
+            <Bonfire.UI.Me.ExtensionSettingsLive
+              id="extension_settings"
+              extension={extension}
+              scope={:instance}
+            />
+          {/if}
       {/case}
   {/case}
+  </fieldset>
 </section>
 {!-- </div> --}

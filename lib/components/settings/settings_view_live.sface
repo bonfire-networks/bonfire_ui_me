@@ -1,0 +1,10 @@
+<div data-role="generated_settings" data-category={@category}>
+  {!-- the category's name is already the page title (h1), so only its description shows here --}
+  <p :if={@category_declaration[:description]} class="p-4 text-sm text-muted max-w-prose">{@category_declaration[:description]}</p>
+
+  <div class="divide-hair divide-divider">
+    {#for {keys, declaration} <- @rows}
+      <Bonfire.UI.Common.DeclaredSettingLive keys={keys} declaration={declaration} scope={@scope} />
+    {/for}
+  </div>
+</div>
