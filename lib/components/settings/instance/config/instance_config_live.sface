@@ -85,10 +85,6 @@
       <span>{l("Federation & Privacy")}</span>
     </div>
 
-    {#if module_enabled?(Bonfire.Federate.ActivityPub, @__context__)}
-      <Bonfire.UI.Me.SettingsViewsLive.FederationModeLive scope={:instance} />
-    {/if}
-
     <Bonfire.UI.Me.SettingsViewsLive.ObanThroughputLive scope={:instance} />
 
     <form id="federation_privacy_settings" phx-change="Bonfire.Common.Settings:set">
@@ -110,26 +106,8 @@
             scope={:instance}
           />
         </div> --}
-        <div :if={module_enabled?(Bonfire.Federate.ActivityPub, @__context__)} class="p-4">
-          {!-- was `default_value={false}`: `true` is the default in `config/activity_pub.exs`, and `default_value` is only what the select shows when nothing is set --}
-          <Bonfire.UI.Common.SettingsSelectLive
-            id="reject_unsigned"
-            name={l("Require authentication from federated servers")}
-            label_name={l("Require authentication from federated servers")}
-            description={l(
-              "Enables stricter enforcement of users' boundaries and blocks, as well as instance-wide blocks. Please note that this may reduce performance, reach, and/or compatibility with some federated apps, and does not fully prevent public posts and profiles from being fetched by third parties. Except public profiles: other servers can still look up public groups and people without signing in, so servers that don't sign their requests can find them and receive their posts, but everything else needs authentication. Everything: servers that don't sign their requests (eg. Lemmy before version 1.0) can't reach this instance at all."
-            )}
-            keys={[:activity_pub, :reject_unsigned]}
-            options={[
-              false: l("Not required"),
-              true: l("Required, except for public profiles"),
-              all: l("Required for everything")
-            ]}
-            default_value
-            scope={:instance}
-          />
-        </div>
-        {!-- shown only when the OpenSSL that OTP is built against has ML-DSA (3.5 or later), with the levels it has --}
+        {!-- the federation mode and "Require authentication from federated servers" are on the federation extension's settings page (Bonfire.Federate.ActivityPub.Web.FederationModeLive, RejectUnsignedSettingLive) --}
+        {!-- replaced by the signature algorithms on the federation extension's settings page (Bonfire.Federate.ActivityPub.Web.SignatureAlgsLive), which order the ML-DSA levels with the others
         <div
           class="p-4"
           :if={module_enabled?(Bonfire.Federate.ActivityPub, @__context__) and
@@ -154,6 +132,7 @@
             scope={:instance}
           />
         </div>
+        --}
         <div class="p-4">
           <Bonfire.UI.Common.SettingsToggleLive
             name={l("Invite-only instance")}

@@ -9,6 +9,5 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.InstanceConfigLive do
       image: %Phoenix.LiveView.UploadConfig{ref: "a2"}
     }
 
-  # The federation-mode selector now lives in the shared
-  # `Bonfire.UI.Me.SettingsViewsLive.FederationModeLive` (reused by the user safety page).
+  # The federation mode, "Require authentication from federated servers" and the signature algorithms are on the federation extension's own settings page (`Bonfire.Federate.ActivityPub.Web.FederationModeLive`, also used by the user safety page).
 end

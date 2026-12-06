@@ -15,7 +15,10 @@
       </div>
     </div>
 
-    <Bonfire.UI.Me.SettingsViewsLive.FederationModeLive scope={@scope} />
+    <StatelessComponent
+      module={maybe_component(Bonfire.Federate.ActivityPub.Web.FederationModeLive, @__context__)}
+      scope={@scope}
+    />
 
     <div
       :if={Bonfire.Federate.ActivityPub.allowlist_only?()}
