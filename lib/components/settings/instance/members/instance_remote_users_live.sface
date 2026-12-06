@@ -1,0 +1,5 @@
+<Bonfire.UI.Me.SettingsViewsLive.InstanceMembersLive
+  id="remote_users"
+  show={:remote}
+  title={l("Remote Users")}
+/>

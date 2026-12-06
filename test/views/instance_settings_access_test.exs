@@ -1,6 +1,7 @@
 defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
   @moduledoc "Who may open each instance settings tab (`Bonfire.UI.Me.InstanceSettings`), from the page and its nav. See `team-docs/plans/instance-settings-access.md`."
-  use Bonfire.UI.Me.ConnCase, async: System.get_env("TEST_UI_ASYNC") != "no"
+  # not async: some tests plant registry data in the global `:persistent_term`, and a test's restore would wipe another's plant
+  use Bonfire.UI.Me.ConnCase, async: false
   @moduletag :ui
 
   alias Bonfire.UI.Me.InstanceSettings
@@ -153,18 +154,58 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
     end
   end
 
-  describe "InstanceSettings.access/2" do
-    test "reads tabs declared by different extensions from one merged list" do
-      tabs = Bonfire.Common.Config.get([InstanceSettings, :tabs], [], :bonfire_ui_me)
+  describe "a tab declared with declare_instance_tab" do
+    # as `declare_instance_tab :access_probe_tab, access: access` would leave it, with no config row
+    defp plant_declared_tab(access) do
+      original = Bonfire.Common.ConfigSettingsRegistry.cached_data()
 
-      # bonfire_ui_social's RuntimeConfig
-      assert tabs[:blocks_import][:access] == [edit: :block, read: :mediate]
-      # bonfire_ui_me's own
-      assert tabs[:members][:access] == [edit: :mediate]
-      # a tab only `:configure` may open has no row: it gets `default_access:`
-      refute tabs[:about]
+      planted =
+        Map.update(original, :instance_tab_access, %{access_probe_tab: access}, &Map.put(&1, :access_probe_tab, access))
+
+      :persistent_term.put(Bonfire.Common.ConfigSettingsRegistry, planted)
+      on_exit(fn -> :persistent_term.put(Bonfire.Common.ConfigSettingsRegistry, original) end)
     end
 
+    test "opens for its verb and is refused to a plain user", %{account: account} do
+      inviter = Bonfire.Me.Fake.instance_role!(fake_user!(account), :invite)
+      plain = fake_user!(account)
+
+      # control: undeclared, the tab falls back to `:configure`
+      assert nil == InstanceSettings.access(inviter, :access_probe_tab)
+
+      plant_declared_tab(edit: :invite)
+      assert :edit == InstanceSettings.access(inviter, :access_probe_tab)
+      assert nil == InstanceSettings.access(plain, :access_probe_tab)
+    end
+
+    test "counts for the instance settings link", %{account: account} do
+      pinner = Bonfire.Me.Fake.instance_role!(fake_user!(account), :pin)
+
+      # control: no config row or category grants `:pin`
+      refute InstanceSettings.any_access?(current_user: pinner, current_account: account)
+
+      plant_declared_tab(edit: :pin)
+      assert InstanceSettings.any_access?(current_user: pinner, current_account: account)
+    end
+
+    test "with only a read verb, is read-only for it and editable by admins", %{account: account} do
+      mediator = Bonfire.Me.Fake.instance_role!(fake_user!(account), :mediate)
+
+      plant_declared_tab(read: :mediate)
+      assert :read == InstanceSettings.access(mediator, :access_probe_tab)
+      assert :edit == InstanceSettings.access(fake_admin!(fake_account!()), :access_probe_tab)
+    end
+
+    test "wins over a config row left behind", %{account: account} do
+      inviter = Bonfire.Me.Fake.instance_role!(fake_user!(account), :invite)
+      put_tab_access(:access_probe_tab, edit: :configure)
+
+      plant_declared_tab(edit: :invite)
+      assert :edit == InstanceSettings.access(inviter, :access_probe_tab)
+    end
+  end
+
+  describe "InstanceSettings.access/2" do
     test "gives a tab nobody declared the default access, without making an atom", %{
       account: account
     } do
@@ -174,26 +215,6 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       assert InstanceSettings.access(admin, tab) == :edit
       assert InstanceSettings.access(fake_user!(account), tab) == nil
       assert_raise ArgumentError, fn -> String.to_existing_atom(tab) end
-    end
-
-    test "an override of one field keeps the rest of the entry", %{account: account} do
-      tabs = Bonfire.Common.Config.get([InstanceSettings, :tabs], [], :bonfire_ui_me)
-
-      # how a flavour's `config :bonfire_ui_me, InstanceSettings, tabs: [...]` merges into the extensions' (`config/3`)
-      merged =
-        Elixir.Config.Reader.merge(
-          [bonfire_ui_me: [{InstanceSettings, [tabs: tabs]}]],
-          bonfire_ui_me: [{InstanceSettings, [tabs: [blocks_import: [access: [read: false]]]]}]
-        )[:bonfire_ui_me][InstanceSettings][:tabs]
-
-      assert merged[:blocks_import][:access] == [edit: :block, read: false]
-
-      Process.put([:bonfire_ui_me, InstanceSettings, :tabs], merged)
-      mediator = Bonfire.Me.Fake.instance_role!(fake_user!(account), :mediate)
-      blocker = Bonfire.Me.Fake.instance_role!(fake_user!(account), :block)
-
-      assert InstanceSettings.access(mediator, "blocks_import") == nil
-      assert InstanceSettings.access(blocker, "blocks_import") == :edit
     end
   end
 end

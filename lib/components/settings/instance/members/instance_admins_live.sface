@@ -1,0 +1,13 @@
+<StatefulComponent
+  :if={current_user(@__context__)}
+  module={maybe_component(Bonfire.UI.Boundaries.CircleMembersLive, @__context__)}
+  selected_tab={@selected_tab}
+  id="admin_circle"
+  show_add={maybe_apply(Bonfire.Me.Accounts, :is_admin?, [@__context__], fallback_return: nil) == true}
+  description={l(
+    "Admins have full control over the instance, including managing users, roles, content, and settings."
+  )}
+  scope={@scope}
+  circle_id={maybe_apply(Bonfire.Boundaries.Scaffold.Instance, :admin_circle, [])}
+  local_only
+/>

@@ -1,0 +1,4 @@
+<Bonfire.UI.Me.SettingsViewsLive.InstanceMembersLive
+  id="instance_members"
+  title={l("Local Members")}
+/>

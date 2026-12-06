@@ -2,6 +2,8 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.InstancesLive do
   use Bonfire.UI.Common.Web, :stateful_component
   alias Bonfire.Federate.ActivityPub.Instances
 
+  Settings.declare_instance_tab(:remote_instances, access: [edit: {:any, [:mediate, :block]}])
+
   prop title, :string, default: nil
 
   def update(assigns, socket) do

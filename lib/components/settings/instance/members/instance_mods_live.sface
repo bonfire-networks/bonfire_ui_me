@@ -1,0 +1,13 @@
+<StatefulComponent
+  :if={current_user(@__context__)}
+  module={maybe_component(Bonfire.UI.Boundaries.CircleMembersLive, @__context__)}
+  selected_tab={@selected_tab}
+  id="mod_circle"
+  scope={@scope}
+  description={l(
+    "Moderators help maintain a safe and welcoming community by managing content and user behavior."
+  )}
+  show_add={maybe_apply(Bonfire.Me.Accounts, :is_admin?, [@__context__], fallback_return: nil) == true}
+  circle_id={maybe_apply(Bonfire.Boundaries.Scaffold.Instance, :mod_circle, [])}
+  local_only
+/>

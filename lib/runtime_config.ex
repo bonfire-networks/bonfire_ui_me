@@ -23,13 +23,7 @@ defmodule Bonfire.UI.Me.RuntimeConfig do
         ],
         # instance moderators hold `:edit` and may change the banner
         configuration: [access: [edit: {:any, [:configure, :edit]}]],
-        branding: [access: [edit: {:any, [:configure, :edit]}]],
-        members: [access: [edit: :mediate]],
-        remote_users: [access: [edit: :mediate]],
-        suggested_profiles: [access: [edit: :mediate]],
-        remote_instances: [access: [edit: {:any, [:mediate, :block]}]],
-        admins: [access: [edit: :assign]],
-        mods: [access: [edit: :assign]]
+        branding: [access: [edit: {:any, [:configure, :edit]}]]
       ]
 
     # config :bonfire_ui_me,

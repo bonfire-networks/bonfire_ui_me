@@ -8,7 +8,7 @@ defmodule Bonfire.UI.Me.InstanceSettings do
         blocks_import: [access: [edit: :block, read: :mediate]]
       ]
 
-  A verb is anything `Bonfire.Boundaries.can?/3` takes: a verb, a list (all of them) or `{:any, verbs}`. `false` grants nothing, so a flavour can switch off a read-only view (`tabs: [blocks_import: [access: [read: false]]]`). A tab with no row that is a declared settings category (a generated page) opens by its keys' own `access:`, aggregated when the registry is built (`Bonfire.Common.ConfigSettingsRegistry.category_access/1`). Any other tab nobody declared falls back to `default_access:`, and to `[edit: :configure]` when that isn't set either.
+  A verb is anything `Bonfire.Boundaries.can?/3` takes: a verb, a list (all of them) or `{:any, verbs}`. `false` grants nothing, so a flavour can switch off a read-only view (`tabs: [blocks_import: [access: [read: false]]]`). A tab that is a declared settings category (a generated page) opens by its keys' own `access:`, aggregated when the registry is built (`Bonfire.Common.ConfigSettingsRegistry.category_access/1`); a tab declared with `Bonfire.Common.Settings.declare_instance_tab/2` on its own module opens by that declaration, before any row. Any other tab nobody declared falls back to `default_access:`, and to `[edit: :configure]` when that isn't set either.
 
   The page, both navs and the user menu read this. The writes check their own verbs too: `Bonfire.Common.Settings` each key's `access:` `edit:` verb (`:configure` for a key without one), and each component's handler its own.
 
@@ -61,13 +61,17 @@ defmodule Bonfire.UI.Me.InstanceSettings do
   defp granted?(context, alternatives),
     do: Enum.any?(alternatives, &Bonfire.Common.Settings.instance_granted?(context, &1))
 
-  # the category first, as the declarations replace the config (decided 5 December 2026): the `branding` tab opens by the `:branding` category's keys until it is renamed `:identity`
+  # the declarations first, as they replace the config (decided 5 December 2026): `branding` opens by its category's keys until renamed `:identity`, and a tab's declaration wins over a `tabs:` row left behind
   defp page_access(tab) do
     slug = Types.maybe_to_atom!(tab)
 
     case category_access(slug) do
-      nil -> (configured_access(slug) || default_access_entry()) |> alternatives()
-      access -> access
+      nil ->
+        (declared_tab_access(slug) || configured_access(slug) || default_access_entry())
+        |> alternatives()
+
+      access ->
+        access
     end
   end
 
@@ -75,6 +79,16 @@ defmodule Bonfire.UI.Me.InstanceSettings do
     do: Bonfire.Common.ConfigSettingsRegistry.category_access(slug)
 
   defp category_access(_), do: nil
+
+  # a missing `edit:` is `:configure`, as for a key, so admins can still edit a tab declared with only `read:` (decided 6 December 2026)
+  defp declared_tab_access(slug) when is_atom(slug) and not is_nil(slug) do
+    case Bonfire.Common.ConfigSettingsRegistry.instance_tab_access(slug) do
+      access when is_list(access) -> Keyword.put_new(access, :edit, :configure)
+      _ -> nil
+    end
+  end
+
+  defp declared_tab_access(_), do: nil
 
   # a list of verbs (all needed) or `{:any, verbs}` is one alternative; `false` grants nothing
   defp alternatives(access),
@@ -97,6 +111,7 @@ defmodule Bonfire.UI.Me.InstanceSettings do
     do:
       [nil] ++
         Keyword.keys(declared_tabs()) ++
+        Bonfire.Common.ConfigSettingsRegistry.instance_tabs() ++
         Map.keys(Bonfire.Common.ConfigSettingsRegistry.categories())
 
   # read in the function body, so a test can override it for its own process
