@@ -85,10 +85,6 @@
       <span>{l("Federation & Privacy")}</span>
     </div>
 
-    {#if module_enabled?(Bonfire.Federate.ActivityPub, @__context__)}
-      <Bonfire.UI.Me.SettingsViewsLive.FederationModeLive scope={:instance} />
-    {/if}
-
     <Bonfire.UI.Me.SettingsViewsLive.ObanThroughputLive scope={:instance} />
 
     <form id="federation_privacy_settings" phx-change="Bonfire.Common.Settings:set">
@@ -110,26 +106,8 @@
             scope={:instance}
           />
         </div> --}
-        <div :if={module_enabled?(Bonfire.Federate.ActivityPub, @__context__)} class="p-4">
-          {!-- was `default_value={false}`: `true` is the default in `config/activity_pub.exs`, and `default_value` is only what the select shows when nothing is set --}
-          <Bonfire.UI.Common.SettingsSelectLive
-            id="reject_unsigned"
-            name={l("Require authentication from federated servers")}
-            label_name={l("Require authentication from federated servers")}
-            description={l(
-              "Enables stricter enforcement of users' boundaries and blocks, as well as instance-wide blocks. Please note that this may reduce performance, reach, and/or compatibility with some federated apps, and does not fully prevent public posts and profiles from being fetched by third parties. Except public profiles: other servers can still look up public groups and people without signing in, so servers that don't sign their requests can find them and receive their posts, but everything else needs authentication. Everything: servers that don't sign their requests (eg. Lemmy before version 1.0) can't reach this instance at all."
-            )}
-            keys={[:activity_pub, :reject_unsigned]}
-            options={[
-              false: l("Not required"),
-              true: l("Required, except for public profiles"),
-              all: l("Required for everything")
-            ]}
-            default_value
-            scope={:instance}
-          />
-        </div>
-        {!-- replaced by the signature algorithms below the form, which order the ML-DSA levels with the others
+        {!-- the federation mode and "Require authentication from federated servers" are on the federation extension's settings page (Bonfire.Federate.ActivityPub.Web.FederationModeLive, RejectUnsignedSettingLive) --}
+        {!-- replaced by the signature algorithms on the federation extension's settings page (Bonfire.Federate.ActivityPub.Web.SignatureAlgsLive), which order the ML-DSA levels with the others
         <div
           class="p-4"
           :if={module_enabled?(Bonfire.Federate.ActivityPub, @__context__) and
@@ -203,30 +181,6 @@
         </div>
       </div>
     </form>
-
-    {!-- outside the form above, as its own forms (one per toggle) can't be inside another. The ML-DSA levels are listed only when the OpenSSL that OTP is built against has them (3.5 or later) --}
-    <div
-      class="p-4 border-t border-divider"
-      :if={module_enabled?(Bonfire.Federate.ActivityPub, @__context__)}
-    >
-      <Bonfire.UI.Common.SettingsListsLive
-        id="http_signature_algs"
-        name={l("Signature algorithms")}
-        description={l(
-          "Each request from this instance is signed with the highest algorithm in the used list that the receiving server can check. Post-quantum signatures (like ML-DSA) are designed to resist future quantum computers that may be able to forge other ones. Higher levels are stronger, but make each request bigger and slower, and fewer servers accept them. An algorithm turned off is also refused when another server signs with it. Existing keys are kept even when turned off, so what was already signed with them can still be checked. RSA is the fallback: most servers support it, so any algorithms listed below RSA are not used for outgoing signatures, and RSA is used to sign requests to servers that accept nothing else even when disabled."
-        )}
-        lists={[
-          %{id: "used", name: l("Used, in order"), reorder: true},
-          %{id: "not_used", name: l("Not used")}
-        ]}
-        labels={Bonfire.Federate.ActivityPub.SignatureAlgs.labels()}
-        load={{Bonfire.Federate.ActivityPub.SignatureAlgs, :load}}
-        save={{Bonfire.Federate.ActivityPub.SignatureAlgs, :save}}
-        fixed
-        toggle
-        scope={:instance}
-      />
-    </div>
   </div>
 
   <div class="divide-hair divide-divider border-t border-divider">
