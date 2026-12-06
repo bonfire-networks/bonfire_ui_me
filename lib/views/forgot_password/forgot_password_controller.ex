@@ -151,7 +151,7 @@ defmodule Bonfire.UI.Me.ForgotPasswordController do
     end
   end
 
-  defp change_pw(conn, account, as_user \\ nil) do
+  defp change_pw(conn, account, as_user) do
     user = Users.get_in_account(as_user, account.id)
 
     conn

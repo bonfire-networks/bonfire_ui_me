@@ -30,7 +30,7 @@ defmodule Bonfire.UI.Me.LivePlugs.InstanceConfigureRequired do
 
   def mount(_params, session, socket) do
     # an account-only session has no current user to find the account through: load it from the session, as `AdminRequired` does
-    if is_nil(current_account(socket)) and is_map(session),
+    if is_nil(current_account_id(socket)) and is_map(session),
       do: Bonfire.UI.Me.LivePlugs.LoadCurrentAccount.mount(session, socket) ~> check(),
       else: check(socket)
   end

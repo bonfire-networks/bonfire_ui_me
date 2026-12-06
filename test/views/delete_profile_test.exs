@@ -96,7 +96,12 @@ defmodule Bonfire.UI.Me.DeleteProfileTest do
   } do
     caretaker = fake_account!()
     caretaker_user = fake_user!(caretaker)
-    {:ok, _} = Bonfire.Me.SharedUsers.add_account(alice, "@" <> caretaker_user.character.username)
+
+    {:ok, _} =
+      Bonfire.Me.SharedUsers.add_account(alice, "@" <> caretaker_user.character.username, %{},
+        current_user: alice
+      )
+
     assert %{id: id} = Users.get_in_account(alice.id, caretaker.id)
     assert id == alice.id
     assert {:error, _} = DeleteUser.execute(%{account: caretaker, target_id: alice.id})

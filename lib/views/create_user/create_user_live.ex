@@ -64,6 +64,6 @@ defmodule Bonfire.UI.Me.CreateUserLive do
   defp prefill_params(""), do: %{}
   defp prefill_params(name) when is_binary(name), do: %{profile: %{name: name}}
 
-  defp user_form(params \\ %{}, account),
+  defp user_form(params, account),
     do: Users.changeset(:create, params, account)
 end

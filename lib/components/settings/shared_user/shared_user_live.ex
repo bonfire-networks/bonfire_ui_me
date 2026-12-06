@@ -20,7 +20,7 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.SharedUserLive do
   def show_me_row?(current_user, users) do
     my_id = id(current_user)
 
-    Bonfire.Me.SharedUsers.account_linked?(current_user, current_account(current_user)) and
+    Bonfire.Me.SharedUsers.account_linked?(current_user, current_account_or_id(current_user)) and
       not Enum.any?(
         Enums.ids(users),
         &(&1 == my_id)

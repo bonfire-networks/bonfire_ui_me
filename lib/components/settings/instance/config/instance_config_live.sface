@@ -110,7 +110,7 @@
             scope={:instance}
           />
         </div> --}
-        <div class="p-4">
+        <div :if={module_enabled?(Bonfire.Federate.ActivityPub, @__context__)} class="p-4">
           {!-- was `default_value={false}`: `true` is the default in `config/activity_pub.exs`, and `default_value` is only what the select shows when nothing is set --}
           <Bonfire.UI.Common.SettingsSelectLive
             id="reject_unsigned"
@@ -130,7 +130,11 @@
           />
         </div>
         {!-- shown only when the OpenSSL that OTP is built against has ML-DSA (3.5 or later), with the levels it has --}
-        <div class="p-4" :if={:mldsa44 in :crypto.supports(:public_keys)}>
+        <div
+          class="p-4"
+          :if={module_enabled?(Bonfire.Federate.ActivityPub, @__context__) and
+            :mldsa44 in :crypto.supports(:public_keys)}
+        >
           <Bonfire.UI.Common.SettingsSelectLive
             id="pq_signature_level"
             name={l("Post-quantum signature level")}

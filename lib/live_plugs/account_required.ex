@@ -22,7 +22,7 @@ defmodule Bonfire.UI.Me.LivePlugs.AccountRequired do
       do: {:ok, socket}
 
   def mount(_params, session, socket),
-    do: check(current_account(socket), session, socket)
+    do: check(current_account_or_id(socket), session, socket)
 
   defp check(%Account{id: _}, _, socket), do: {:ok, socket}
 
