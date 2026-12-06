@@ -68,7 +68,10 @@
           scope={@scope}
         />
       {#match "suggested_profiles"}
-        <Bonfire.UI.Me.SettingsViewsLive.InstanceSuggestedProfilesLive selected_tab={@selected_tab} scope={@scope} />
+        <Bonfire.UI.Me.SettingsViewsLive.InstanceSuggestedProfilesLive
+          selected_tab={@selected_tab}
+          scope={@scope}
+        />
       {#match "remote_allow_list"}
         <StatefulComponent
           :if={current_user(@__context__)}
@@ -172,9 +175,15 @@
 
     </div> -->
       {#match "members"}
-        <Bonfire.UI.Me.SettingsViewsLive.InstanceLocalMembersLive selected_tab={@selected_tab} scope={@scope} />
+        <Bonfire.UI.Me.SettingsViewsLive.InstanceLocalMembersLive
+          selected_tab={@selected_tab}
+          scope={@scope}
+        />
       {#match "remote_users"}
-        <Bonfire.UI.Me.SettingsViewsLive.InstanceRemoteUsersLive selected_tab={@selected_tab} scope={@scope} />
+        <Bonfire.UI.Me.SettingsViewsLive.InstanceRemoteUsersLive
+          selected_tab={@selected_tab}
+          scope={@scope}
+        />
       {#match "remote_instances"}
         <Bonfire.UI.Me.SettingsViewsLive.InstancesLive
           id="remote_instances"
@@ -220,7 +229,10 @@
           read_only={@read_only}
         />
       {#match "acls"}
-        <StatelessComponent module={maybe_component(Bonfire.UI.Boundaries.InstanceAclsLive, @__context__)} section={@section} />
+        <StatelessComponent
+          module={maybe_component(Bonfire.UI.Boundaries.InstanceAclsLive, @__context__)}
+          section={@section}
+        />
       {#match "crawler_boundaries"}
         <StatefulComponent
           module={maybe_component(Bonfire.UI.Common.CrawlerBoundaries.SettingsLive, @__context__)}

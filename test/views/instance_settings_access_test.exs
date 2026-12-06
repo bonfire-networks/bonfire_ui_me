@@ -169,7 +169,12 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       original = Bonfire.Common.ConfigSettingsRegistry.cached_data()
 
       planted =
-        Map.update(original, :instance_tab_access, %{access_probe_tab: access}, &Map.put(&1, :access_probe_tab, access))
+        Map.update(
+          original,
+          :instance_tab_access,
+          %{access_probe_tab: access},
+          &Map.put(&1, :access_probe_tab, access)
+        )
 
       :persistent_term.put(Bonfire.Common.ConfigSettingsRegistry, planted)
       on_exit(fn -> :persistent_term.put(Bonfire.Common.ConfigSettingsRegistry, original) end)
