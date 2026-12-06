@@ -129,7 +129,7 @@
             scope={:instance}
           />
         </div>
-        {!-- shown only when the OpenSSL that OTP is built against has ML-DSA (3.5 or later), with the levels it has --}
+        {!-- replaced by the signature algorithms below the form, which order the ML-DSA levels with the others
         <div
           class="p-4"
           :if={module_enabled?(Bonfire.Federate.ActivityPub, @__context__) and
@@ -154,6 +154,7 @@
             scope={:instance}
           />
         </div>
+        --}
         <div class="p-4">
           <Bonfire.UI.Common.SettingsToggleLive
             name={l("Invite-only instance")}
@@ -202,6 +203,30 @@
         </div>
       </div>
     </form>
+
+    {!-- outside the form above, as its own forms (one per toggle) can't be inside another. The ML-DSA levels are listed only when the OpenSSL that OTP is built against has them (3.5 or later) --}
+    <div
+      class="p-4 border-t border-divider"
+      :if={module_enabled?(Bonfire.Federate.ActivityPub, @__context__)}
+    >
+      <Bonfire.UI.Common.SettingsListsLive
+        id="http_signature_algs"
+        name={l("Signature algorithms")}
+        description={l(
+          "Each request from this instance is signed with the highest algorithm in the used list that the receiving server can check. Post-quantum signatures (like ML-DSA) are designed to resist future quantum computers that may be able to forge other ones. Higher levels are stronger, but make each request bigger and slower, and fewer servers accept them. An algorithm turned off is also refused when another server signs with it. Existing keys are kept even when turned off, so what was already signed with them can still be checked. RSA is the fallback: most servers support it, so the algorithms listed below RSA are not used unless RSA is disabled, and even when disabled RSA is used to sign requests to servers that accept nothing else."
+        )}
+        lists={[
+          %{id: "used", name: l("Used, in order"), reorder: true},
+          %{id: "not_used", name: l("Not used")}
+        ]}
+        labels={Bonfire.Federate.ActivityPub.SignatureAlgs.labels()}
+        load={{Bonfire.Federate.ActivityPub.SignatureAlgs, :load}}
+        save={{Bonfire.Federate.ActivityPub.SignatureAlgs, :save}}
+        fixed
+        toggle
+        scope={:instance}
+      />
+    </div>
   </div>
 
   <div class="divide-hair divide-divider border-t border-divider">

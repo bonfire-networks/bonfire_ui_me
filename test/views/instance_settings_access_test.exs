@@ -135,7 +135,11 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       planted =
         original
         |> Map.update(:categories, %{}, &Map.put(&1, :access_probe_pin, name: "Pin probe"))
-        |> Map.update(:category_access, %{}, &Map.put(&1, :access_probe_pin, edit: [:pin], read: [:pin]))
+        |> Map.update(
+          :category_access,
+          %{},
+          &Map.put(&1, :access_probe_pin, edit: [:pin], read: [:pin])
+        )
 
       :persistent_term.put(Bonfire.Common.ConfigSettingsRegistry, planted)
       on_exit(fn -> :persistent_term.put(Bonfire.Common.ConfigSettingsRegistry, original) end)
@@ -149,7 +153,12 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
 
       plant_pin_category()
       assert InstanceSettings.any_access?(current_user: pinner, current_account: account)
-      assert :edit == InstanceSettings.access([current_user: pinner, current_account: account], :access_probe_pin)
+
+      assert :edit ==
+               InstanceSettings.access(
+                 [current_user: pinner, current_account: account],
+                 :access_probe_pin
+               )
     end
   end
 
