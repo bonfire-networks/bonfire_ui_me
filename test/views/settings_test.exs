@@ -1513,7 +1513,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
       |> refute_has("#federation_mode_options_instance")
     end
 
-    test "the instance settings offer the signature selects only when the extension is enabled",
+    test "the instance settings offer the signature settings only when the extension is enabled",
          %{
            conn: conn
          } do
@@ -1521,11 +1521,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
       |> visit("/settings/instance/configuration")
       |> wait_async()
       |> assert_has("#reject_unsigned")
-      |> then(fn session ->
-        if :mldsa44 in :crypto.supports(:public_keys),
-          do: assert_has(session, "#pq_signature_level"),
-          else: session
-      end)
+      |> assert_has("#http_signature_algs")
 
       Process.put([:bonfire_federate_activitypub, :modularity], :disabled)
 
@@ -1534,7 +1530,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
       |> wait_async()
       |> assert_has("#federation_privacy_settings")
       |> refute_has("#reject_unsigned")
-      |> refute_has("#pq_signature_level")
+      |> refute_has("#http_signature_algs")
     end
 
     test "the user's privacy & safety settings offer the federation mode only when the extension is enabled",
