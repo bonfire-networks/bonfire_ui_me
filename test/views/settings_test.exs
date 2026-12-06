@@ -699,6 +699,22 @@ defmodule Bonfire.UI.Me.SettingsTest do
       |> assert_has("[data-id=upload_banner]")
     end
 
+    # the uploads save through `Settings.put` and its per-key check (`Bonfire.UI.Me.LiveHandlers.Profiles.set_image_setting/5`), so the keys' `access:` must let in the `:edit` the upload is shown for
+    test "an instance moderator's banner upload is saved", %{account: account} do
+      moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))
+      assert_instance_upload_saved(moderator, account, :banner, [:ui, :theme, :instance_image])
+    end
+
+    test "an admin's banner upload is saved", %{account: account} do
+      admin = fake_admin!(account)
+      assert_instance_upload_saved(admin, account, :banner, [:ui, :theme, :instance_image])
+    end
+
+    test "an instance moderator's icon upload is saved", %{account: account} do
+      moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))
+      assert_instance_upload_saved(moderator, account, :icon, [:ui, :theme, :instance_icon])
+    end
+
     # the mailer reads only the MAIL_* env vars, so a form saving mail settings would change nothing
     test "an admin doesn't get the email configuration, which only env vars set", %{
       account: account
@@ -760,6 +776,27 @@ defmodule Bonfire.UI.Me.SettingsTest do
 
       assert ActivityPub.Config.signed_fetch_required() == :except_public_actors
     end
+  end
+
+  # uploads an image as `user` on the instance configuration page through the upload's label, and checks `keys` now holds a new URL at instance scope
+  defp assert_instance_upload_saved(user, account, upload, keys) do
+    original = Bonfire.Common.Settings.get(keys, nil, :instance)
+    on_exit(fn -> Config.put(keys, original) end)
+
+    file = Path.expand("../../../bonfire_files/test/fixtures/600x800.png", __DIR__)
+
+    {scope, label} =
+      case upload do
+        :banner -> {"form[data-scope=upload_banner_form]", "Upload a background image"}
+        :icon -> {"[data-id=upload_icon]", "Upload or drop"}
+      end
+
+    conn(user: user, account: account)
+    |> visit("/settings/instance/configuration")
+    |> within(scope, &PhoenixTest.upload(&1, label, file, exact: false))
+
+    stored = Bonfire.Common.Settings.get(keys, nil, :instance)
+    assert is_binary(stored) and stored != original, "stored: #{inspect(stored)}"
   end
 
   describe "Instance icon" do

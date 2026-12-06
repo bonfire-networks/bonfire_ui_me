@@ -3,8 +3,13 @@
   <p :if={@category_declaration[:description]} class="p-4 text-sm text-muted max-w-prose">{@category_declaration[:description]}</p>
 
   <div class="divide-hair divide-divider">
-    {#for {keys, declaration} <- @rows}
-      <Bonfire.UI.Common.DeclaredSettingLive keys={keys} declaration={declaration} scope={@scope} />
+    {#for {keys, declaration, access} <- @rows}
+      <Bonfire.UI.Common.DeclaredSettingLive
+        keys={keys}
+        declaration={declaration}
+        scope={@scope}
+        read_only={access == :read}
+      />
     {/for}
   </div>
 </div>

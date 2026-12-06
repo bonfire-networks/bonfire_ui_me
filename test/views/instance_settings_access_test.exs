@@ -127,6 +127,32 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
     end
   end
 
+  describe "InstanceSettings.any_access?/2" do
+    # a category needing only `:pin`, which no config tab grants
+    defp plant_pin_category do
+      original = Bonfire.Common.ConfigSettingsRegistry.cached_data()
+
+      planted =
+        original
+        |> Map.update(:categories, %{}, &Map.put(&1, :access_probe_pin, name: "Pin probe"))
+        |> Map.update(:category_access, %{}, &Map.put(&1, :access_probe_pin, edit: [:pin], read: [:pin]))
+
+      :persistent_term.put(Bonfire.Common.ConfigSettingsRegistry, planted)
+      on_exit(fn -> :persistent_term.put(Bonfire.Common.ConfigSettingsRegistry, original) end)
+    end
+
+    test "counts a role that only a settings category's keys grant", %{account: account} do
+      pinner = Bonfire.Me.Fake.instance_role!(fake_user!(account), :pin)
+
+      # control: without the category, `:pin` opens no tab
+      refute InstanceSettings.any_access?(current_user: pinner, current_account: account)
+
+      plant_pin_category()
+      assert InstanceSettings.any_access?(current_user: pinner, current_account: account)
+      assert :edit == InstanceSettings.access([current_user: pinner, current_account: account], :access_probe_pin)
+    end
+  end
+
   describe "InstanceSettings.access/2" do
     test "reads tabs declared by different extensions from one merged list" do
       tabs = Bonfire.Common.Config.get([InstanceSettings, :tabs], [], :bonfire_ui_me)

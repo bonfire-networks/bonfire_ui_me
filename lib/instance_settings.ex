@@ -8,7 +8,7 @@ defmodule Bonfire.UI.Me.InstanceSettings do
         blocks_import: [access: [edit: :block, read: :mediate]]
       ]
 
-  A verb is anything `Bonfire.Boundaries.can?/3` takes: a verb, a list (all of them) or `{:any, verbs}`. `false` grants nothing, so a flavour can switch off a read-only view (`tabs: [blocks_import: [access: [read: false]]]`). A tab nobody declared falls back to `default_access:`, and to `[edit: :configure]` when that isn't set either.
+  A verb is anything `Bonfire.Boundaries.can?/3` takes: a verb, a list (all of them) or `{:any, verbs}`. `false` grants nothing, so a flavour can switch off a read-only view (`tabs: [blocks_import: [access: [read: false]]]`). A tab with no row that is a declared settings category (a generated page) opens by its keys' own `access:`, aggregated when the registry is built (`Bonfire.Common.ConfigSettingsRegistry.category_access/1`). Any other tab nobody declared falls back to `default_access:`, and to `[edit: :configure]` when that isn't set either.
 
   The page, both navs and the user menu read this. The writes check their own verbs too: `Bonfire.Common.Settings` each key's `access:` `edit:` verb (`:configure` for a key without one), and each component's handler its own.
 
@@ -25,29 +25,22 @@ defmodule Bonfire.UI.Me.InstanceSettings do
   """
   def access(context, tab) do
     tab
-    |> tab_access()
+    |> page_access()
     |> access_with(context)
   end
 
   @doc "`access/2` for a tab nobody declared, e.g. an extension's own settings page."
-  def default_access(context), do: access_with(default_access_entry(), context)
+  def default_access(context),
+    do: default_access_entry() |> alternatives() |> access_with(context)
 
   @doc """
   Whether `context` may open any instance settings tab (`tabs` limits it to those), for the links that lead to them.
   """
   def any_access?(context, tabs \\ nil) do
-    entries =
-      case tabs do
-        nil ->
-          [default_access_entry() | Enum.map(declared_tabs(), fn {tab, _} -> tab_access(tab) end)]
-
-        tabs ->
-          Enum.map(tabs, &tab_access/1)
-      end
-
     verbs =
-      entries
-      |> Enum.flat_map(fn access -> [access[:edit], access[:read]] end)
+      (tabs || all_tabs())
+      |> Enum.map(&page_access/1)
+      |> Enum.flat_map(fn access -> access[:edit] ++ access[:read] end)
       |> Enum.flat_map(&any_verbs/1)
       |> Enum.uniq()
 
@@ -55,6 +48,7 @@ defmodule Bonfire.UI.Me.InstanceSettings do
     verbs != [] and Bonfire.Boundaries.can?(context, {:any, verbs}, :instance) == true
   end
 
+  # `access` is `[edit: alternatives, read: alternatives]`, holding one alternative being enough
   defp access_with(access, context) do
     cond do
       granted?(context, access[:edit]) -> :edit
@@ -63,19 +57,47 @@ defmodule Bonfire.UI.Me.InstanceSettings do
     end
   end
 
-  defp granted?(_context, verbs) when verbs in [nil, false, []], do: false
+  # asked as a declared key's write is (`ensure_admin_check: true`), so a page and its save agree (decided 5 December 2026)
+  defp granted?(context, alternatives),
+    do: Enum.any?(alternatives, &Bonfire.Common.Settings.instance_granted?(context, &1))
 
-  defp granted?(context, verbs),
-    do: Bonfire.Boundaries.can?(context, verbs, :instance) == true
+  # the category first, as the declarations replace the config (decided 5 December 2026): the `branding` tab opens by the `:branding` category's keys until it is renamed `:identity`
+  defp page_access(tab) do
+    slug = Types.maybe_to_atom!(tab)
 
-  defp tab_access(tab) do
-    with tab when is_atom(tab) and not is_nil(tab) <- Types.maybe_to_atom!(tab),
-         access when is_list(access) and access != [] <- declared_tabs()[tab][:access] do
-      access
-    else
-      _ -> default_access_entry()
+    case category_access(slug) do
+      nil -> (configured_access(slug) || default_access_entry()) |> alternatives()
+      access -> access
     end
   end
+
+  defp category_access(slug) when is_atom(slug) and not is_nil(slug),
+    do: Bonfire.Common.ConfigSettingsRegistry.category_access(slug)
+
+  defp category_access(_), do: nil
+
+  # a list of verbs (all needed) or `{:any, verbs}` is one alternative; `false` grants nothing
+  defp alternatives(access),
+    do: [edit: alternative(access[:edit]), read: alternative(access[:read])]
+
+  defp alternative(verbs) when verbs in [nil, false, []], do: []
+  defp alternative(verbs), do: [verbs]
+
+  defp configured_access(tab) when is_atom(tab) and not is_nil(tab) do
+    case declared_tabs()[tab][:access] do
+      access when is_list(access) and access != [] -> access
+      _ -> nil
+    end
+  end
+
+  defp configured_access(_), do: nil
+
+  # `nil` stands for a tab nobody declared (`default_access:`)
+  defp all_tabs,
+    do:
+      [nil] ++
+        Keyword.keys(declared_tabs()) ++
+        Map.keys(Bonfire.Common.ConfigSettingsRegistry.categories())
 
   # read in the function body, so a test can override it for its own process
   defp declared_tabs do
@@ -96,7 +118,6 @@ defmodule Bonfire.UI.Me.InstanceSettings do
   end
 
   # the verbs that would grant something, for a single `{:any, _}` check
-  defp any_verbs(verbs) when verbs in [nil, false], do: []
   defp any_verbs({:any, verbs}), do: List.wrap(verbs)
   defp any_verbs(verbs) when is_list(verbs), do: verbs
   defp any_verbs(verb) when is_atom(verb), do: [verb]

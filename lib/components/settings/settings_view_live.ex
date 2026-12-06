@@ -2,9 +2,9 @@ defmodule Bonfire.UI.Me.SettingsViewLive do
   @moduledoc """
   A settings page generated from declarations: the settings declared in a category (`category:` of `Bonfire.Common.Settings.declare_and_get/4`) that may be stored at the page's scope, each rendered by `Bonfire.UI.Common.DeclaredSettingLive`. Reached through the `{#match _}` fallthrough of the user, account and instance settings dispatchers, at `/settings/<scope>/<category>`.
 
-  Who may open it is the page's to decide: at instance scope `Bonfire.UI.Me.InstanceSettings` refuses the page before it renders, and a role that may only look gets the rows disabled by the page's fieldset.
+  Who may open it is the page's to decide: at instance scope `Bonfire.UI.Me.InstanceSettings` refuses the page before it renders. Each row then follows its own key (`in_category/3`): a row the viewer may only read shows its value without a control, and one they may not read is left out.
 
-  Stateful so that its rows are worked out once per category, scope and locale (`update/2`), not again on every re-render, such as after each save. The locale is part of the key because the rows' labels are translated when worked out (as `Bonfire.UI.Common.NavModule.default_nav/0` keys its cache).
+  Stateful so that its rows are worked out once per category, scope, locale and viewer (`update/2`), not again on every re-render, such as after each save. The locale is part of the key because the rows' labels are translated when worked out (as `Bonfire.UI.Common.NavModule.default_nav/0` keys its cache), and the viewer because rows follow their instance role. A role changed while the page is mounted is still not seen: the per-process `can?` cache would miss it too, so a remount picks up both.
   """
   use Bonfire.UI.Common.Web, :stateful_component
 
@@ -20,7 +20,7 @@ defmodule Bonfire.UI.Me.SettingsViewLive do
     socket = assign(socket, assigns)
     category = socket.assigns.category
     scope = socket.assigns[:scope] || :user
-    key = {category, scope, Bonfire.Common.Localise.get_locale_id()}
+    key = {category, scope, Bonfire.Common.Localise.get_locale_id(), current_user_id(socket)}
 
     if socket.assigns[:computed_for] == key do
       {:ok, socket}
@@ -29,7 +29,7 @@ defmodule Bonfire.UI.Me.SettingsViewLive do
        assign(socket,
          computed_for: key,
          category_declaration: Bonfire.Common.ConfigSettingsRegistry.category(category),
-         rows: Bonfire.Common.ConfigSettingsRegistry.in_category(category, scope)
+         rows: Bonfire.Common.ConfigSettingsRegistry.in_category(category, scope, socket: socket)
        )}
     end
   end
