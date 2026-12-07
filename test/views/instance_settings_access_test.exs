@@ -220,7 +220,6 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       assert :read == InstanceSettings.access(mediator, :access_probe_tab)
       assert :edit == InstanceSettings.access(fake_admin!(fake_account!()), :access_probe_tab)
     end
-
   end
 
   describe "InstanceSettings.access/2" do
