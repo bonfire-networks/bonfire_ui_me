@@ -721,6 +721,38 @@ defmodule Bonfire.UI.Me.SettingsTest do
       assert_instance_upload_saved(moderator, account, :icon, [:ui, :theme, :instance_icon])
     end
 
+    # the branding tab opens for moderators, so what it shows them must save
+    test "an instance moderator's sign-in layout is saved", %{account: account} do
+      moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))
+      original = Bonfire.Common.Settings.get([:ui, :auth, :layout], nil, :instance)
+      on_exit(fn -> Config.put([:ui, :auth, :layout], original) end)
+
+      conn(user: moderator, account: account)
+      |> visit("/settings/instance/branding")
+      |> select("Login / Signup page layout", option: "Two panels", exact: false)
+
+      assert Bonfire.Common.Settings.get([:ui, :auth, :layout], nil, :instance) in [
+               :two_panels,
+               "two_panels"
+             ]
+    end
+
+    test "an instance moderator's sign-in branding image upload is saved", %{account: account} do
+      moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))
+      original_layout = Config.get([:ui, :auth, :layout])
+      on_exit(fn -> Config.put([:ui, :auth, :layout], original_layout) end)
+      # the uploads show only with the two panels layout
+      Config.put([:ui, :auth, :layout], :two_panels)
+
+      assert_instance_upload_saved(
+        moderator,
+        account,
+        :auth_branding,
+        [:ui, :auth, :project_branding_image],
+        "/settings/instance/branding"
+      )
+    end
+
     # the mailer reads only the MAIL_* env vars, so a form saving mail settings would change nothing
     test "an admin doesn't get the email configuration, which only env vars set", %{
       account: account
@@ -736,7 +768,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
   end
 
   # uploads an image as `user` on the instance configuration page through the upload's label, and checks `keys` now holds a new URL at instance scope
-  defp assert_instance_upload_saved(user, account, upload, keys) do
+  defp assert_instance_upload_saved(user, account, upload, keys, path \\ "/settings/instance/configuration") do
     original = Bonfire.Common.Settings.get(keys, nil, :instance)
     on_exit(fn -> Config.put(keys, original) end)
 
@@ -746,10 +778,11 @@ defmodule Bonfire.UI.Me.SettingsTest do
       case upload do
         :banner -> {"form[data-scope=upload_banner_form]", "Upload a background image"}
         :icon -> {"[data-id=upload_icon]", "Upload or drop"}
+        :auth_branding -> {"body", "Upload a branding image"}
       end
 
     conn(user: user, account: account)
-    |> visit("/settings/instance/configuration")
+    |> visit(path)
     |> within(scope, &PhoenixTest.upload(&1, label, file, exact: false))
 
     stored = Bonfire.Common.Settings.get(keys, nil, :instance)
