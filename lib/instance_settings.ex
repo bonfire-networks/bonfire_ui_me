@@ -59,7 +59,7 @@ defmodule Bonfire.UI.Me.InstanceSettings do
   defp granted?(context, alternatives),
     do: Enum.any?(alternatives, &Bonfire.Common.Settings.instance_granted?(context, &1))
 
-  # a category first: `branding` opens by its category's keys until renamed `:identity`
+  # a category first: a tab whose slug is also a category opens by the category's keys
   defp page_access(tab) do
     slug = Types.maybe_to_atom!(tab)
 
@@ -73,8 +73,11 @@ defmodule Bonfire.UI.Me.InstanceSettings do
     end
   end
 
-  defp category_access(slug) when is_atom(slug) and not is_nil(slug),
-    do: Bonfire.Common.ConfigSettingsRegistry.category_access(slug)
+  # only a declared category has a page (the same check the page renders by), so an undeclared one's keys open no URL
+  defp category_access(slug) when is_atom(slug) and not is_nil(slug) do
+    if Bonfire.UI.Me.SettingsViewLive.category?(slug),
+      do: Bonfire.Common.ConfigSettingsRegistry.category_access(slug)
+  end
 
   defp category_access(_), do: nil
 

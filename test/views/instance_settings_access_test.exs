@@ -109,6 +109,28 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
     end
   end
 
+  describe "an instance moderator" do
+    # `branding` declares the access its `:branding` category gave it, before the keys moved to `:identity`
+    test "opens the branding tab, editable", %{account: account} do
+      moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))
+
+      conn(user: moderator, account: account)
+      |> visit("/settings/instance/branding")
+      |> assert_path("/settings/instance/branding")
+      |> assert_has("#auth_layout_select")
+      |> refute_has("fieldset[disabled]")
+    end
+
+    # `:identity` is named by keys they may edit but not declared, so it has no page to open
+    test "is refused the undeclared identity category", %{account: account} do
+      moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))
+
+      conn(user: moderator, account: account)
+      |> visit("/settings/instance/identity")
+      |> assert_path("/error/unauthorized")
+    end
+  end
+
   describe "a read verb" do
     test "gives a read-only page, and nothing to a user without it", %{account: account} do
       plant_tab_access(:about, edit: :configure, read: :mediate)
