@@ -337,7 +337,8 @@ msgstr ""
 msgid "Ask people what they want of this place: link to a form, or, with no form, open the composer to post in a group or topic."
 msgstr ""
 
-#: lib/components/settings/instance/config/auth/instance_auth_live.sface:76
+#: extensions/bonfire_ui_me/lib/components/auth_layout/auth_layout_live.ex:58
+#: lib/components/settings/instance/config/auth/instance_auth_live.sface:64
 #, elixir-autogen, elixir-format
 msgid "Auth page logo"
 msgstr ""
@@ -589,8 +590,9 @@ msgstr ""
 msgid "Choose a username"
 msgstr ""
 
-#: lib/components/settings/instance/config/auth/instance_auth_live.sface:20
-#: lib/components/settings/instance/config/auth/instance_auth_live.sface:25
+#: extensions/bonfire_ui_me/lib/components/auth_layout/auth_layout_live.ex:23
+#: lib/components/settings/instance/config/auth/instance_auth_live.sface:21
+#: lib/components/settings/instance/config/auth/instance_auth_live.sface:26
 #, elixir-autogen, elixir-format
 msgid "Choose the layout template used for the login and signup pages."
 msgstr ""
@@ -1929,11 +1931,6 @@ msgstr ""
 msgid "Learn more about this instance"
 msgstr ""
 
-#: lib/components/settings/instance/config/auth/instance_auth_live.sface:38
-#, elixir-autogen, elixir-format
-msgid "Left panel background image"
-msgstr ""
-
 #: lib/components/settings/instance/instance_old/terms_live.sface:102
 #, elixir-autogen, elixir-format
 msgid "Legal notice / site identification details for your instance (when left empty, no impressum link is shown)"
@@ -2017,8 +2014,10 @@ msgstr ""
 msgid "Logging in..."
 msgstr ""
 
+#: extensions/bonfire_ui_me/lib/components/auth_layout/auth_layout_live.ex:23
 #: lib/components/settings/instance/config/auth/instance_auth_live.sface:19
-#: lib/components/settings/instance/config/auth/instance_auth_live.sface:24
+#: lib/components/settings/instance/config/auth/instance_auth_live.sface:20
+#: lib/components/settings/instance/config/auth/instance_auth_live.sface:25
 #, elixir-autogen, elixir-format
 msgid "Login / Signup page layout"
 msgstr ""
@@ -2215,7 +2214,7 @@ msgstr ""
 msgid "Migration"
 msgstr ""
 
-#: lib/components/settings/instance/config/auth/instance_auth_live.sface:22
+#: lib/components/settings/instance/config/auth/instance_auth_live.sface:23
 #: lib/views/settings/site_studio_live.sface:158
 #, elixir-autogen, elixir-format
 msgid "Minimal"
@@ -2501,12 +2500,12 @@ msgstr ""
 msgid "Other languages"
 msgstr ""
 
-#: lib/components/settings/instance/config/auth/instance_auth_live.sface:63
+#: lib/components/settings/instance/config/auth/instance_auth_live.sface:51
 #, elixir-autogen, elixir-format
 msgid "PNG up to %{size} MB"
 msgstr ""
 
-#: lib/components/settings/instance/config/auth/upload_auth_background_live.sface:34
+#: lib/components/settings/instance/config/auth/upload_auth_background_live.sface:38
 #, elixir-autogen, elixir-format
 msgid "PNG, JPG, GIF, WebP up to %{size} MB"
 msgstr ""
@@ -2792,7 +2791,8 @@ msgstr ""
 msgid "Profiles in search"
 msgstr ""
 
-#: lib/components/settings/instance/config/auth/instance_auth_live.sface:54
+#: extensions/bonfire_ui_me/lib/components/auth_layout/auth_layout_live.ex:41
+#: lib/components/settings/instance/config/auth/instance_auth_live.sface:41
 #, elixir-autogen, elixir-format
 msgid "Project branding image"
 msgstr ""
@@ -3857,7 +3857,7 @@ msgstr ""
 msgid "Tune how much federation and other background work runs at once, to keep this server responsive under load."
 msgstr ""
 
-#: lib/components/settings/instance/config/auth/instance_auth_live.sface:22
+#: lib/components/settings/instance/config/auth/instance_auth_live.sface:23
 #, elixir-autogen, elixir-format
 msgid "Two panels"
 msgstr ""
@@ -3978,27 +3978,22 @@ msgstr ""
 msgid "Update email"
 msgstr ""
 
-#: lib/components/settings/instance/config/auth/upload_auth_background_live.sface:22
+#: lib/components/settings/instance/config/auth/upload_auth_background_live.sface:26
 #, elixir-autogen, elixir-format
 msgid "Upload a background image"
 msgstr ""
 
-#: lib/components/settings/instance/config/auth/instance_auth_live.sface:62
+#: lib/components/settings/instance/config/auth/instance_auth_live.sface:50
 #, elixir-autogen, elixir-format
 msgid "Upload a branding image"
 msgstr ""
 
-#: lib/components/settings/instance/config/auth/instance_auth_live.sface:55
+#: lib/components/settings/instance/config/auth/instance_auth_live.sface:42
 #, elixir-autogen, elixir-format
 msgid "Upload a custom PNG wordmark or project name image for the login and signup pages."
 msgstr ""
 
-#: lib/components/settings/instance/config/auth/instance_auth_live.sface:39
-#, elixir-autogen, elixir-format
-msgid "Upload a custom image for the left panel of the login and signup pages."
-msgstr ""
-
-#: lib/components/settings/instance/config/auth/instance_auth_live.sface:77
+#: lib/components/settings/instance/config/auth/instance_auth_live.sface:65
 #, elixir-autogen, elixir-format
 msgid "Upload a custom logo for the login and signup pages. Defaults to the instance icon if not set."
 msgstr ""
@@ -4594,7 +4589,7 @@ msgstr ""
 msgid "object"
 msgstr ""
 
-#: lib/components/settings/instance/config/auth/upload_auth_background_live.sface:23
+#: lib/components/settings/instance/config/auth/upload_auth_background_live.sface:27
 #, elixir-autogen, elixir-format
 msgid "or drag and drop"
 msgstr ""
@@ -4681,4 +4676,14 @@ msgstr ""
 #: lib/views/forgot_password/forgot_password_live.sface:154
 #, elixir-autogen, elixir-format
 msgid "← Back to sign in"
+msgstr ""
+
+#: extensions/bonfire_ui_me/lib/components/auth_layout/auth_layout_live.ex:41
+#, elixir-autogen, elixir-format
+msgid "A PNG wordmark or project name image for the login and signup pages."
+msgstr ""
+
+#: extensions/bonfire_ui_me/lib/components/auth_layout/auth_layout_live.ex:58
+#, elixir-autogen, elixir-format
+msgid "A logo for the login and signup pages, in place of the instance icon."
 msgstr ""
