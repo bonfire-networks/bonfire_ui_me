@@ -748,7 +748,13 @@ defmodule Bonfire.UI.Me.SettingsTest do
   end
 
   # uploads an image as `user` on the instance configuration page through the upload's label, and checks `keys` now holds a new URL at instance scope
-  defp assert_instance_upload_saved(user, account, upload, keys) do
+  defp assert_instance_upload_saved(
+         user,
+         account,
+         upload,
+         keys,
+         path \\ "/settings/instance/configuration"
+       ) do
     original = Bonfire.Common.Settings.get(keys, nil, :instance)
     on_exit(fn -> Config.put(keys, original) end)
 
