@@ -2,13 +2,11 @@ defmodule Bonfire.UI.Me.InstanceSettings do
   @moduledoc """
   Who may open each tab of the instance settings (`/settings/instance/<tab>`), and whether they may change it or only look.
 
-  Each extension declares the tabs it renders in its own `RuntimeConfig`, as a keyword list under `config :bonfire_ui_me, Bonfire.UI.Me.InstanceSettings, tabs: [...]`, so the lists from every extension merge into one:
+  Access comes from declarations, not config. A tab that is a declared settings category (a generated page) opens by its keys' own `access:`, aggregated when the registry is built (`Bonfire.Common.ConfigSettingsRegistry.category_access/1`). Any other tab declares it on the module that renders it, in the extension that owns it:
 
-      tabs: [
-        blocks_import: [access: [edit: :block, read: :mediate]]
-      ]
+      Settings.declare_instance_tab(:blocks_import, access: [edit: :block, read: :mediate])
 
-  A verb is anything `Bonfire.Boundaries.can?/3` takes: a verb, a list (all of them) or `{:any, verbs}`. `false` grants nothing, so a flavour can switch off a read-only view (`tabs: [blocks_import: [access: [read: false]]]`). A tab that is a declared settings category (a generated page) opens by its keys' own `access:`, aggregated when the registry is built (`Bonfire.Common.ConfigSettingsRegistry.category_access/1`); a tab declared with `Bonfire.Common.Settings.declare_instance_tab/2` on its own module opens by that declaration, before any row. Any other tab nobody declared falls back to `default_access:`, and to `[edit: :configure]` when that isn't set either.
+  A verb is anything `Bonfire.Boundaries.can?/3` takes: a verb, a list (all of them) or `{:any, verbs}`. A tab nobody declared opens with `[edit: :configure]`.
 
   The page, both navs and the user menu read this. The writes check their own verbs too: `Bonfire.Common.Settings` each key's `access:` `edit:` verb (`:configure` for a key without one), and each component's handler its own.
 
@@ -21,7 +19,7 @@ defmodule Bonfire.UI.Me.InstanceSettings do
   @doc """
   `:edit` when `context` (a socket, assigns or a user) may change the instance settings tab `tab`, `:read` when it may only look at it, `nil` when it may not open it.
 
-  `tab` is the segment after `/settings/instance/` (after `boundaries/`, e.g. `"roles"`), a string or an atom. A string that is not an existing atom is a tab nobody declared, and gets `default_access:`.
+  `tab` is the segment after `/settings/instance/` (after `boundaries/`, e.g. `"roles"`), a string or an atom. A string that is not an existing atom is a tab nobody declared, and gets `[edit: :configure]`.
   """
   def access(context, tab) do
     tab
@@ -31,14 +29,14 @@ defmodule Bonfire.UI.Me.InstanceSettings do
 
   @doc "`access/2` for a tab nobody declared, e.g. an extension's own settings page."
   def default_access(context),
-    do: default_access_entry() |> alternatives() |> access_with(context)
+    do: @fallback_access |> alternatives() |> access_with(context)
 
   @doc """
-  Whether `context` may open any instance settings tab (`tabs` limits it to those), for the links that lead to them.
+  Whether `context` may open any instance settings tab, for the links that lead to them.
   """
-  def any_access?(context, tabs \\ nil) do
+  def any_access?(context) do
     verbs =
-      (tabs || all_tabs())
+      all_tabs()
       |> Enum.map(&page_access/1)
       |> Enum.flat_map(fn access -> access[:edit] ++ access[:read] end)
       |> Enum.flat_map(&any_verbs/1)
@@ -61,13 +59,13 @@ defmodule Bonfire.UI.Me.InstanceSettings do
   defp granted?(context, alternatives),
     do: Enum.any?(alternatives, &Bonfire.Common.Settings.instance_granted?(context, &1))
 
-  # the declarations first, as they replace the config (decided 5 December 2026): `branding` opens by its category's keys until renamed `:identity`, and a tab's declaration wins over a `tabs:` row left behind
+  # a category first: `branding` opens by its category's keys until renamed `:identity`
   defp page_access(tab) do
     slug = Types.maybe_to_atom!(tab)
 
     case category_access(slug) do
       nil ->
-        (declared_tab_access(slug) || configured_access(slug) || default_access_entry())
+        (declared_tab_access(slug) || @fallback_access)
         |> alternatives()
 
       access ->
@@ -97,40 +95,12 @@ defmodule Bonfire.UI.Me.InstanceSettings do
   defp alternative(verbs) when verbs in [nil, false, []], do: []
   defp alternative(verbs), do: [verbs]
 
-  defp configured_access(tab) when is_atom(tab) and not is_nil(tab) do
-    case declared_tabs()[tab][:access] do
-      access when is_list(access) and access != [] -> access
-      _ -> nil
-    end
-  end
-
-  defp configured_access(_), do: nil
-
-  # `nil` stands for a tab nobody declared (`default_access:`)
+  # `nil` stands for a tab nobody declared (`@fallback_access`)
   defp all_tabs,
     do:
       [nil] ++
-        Keyword.keys(declared_tabs()) ++
         Bonfire.Common.ConfigSettingsRegistry.instance_tabs() ++
         Map.keys(Bonfire.Common.ConfigSettingsRegistry.categories())
-
-  # read in the function body, so a test can override it for its own process
-  defp declared_tabs do
-    Config.get([__MODULE__, :tabs], [],
-      name: l("Instance settings tabs"),
-      description: l("Which roles may open each instance settings tab, from every extension.")
-    )
-  end
-
-  defp default_access_entry do
-    case Config.get([__MODULE__, :default_access], nil,
-           name: l("Instance settings default access"),
-           description: l("Who may open an instance settings tab no extension declared.")
-         ) do
-      access when is_list(access) and access != [] -> access
-      _ -> @fallback_access
-    end
-  end
 
   # the verbs that would grant something, for a single `{:any, _}` check
   defp any_verbs({:any, verbs}), do: List.wrap(verbs)

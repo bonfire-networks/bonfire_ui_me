@@ -1,6 +1,9 @@
 defmodule Bonfire.UI.Me.SettingsViewsLive.InstanceConfigLive do
   use Bonfire.UI.Common.Web, :stateless_component
 
+  # instance moderators hold `:edit` and may change the banner
+  Settings.declare_instance_tab(:configuration, access: [edit: {:any, [:configure, :edit]}])
+
   prop selected_tab, :any
 
   prop uploads, :any,

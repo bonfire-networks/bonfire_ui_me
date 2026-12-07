@@ -24,10 +24,15 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
     {:ok, account: account}
   end
 
-  # override one tab's access for this test's processes (config reads walk the process tree in tests)
-  defp put_tab_access(tab, access) do
-    tabs = Bonfire.Common.Config.get([InstanceSettings, :tabs], [], :bonfire_ui_me)
-    Process.put([:bonfire_ui_me, InstanceSettings, :tabs], Keyword.put(tabs, tab, access: access))
+  # as `declare_instance_tab(tab, access: access)` would leave the registry, restored after the test
+  defp plant_tab_access(tab, access) do
+    original = Bonfire.Common.ConfigSettingsRegistry.cached_data()
+
+    planted =
+      Map.update(original, :instance_tab_access, %{tab => access}, &Map.put(&1, tab, access))
+
+    :persistent_term.put(Bonfire.Common.ConfigSettingsRegistry, planted)
+    on_exit(fn -> :persistent_term.put(Bonfire.Common.ConfigSettingsRegistry, original) end)
   end
 
   describe "a plain user" do
@@ -106,7 +111,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
 
   describe "a read verb" do
     test "gives a read-only page, and nothing to a user without it", %{account: account} do
-      put_tab_access(:about, edit: :configure, read: :mediate)
+      plant_tab_access(:about, edit: :configure, read: :mediate)
 
       conn(user: Bonfire.Me.Fake.instance_role!(fake_user!(account), :mediate), account: account)
       |> visit("/settings/instance/about")
@@ -119,7 +124,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
     end
 
     test "is editable, not read-only, for an admin", %{account: account} do
-      put_tab_access(:about, edit: :configure, read: :mediate)
+      plant_tab_access(:about, edit: :configure, read: :mediate)
 
       conn(user: fake_admin!(account), account: account)
       |> visit("/settings/instance/about")
@@ -164,22 +169,6 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
   end
 
   describe "a tab declared with declare_instance_tab" do
-    # as `declare_instance_tab :access_probe_tab, access: access` would leave it, with no config row
-    defp plant_declared_tab(access) do
-      original = Bonfire.Common.ConfigSettingsRegistry.cached_data()
-
-      planted =
-        Map.update(
-          original,
-          :instance_tab_access,
-          %{access_probe_tab: access},
-          &Map.put(&1, :access_probe_tab, access)
-        )
-
-      :persistent_term.put(Bonfire.Common.ConfigSettingsRegistry, planted)
-      on_exit(fn -> :persistent_term.put(Bonfire.Common.ConfigSettingsRegistry, original) end)
-    end
-
     test "opens for its verb and is refused to a plain user", %{account: account} do
       inviter = Bonfire.Me.Fake.instance_role!(fake_user!(account), :invite)
       plain = fake_user!(account)
@@ -187,7 +176,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       # control: undeclared, the tab falls back to `:configure`
       assert nil == InstanceSettings.access(inviter, :access_probe_tab)
 
-      plant_declared_tab(edit: :invite)
+      plant_tab_access(:access_probe_tab, edit: :invite)
       assert :edit == InstanceSettings.access(inviter, :access_probe_tab)
       assert nil == InstanceSettings.access(plain, :access_probe_tab)
     end
@@ -195,28 +184,21 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
     test "counts for the instance settings link", %{account: account} do
       pinner = Bonfire.Me.Fake.instance_role!(fake_user!(account), :pin)
 
-      # control: no config row or category grants `:pin`
+      # control: no declaration or category grants `:pin`
       refute InstanceSettings.any_access?(current_user: pinner, current_account: account)
 
-      plant_declared_tab(edit: :pin)
+      plant_tab_access(:access_probe_tab, edit: :pin)
       assert InstanceSettings.any_access?(current_user: pinner, current_account: account)
     end
 
     test "with only a read verb, is read-only for it and editable by admins", %{account: account} do
       mediator = Bonfire.Me.Fake.instance_role!(fake_user!(account), :mediate)
 
-      plant_declared_tab(read: :mediate)
+      plant_tab_access(:access_probe_tab, read: :mediate)
       assert :read == InstanceSettings.access(mediator, :access_probe_tab)
       assert :edit == InstanceSettings.access(fake_admin!(fake_account!()), :access_probe_tab)
     end
 
-    test "wins over a config row left behind", %{account: account} do
-      inviter = Bonfire.Me.Fake.instance_role!(fake_user!(account), :invite)
-      put_tab_access(:access_probe_tab, edit: :configure)
-
-      plant_declared_tab(edit: :invite)
-      assert :edit == InstanceSettings.access(inviter, :access_probe_tab)
-    end
   end
 
   describe "InstanceSettings.access/2" do

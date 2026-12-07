@@ -4,6 +4,11 @@ defmodule Bonfire.UI.Me.DashboardSettingsLive do
   """
   use Bonfire.UI.Common.Web, :stateless_component
 
+  # also the bare /settings/instance page
+  Settings.declare_instance_tab(:dashboard,
+    access: [edit: :configure, read: {:any, [:toggle, :grant, :assign, :invite, :mediate, :block]}]
+  )
+
   prop scope, :any, default: nil
 
   @doc "The view's `widgets_editing`, from `Bonfire.UI.Common.Widgets.LiveHandler.assign_settings_page/4`."
