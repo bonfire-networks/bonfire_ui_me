@@ -4,7 +4,6 @@ defmodule Bonfire.UI.Me.DashboardSettingsLive do
   """
   use Bonfire.UI.Common.Web, :stateless_component
 
-  # also the bare /settings/instance page
   Settings.declare_instance_tab(:dashboard,
     access: [
       edit: :configure,
