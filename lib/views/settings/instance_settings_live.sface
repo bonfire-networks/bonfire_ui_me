@@ -16,6 +16,8 @@
   {!-- a role that may only look at this tab gets every input and button inside disabled; the writes check their own verbs (`Bonfire.UI.Me.InstanceSettings`) --}
   <fieldset disabled={@read_only} class="min-w-0 m-0 p-0 border-0">
     {#case @selected_tab}
+      {#match "intro"}
+        <Bonfire.UI.Me.SettingsViewsLive.InstanceIntroLive />
       {#match "dashboard"}
         {!-- the instance's widgets, one place per tab, as chips like the feed tabs (`tab-chip`) --}
         <div class="flex flex-wrap items-center gap-1 px-3 pt-2">

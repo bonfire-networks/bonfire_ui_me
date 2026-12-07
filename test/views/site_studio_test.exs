@@ -108,6 +108,12 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       assert has_element?(view, "[data-role=site_studio_link][href='#{@studio}']")
     end
 
+    # the bare page is the intro
+    test "leads back to the instance Configuration", %{admin_conn: admin_conn} do
+      {:ok, view, _html} = live(admin_conn, @studio)
+      assert has_element?(view, "#site_studio a[href='/settings/instance/configuration']")
+    end
+
     test "isn't for someone who can't configure the instance", %{conn: conn} do
       assert conn |> get(@studio) |> redirected_to() == "/"
       assert conn |> get(@preview) |> redirected_to() == "/"

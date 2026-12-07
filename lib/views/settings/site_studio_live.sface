@@ -7,7 +7,7 @@
 >
   <header class="flex items-center gap-3 h-14 shrink-0 px-3 bg-base-100 border-b border-divider">
     <LinkLive
-      to={~p"/settings/instance"}
+      to={~p"/settings/instance/configuration"}
       class="btn btn-sm btn-ghost btn-circle"
       label={l("Back to instance settings")}
     >

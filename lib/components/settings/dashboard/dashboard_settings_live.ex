@@ -6,7 +6,10 @@ defmodule Bonfire.UI.Me.DashboardSettingsLive do
 
   # also the bare /settings/instance page
   Settings.declare_instance_tab(:dashboard,
-    access: [edit: :configure, read: {:any, [:toggle, :grant, :assign, :invite, :mediate, :block]}]
+    access: [
+      edit: :configure,
+      read: {:any, [:toggle, :grant, :assign, :invite, :mediate, :block]}
+    ]
   )
 
   prop scope, :any, default: nil

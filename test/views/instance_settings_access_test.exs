@@ -56,6 +56,13 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       |> refute_has("a[href='/settings/instance']")
     end
 
+    # checked by `any_access?/1`, not as a tab
+    test "is refused the bare instance settings page", %{account: account} do
+      conn(user: fake_user!(account), account: account)
+      |> visit("/settings/instance")
+      |> assert_path("/error/unauthorized")
+    end
+
     test "can't open the instance settings for a tab nobody declared", %{account: account} do
       conn(user: fake_user!(account), account: account)
       |> visit("/settings/instance/bonfire_ui_social")
@@ -93,12 +100,13 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       |> assert_path("/error/unauthorized")
     end
 
-    # the user menu links here: the bare page renders the instance overview, not a page for an unknown extension
-    test "opens the bare instance settings page, read-only", %{conn: conn} do
+    # where the user menu links
+    test "opens the bare instance settings page, the intro", %{conn: conn} do
       conn
       |> visit("/settings/instance")
       |> assert_path("/settings/instance")
-      |> assert_has("fieldset[disabled]")
+      |> assert_has("#instance_settings_intro")
+      |> refute_has("fieldset[disabled]")
       |> refute_has("#extension_settings")
     end
 
@@ -128,6 +136,30 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       conn(user: moderator, account: account)
       |> visit("/settings/instance/identity")
       |> assert_path("/error/unauthorized")
+    end
+  end
+
+  # shown when any tab opens, so its target must open too
+  describe "the user menu's instance settings link" do
+    test "leads somewhere a role holding only :edit may open", %{account: account} do
+      editor = Bonfire.Me.Fake.instance_role!(fake_user!(account), :edit)
+
+      conn(user: editor, account: account)
+      |> visit("/settings")
+      |> assert_has("a[href='/settings/instance']")
+      |> visit("/settings/instance")
+      |> refute_path("/error/unauthorized")
+    end
+
+    test "leads somewhere a role only a category's keys grant may open", %{account: account} do
+      pinner = Bonfire.Me.Fake.instance_role!(fake_user!(account), :pin)
+      plant_pin_category()
+
+      conn(user: pinner, account: account)
+      |> visit("/settings")
+      |> assert_has("a[href='/settings/instance']")
+      |> visit("/settings/instance")
+      |> refute_path("/error/unauthorized")
     end
   end
 
@@ -220,7 +252,6 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       assert :read == InstanceSettings.access(mediator, :access_probe_tab)
       assert :edit == InstanceSettings.access(fake_admin!(fake_account!()), :access_probe_tab)
     end
-
   end
 
   describe "InstanceSettings.access/2" do

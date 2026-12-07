@@ -13,7 +13,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
        nav_items: Bonfire.UI.Me.InstanceSidebarSettingsNavLive.declared_nav() |> List.wrap(),
        without_sidebar: :minimal,
        back: true,
-       selected_tab: "instance_dashboard",
+       selected_tab: "intro",
        id: nil,
        section: nil,
        page: "instance_settings",
@@ -38,7 +38,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
 
   # Each tab declares who may change it or only look at it (`Bonfire.UI.Me.InstanceSettings`). Refused before the tab is assigned, and sent to the error page rather than raised: raised here, the error would only become a notice (`Bonfire.UI.Common.ErrorHandling.undead/3`) and the page would still render its default tab.
   defp check_access(params, _url, socket) do
-    case Bonfire.UI.Me.InstanceSettings.access(socket, access_tab(params)) do
+    case page_access(params, socket) do
       nil ->
         {:halt,
          socket
@@ -50,12 +50,16 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
     end
   end
 
+  defp page_access(%{"tab" => _} = params, socket),
+    do: Bonfire.UI.Me.InstanceSettings.access(socket, access_tab(params))
+
+  # the bare page: the user menu link's own check; `:edit` as it holds no setting to disable
+  defp page_access(_params, socket),
+    do: if(Bonfire.UI.Me.InstanceSettings.any_access?(socket), do: :edit)
+
   # the tab as the clauses below see it, after the `boundaries/` unwrap
   defp access_tab(%{"tab" => "boundaries", "id" => sub_tab}), do: sub_tab
   defp access_tab(%{"tab" => tab}), do: tab
-
-  # the bare /settings/instance page, opened by the same roles as the dashboard tab (not keyed `instance_dashboard`: that atom would make the page's fallback render it as an extension)
-  defp access_tab(_), do: "dashboard"
 
   # Unwrap /settings/instance/boundaries/:sub_tab which otherwise matches
   # /settings/instance/:tab/:id as {tab: "boundaries", id: sub_tab}.

@@ -1,0 +1,9 @@
+<div id="instance_settings_intro" class="flex flex-col gap-3 w-full p-4">
+  <h2 class="type-title">{l("Instance settings")}</h2>
+  <p class="type-body text-muted">{l(
+      "These settings shape the whole instance: how it looks, who can join, and how it connects with other instances. A change here applies to everyone, not just you."
+    )}</p>
+  <p class="type-body text-muted">{l(
+      "You see the sections your role lets you open. Some you can change; others you can only look at, and their fields are greyed out. If something you need isn't here, ask an admin."
+    )}</p>
+</div>
