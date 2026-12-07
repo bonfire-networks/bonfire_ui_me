@@ -727,9 +727,13 @@ defmodule Bonfire.UI.Me.SettingsTest do
       original = Bonfire.Common.Settings.get([:ui, :auth, :layout], nil, :instance)
       on_exit(fn -> Config.put([:ui, :auth, :layout], original) end)
 
-      conn(user: moderator, account: account)
-      |> visit("/settings/instance/branding")
-      |> select("Login / Signup page layout", option: "Two panels", exact: false)
+      # the select's label is empty (`label_name` not passed), so it is changed through its form
+      {:ok, view, _html} =
+        live(conn(user: moderator, account: account), "/settings/instance/branding")
+
+      view
+      |> element("form:has(#auth_layout_select)")
+      |> render_change(%{"scope" => "instance", "ui" => %{"auth" => %{"layout" => "two_panels"}}})
 
       assert Bonfire.Common.Settings.get([:ui, :auth, :layout], nil, :instance) in [
                :two_panels,
@@ -742,7 +746,11 @@ defmodule Bonfire.UI.Me.SettingsTest do
       original_layout = Config.get([:ui, :auth, :layout])
       on_exit(fn -> Config.put([:ui, :auth, :layout], original_layout) end)
       # the uploads show only with the two panels layout
-      Config.put([:ui, :auth, :layout], :two_panels)
+      {:ok, _} =
+        Bonfire.Common.Settings.put([:ui, :auth, :layout], :two_panels,
+          scope: :instance,
+          skip_boundary_check: true
+        )
 
       assert_instance_upload_saved(
         moderator,
@@ -778,12 +786,15 @@ defmodule Bonfire.UI.Me.SettingsTest do
       case upload do
         :banner -> {"form[data-scope=upload_banner_form]", "Upload a background image"}
         :icon -> {"[data-id=upload_icon]", "Upload or drop"}
-        :auth_branding -> {"body", "Upload a branding image"}
+        # its label is unique on the branding tab
+        :auth_branding -> {nil, "Upload a branding image"}
       end
 
-    conn(user: user, account: account)
-    |> visit(path)
-    |> within(scope, &PhoenixTest.upload(&1, label, file, exact: false))
+    session = conn(user: user, account: account) |> visit(path)
+
+    if scope,
+      do: within(session, scope, &PhoenixTest.upload(&1, label, file, exact: false)),
+      else: PhoenixTest.upload(session, label, file, exact: false)
 
     stored = Bonfire.Common.Settings.get(keys, nil, :instance)
     assert is_binary(stored) and stored != original, "stored: #{inspect(stored)}"
