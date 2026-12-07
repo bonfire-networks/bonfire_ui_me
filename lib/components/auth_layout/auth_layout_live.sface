@@ -1,8 +1,8 @@
-{#case Config.get([:ui, :auth, :layout], :minimal)}
-  {#match :two_panels}
+{#case layout()}
+  {#match "two_panels"}
     <div class="flex bg-base-200 min-h-screen w-full" id={@id}>
       <div class="hidden lg:flex lg:w-1/2 bg-primary sticky top-1 self-start h-[calc(100vh-0.5rem)] overflow-hidden rounded-box m-1">
-        {#case Config.get([:ui, :auth, :project_branding_image], nil)}
+        {#case branding_image()}
           {#match nil}
           {#match branding_image}
             <a
@@ -36,7 +36,7 @@
                 </div>
             {/case}
 
-            {#case Config.get([:ui, :auth, :logo], nil)}
+            {#case logo()}
               {#match nil}
                 <Bonfire.UI.Common.LogoLinkLive
                   image_class="size-38.5 bg-center bg-no-repeat bg-contain"

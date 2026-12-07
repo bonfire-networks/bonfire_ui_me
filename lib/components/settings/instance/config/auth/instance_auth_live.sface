@@ -17,6 +17,7 @@
       id="auth_layout_select"
       input="ui[auth][layout]"
       name={l("Login / Signup page layout")}
+      label_name={l("Login / Signup page layout")}
       description={l("Choose the layout template used for the login and signup pages.")}
       keys={[:ui, :auth, :layout]}
       options={[minimal: l("Minimal"), two_panels: l("Two panels")]}
@@ -28,36 +29,23 @@
   </form>
 
   <div
-    :if={Bonfire.Common.Settings.get(
-      [:ui, :auth, :layout],
-      :minimal,
-      @__context__[:instance_settings] || :instance
-    ) == :two_panels}
+    :if={to_string(
+      Bonfire.Common.Settings.get(
+        [:ui, :auth, :layout],
+        :minimal,
+        @__context__[:instance_settings] || :instance
+      )
+    ) == "two_panels"}
     class="flex flex-col gap-2"
   >
-    <div class="text-sm font-medium text-base-content">{l("Left panel background image")}</div>
-    <div class="text-sm text-muted">{l("Upload a custom image for the left panel of the login and signup pages.")}</div>
-    <StatefulComponent
-      module={maybe_component(Bonfire.UI.Me.UploadAuthBackgroundLive, @__context__)}
-      id={:upload_auth_background}
-      object={:instance}
-      boundary_verb={:edit}
-      src={Bonfire.Common.Settings.get(
-        [:ui, :auth, :background_image],
-        "",
-        @__context__[:instance_settings] || :instance
-      )}
-      set_field={[:ui, :auth, :background_image]}
-      set_fn={&Bonfire.Me.Profiles.LiveHandler.set_image_setting/5}
-    />
-
-    <div class="text-sm font-medium text-base-content mt-2">{l("Project branding image")}</div>
+    <div class="text-sm font-medium text-base-content">{l("Project branding image")}</div>
     <div class="text-sm text-muted">{l("Upload a custom PNG wordmark or project name image for the login and signup pages.")}</div>
     <StatefulComponent
       module={maybe_component(Bonfire.UI.Me.UploadAuthBackgroundLive, @__context__)}
       id={:upload_auth_project_branding_image}
       object={:instance}
-      boundary_verb={:edit}
+      boundary_verb={:configure}
+      read_only={@read_only}
       accept={~w(.png)}
       label={l("Upload a branding image")}
       hint={l("PNG up to %{size} MB",
@@ -81,7 +69,8 @@
       module={maybe_component(Bonfire.Files.Web.UploadIconLive, @__context__)}
       id={:upload_auth_logo}
       object={:instance}
-      boundary_verb={:edit}
+      boundary_verb={:configure}
+      read_only={@read_only}
       container_class="relative flex-shrink-0 block size-32 overflow-hidden rounded-full ring-4 ring-base-content/10 bg-base-200"
       class="inline-block size-32"
       src={Bonfire.Common.Settings.get(

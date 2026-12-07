@@ -6,7 +6,7 @@
 >
   <div
     data-id="upload_auth_background"
-    phx-drop-target={@uploads.auth_background.ref}
+    phx-drop-target={if !@read_only, do: @uploads.auth_background.ref}
     class={@container_class}
     style={"background-image: url('#{@src}?v=#{System.system_time(:second)}')"}
   >
@@ -14,9 +14,13 @@
       <div class="flex text-sm text-base-content">
         <label
           for={@uploads.auth_background.ref}
-          class="absolute inset-0 flex flex-col items-center justify-center w-full h-full text-sm font-medium text-white rounded-box cursor-pointer bg-black/50 hover:bg-black/70"
+          class={
+            "absolute inset-0 flex flex-col items-center justify-center w-full h-full text-sm font-medium text-white rounded-box bg-black/50",
+            "cursor-pointer hover:bg-black/70": !@read_only,
+            "cursor-not-allowed opacity-50": @read_only
+          }
         >
-          <Phoenix.Component.live_file_input upload={@uploads.auth_background} class="sr-only" />
+          <Phoenix.Component.live_file_input upload={@uploads.auth_background} class="sr-only" disabled={@read_only} />
 
           <div class="text-center">
             <span>{@label || l("Upload a background image")}</span>

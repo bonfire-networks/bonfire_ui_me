@@ -11,6 +11,9 @@ defmodule Bonfire.UI.Me.UploadAuthBackgroundLive do
   prop label, :string, default: nil
   prop hint, :string, default: nil
 
+  @doc "Show the image but take no file: a disabled `<fieldset>` around it doesn't stop LiveView's drop handler."
+  prop read_only, :boolean, default: false
+
   prop container_class, :css_class,
     default: "relative rounded-box flex justify-center px-6 py-10 bg-center bg-cover h-[200px]"
 

@@ -118,15 +118,16 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
   end
 
   describe "an instance moderator" do
-    # `branding` declares the access its `:branding` category gave it, before the keys moved to `:identity`
-    test "opens the branding tab, editable", %{account: account} do
+    # its keys need `:configure`
+    test "opens the branding tab, read-only", %{account: account} do
       moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))
 
       conn(user: moderator, account: account)
       |> visit("/settings/instance/branding")
       |> assert_path("/settings/instance/branding")
-      |> assert_has("#auth_layout_select")
-      |> refute_has("fieldset[disabled]")
+      |> assert_has("fieldset[disabled] #auth_layout_select")
+      # a disabled fieldset doesn't stop LiveView's drop handler
+      |> refute_has("fieldset [phx-drop-target]")
     end
 
     # `:identity` is named by keys they may edit but not declared, so it has no page to open
