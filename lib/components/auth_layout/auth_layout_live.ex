@@ -42,8 +42,7 @@ defmodule Bonfire.UI.Me.AuthLayoutLive do
         [
           category: :identity,
           name: l("Project branding image"),
-          description:
-            l("A PNG wordmark or project name image for the login and signup pages."),
+          description: l("A PNG wordmark or project name image for the login and signup pages."),
           scopes: [:instance],
           access: [read: :edit],
           type: :image
