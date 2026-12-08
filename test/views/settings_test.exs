@@ -705,6 +705,15 @@ defmodule Bonfire.UI.Me.SettingsTest do
       |> assert_has("[data-id=upload_banner]")
     end
 
+    # a tab naming nothing falls through to the configuration page, uploads included (`instance_settings_live.sface`, `{#match nil}`)
+    test "an admin gets the uploads on a tab that names nothing", %{account: account} do
+      admin = fake_admin!(account)
+
+      conn(user: admin, account: account)
+      |> visit("/settings/instance/zzqx_names_nothing")
+      |> assert_has("[data-id=upload_banner]")
+    end
+
     # the uploads save through `Settings.put` and its per-key check (`Bonfire.UI.Me.LiveHandlers.Profiles.set_image_setting/5`), so the keys' `access:` must let in the `:edit` the upload is shown for
     test "an instance moderator's banner upload is saved", %{account: account} do
       moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))

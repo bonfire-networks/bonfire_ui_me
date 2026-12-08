@@ -7,6 +7,8 @@
     <span class="flex-1 text-sm font-medium text-base-content">{l("All settings")}</span>
     <#Icon iconify="carbon:chevron-right" class="shrink-0 size-4 text-subtle" />
   </label>
+  {!-- a fieldset nested in a disabled one can't re-enable its controls, so these uploads sit before it --}
+  <Bonfire.UI.Me.SettingsViewsLive.InstanceConfigUploadsLive :if={@selected_tab == "configuration"} />
   {!-- a role that may only look at this tab gets every input and button inside disabled; the writes check their own verbs (`Bonfire.UI.Me.InstanceSettings`) --}
   <fieldset disabled={@read_only} class="min-w-0 m-0 p-0 border-0">
     {#case @selected_tab}
@@ -213,6 +215,8 @@
       {#match _}
         {#case maybe_to_atom!(@selected_tab)}
           {#match nil}
+            {!-- a tab that names nothing needs `:configure` and is never read-only, so its uploads can sit inside the fieldset --}
+            <Bonfire.UI.Me.SettingsViewsLive.InstanceConfigUploadsLive />
             <Bonfire.UI.Me.SettingsViewsLive.InstanceConfigLive selected_tab={@selected_tab} />
           {#match extension}
             {!-- a declared settings category renders as a generated page, before the extension match --}

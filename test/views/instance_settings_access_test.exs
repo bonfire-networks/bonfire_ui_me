@@ -130,6 +130,17 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       |> refute_has("fieldset [phx-drop-target]")
     end
 
+    # most keys on the tab need `:configure`, so a moderator's save of any form there was refused; they change name, tagline, banner and icon in the Studio (A3, `team-docs/plans/settings-bugs-a3-a6.md`)
+    test "opens the configuration tab, read-only", %{account: account} do
+      moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))
+
+      conn(user: moderator, account: account)
+      |> visit("/settings/instance/configuration")
+      |> assert_path("/settings/instance/configuration")
+      |> assert_has("fieldset[disabled] textarea[name='ui[theme][instance_description]']")
+      |> refute_has("fieldset [phx-drop-target]")
+    end
+
     # Name, Icon, Banner and Headline let `:edit` in, but as text and images they have no row on a generated page yet
     test "opens the identity category, its rows read-only or left out", %{account: account} do
       moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))

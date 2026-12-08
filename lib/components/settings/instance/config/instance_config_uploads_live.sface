@@ -1,0 +1,41 @@
+{!-- outside the page's `<fieldset disabled>`: the banner and icon keys let `:edit` in, so moderators keep them on a tab otherwise read-only to them --}
+{#if Bonfire.Boundaries.can?(@__context__, :edit, :instance)}
+  <div data-id="instance_config_uploads">
+    <StatefulComponent
+      module={maybe_component(Bonfire.Files.Web.UploadBannerLive, @__context__)}
+      id={:upload_banner}
+      object={:instance}
+      boundary_verb={:edit}
+      src={Bonfire.Common.Settings.get(
+        [:bonfire, :ui, :theme, :instance_image],
+        "",
+        @__context__[:instance_settings] || :instance
+      )}
+      set_field={[:bonfire, :ui, :theme, :instance_image]}
+      set_fn={&Bonfire.Me.Profiles.LiveHandler.set_image_setting/5}
+    />
+    <div class="flex mx-4 items-center">
+      <StatefulComponent
+        module={maybe_component(Bonfire.Files.Web.UploadIconLive, @__context__)}
+        id={:upload_icon}
+        container_class="relative bg-base-100 flex-shrink-0 block size-32 -mt-16 overflow-hidden ring-4 ring-base-300"
+        class="inline-block size-32"
+        object={:instance}
+        boundary_verb={:edit}
+        uploader={Bonfire.Files.InstanceIconUploader}
+        src={Bonfire.Common.Settings.get(
+          [:bonfire, :ui, :theme, :instance_icon],
+          "",
+          @__context__[:instance_settings] || :instance
+        )}
+        set_field={[:bonfire, :ui, :theme, :instance_icon]}
+        set_fn={&Bonfire.Me.Profiles.LiveHandler.set_image_setting/5}
+      />
+    </div>
+    <p id="instance-icon-upload-help" class="mx-4 mt-2 text-xs text-muted">
+      {l(
+        "For a sharp result, upload a square image at least 512×512 pixels. SVG is preferred when available."
+      )}
+    </p>
+  </div>
+{/if}
