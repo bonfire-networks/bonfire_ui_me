@@ -546,4 +546,113 @@ defmodule Bonfire.UI.Me.DashboardEditModeTest do
              current_user: Bonfire.Me.Users.get_current(me.id)
            ) in [nil, false]
   end
+
+  describe "Layout's Use instance defaults" do
+    @reset "[data-role=customize_reset_layout]"
+
+    test "puts back the instance's widgets, areas and order, and drops a pending Undo", %{
+      conn: conn
+    } do
+      {:ok, view, html} = live(conn, "/dashboard")
+      main_before = area_ids(html, @main)
+      sidebar_before = area_ids(html, @sidebar)
+      main = list(html, @main)
+      sidebar = list(html, @sidebar)
+
+      # Moderators moved into the main area, between the two
+      drop(view, @sidebar, sidebar.event, %{
+        "old_index" => 1,
+        "new_index" => 1,
+        "parent_item" => sidebar.parent,
+        "source_item" => sidebar.items["mods"],
+        "target_parent" => main.parent,
+        "target_order" => [
+          main.items["suggested_profiles"],
+          sidebar.items["mods"],
+          main.items["instance_pinned"]
+        ]
+      })
+
+      view |> element("[data-role=remove_widget][phx-value-id=community_rules]") |> render_click()
+
+      # control: the member's layout is saved
+      assert fresh_area_ids(conn, @main) == ["suggested_profiles", "mods", "instance_pinned"]
+      refute "community_rules" in fresh_area_ids(conn, @sidebar)
+
+      view |> element(@reset) |> render_click()
+
+      assert area_ids(render(view), @main) == main_before
+      assert area_ids(render(view), @sidebar) == sidebar_before
+      refute has_element?(view, "[data-role=undo_remove_widget]")
+      assert fresh_area_ids(conn, @main) == main_before
+      assert fresh_area_ids(conn, @sidebar) == sidebar_before
+    end
+
+    test "follows a widget the instance turned off, which the member had turned back on", %{
+      conn: conn
+    } do
+      # an admin's instance default, not a `Process.put`, which would beat the member's own choice too. Instance settings are written into the app's config, so it's restored after
+      previous = Application.fetch_env(:bonfire, Bonfire.Web.Views.DashboardLive)
+
+      on_exit(fn ->
+        case previous do
+          {:ok, value} -> Application.put_env(:bonfire, Bonfire.Web.Views.DashboardLive, value)
+          :error -> Application.delete_env(:bonfire, Bonfire.Web.Views.DashboardLive)
+        end
+      end)
+
+      {:ok, _} =
+        Bonfire.Common.Settings.put(
+          [Bonfire.Web.Views.DashboardLive, :include, :community_rules],
+          false,
+          scope: :instance,
+          current_user: fake_admin!(fake_account!())
+        )
+
+      {:ok, view, html} = live(conn, "/dashboard")
+      refute "community_rules" in area_ids(html, @sidebar)
+
+      render_click(view, "Bonfire.UI.Common.Widgets:add", %{
+        "id" => "community_rules",
+        "area" => "sidebar"
+      })
+
+      # control: the member's choice beats the instance's
+      assert "community_rules" in fresh_area_ids(conn, @sidebar)
+
+      view |> element(@reset) |> render_click()
+
+      refute "community_rules" in area_ids(render(view), @sidebar)
+      refute "community_rules" in fresh_area_ids(conn, @sidebar)
+    end
+
+    test "keeps the feed the member chose for the Feed widget", %{conn: conn, me: me} do
+      Process.put(@keys, main: [:feed], sidebar: [:community_rules])
+
+      # a feed no fallback would pick; keep the user each put returns, as settings are preloaded on it
+      {:ok, %{__context__: %{current_user: me}}} =
+        Bonfire.Common.Settings.put(
+          [:bonfire_social, Bonfire.Social.Feeds, :feed_presets, :dashboard_custom],
+          %{
+            name: Faker.Lorem.sentence(),
+            icon: "ph:rss-simple-fill",
+            exclude_from_nav: true,
+            filters: %{feed_name: :local}
+          },
+          current_user: me
+        )
+
+      {:ok, _} =
+        Bonfire.Common.Settings.put([Bonfire.UI.Social.WidgetFeedLive, :feed], :dashboard_custom,
+          current_user: me
+        )
+
+      {:ok, view, _html} = live(conn, "/dashboard")
+      view |> element(@reset) |> render_click()
+
+      conn
+      |> visit("/dashboard")
+      |> assert_has("[data-id=feed] #feed-tab-dashboard_custom[aria-current=page]")
+    end
+  end
 end

@@ -187,6 +187,30 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
     assert module in dashboard_order(conn)
   end
 
+  test "Use instance defaults puts back a tile the member removed; the instance's page has none",
+       %{conn: conn, me: me} do
+    %{key: key, widget: widget} = List.last(shown(me))
+    module = to_string(widget.module)
+
+    {:ok, view, _html} = live(conn, @settings)
+    remove(view, key)
+    refute module in dashboard_order(conn)
+
+    view |> element("[data-role=customize_reset_layout]") |> render_click()
+
+    assert has_element?(view, "#{@main_area} [data-widget-id=#{key}]")
+    assert module in dashboard_order(conn)
+
+    # the instance's page holds the defaults themselves
+    account = fake_account!()
+
+    {:ok, view, _html} =
+      live(conn(user: fake_admin!(account), account: account), "/settings/instance/dashboard")
+
+    assert has_element?(view, "[data-role=widgets_edit_bar]")
+    refute has_element?(view, "[data-role=customize_reset_layout]")
+  end
+
   describe "the sidebar" do
     @sidebar_keys [:bonfire, Bonfire.Web.Views.DashboardLive, :widgets]
 
