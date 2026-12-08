@@ -142,7 +142,10 @@
       {#match "terms"}
         <Bonfire.UI.Me.SettingsViewsLive.TermsLive selected_tab={@selected_tab} />
       {#match "branding"}
-        <Bonfire.UI.Me.SettingsViewsLive.InstanceAuthLive selected_tab={@selected_tab} read_only={@read_only} />
+        <Bonfire.UI.Me.SettingsViewsLive.InstanceAuthLive
+          selected_tab={@selected_tab}
+          read_only={@read_only}
+        />
       {#match "invites"}
         <StatefulComponent
           module={maybe_component(Bonfire.Invite.Links.Web.InvitesLive, @__context__)}
