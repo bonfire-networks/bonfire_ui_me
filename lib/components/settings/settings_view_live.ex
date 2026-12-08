@@ -39,4 +39,10 @@ defmodule Bonfire.UI.Me.SettingsViewLive do
     do: Map.has_key?(Bonfire.Common.ConfigSettingsRegistry.categories(), slug)
 
   def category?(_), do: false
+
+  @doc "A declared category's name, translated, for a tab slug, to title its page; `nil` when the slug names no declared category."
+  def get_title(slug) do
+    slug = maybe_to_atom!(slug)
+    if category?(slug), do: Bonfire.Common.ConfigSettingsRegistry.category(slug)[:name]
+  end
 end

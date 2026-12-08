@@ -1,13 +1,9 @@
 defmodule Bonfire.UI.Me.SettingsLive do
   use Bonfire.UI.Common.Web, :surface_live_view
-  import Untangle
 
   on_mount {LivePlugs, [Bonfire.UI.Me.LivePlugs.UserRequired]}
 
   def mount(_params, _session, socket) do
-    # make configurable
-    _allowed = ~w(.jpg .jpeg .png .gif .svg .tiff .webp)
-
     {:ok,
      socket
      # |> assign(:without_sidebar,  true)
@@ -22,8 +18,7 @@ defmodule Bonfire.UI.Me.SettingsLive do
        id: nil,
        section: nil,
        page: "settings",
-       trigger_submit: false,
-       uploaded_files: []
+       trigger_submit: false
      )
      # the Dashboard tab shows its own sidebar list, so the layout's sidebar is hidden there and back on for any other tab
      |> Phoenix.LiveView.attach_hook(:dashboard_tab_layout, :handle_params, fn params,
@@ -44,14 +39,6 @@ defmodule Bonfire.UI.Me.SettingsLive do
      end)}
 
     # |> IO.inspect
-  end
-
-  def tab(selected_tab) do
-    case maybe_to_atom(selected_tab) do
-      tab when is_atom(tab) -> tab
-      _ -> :timeline
-    end
-    |> debug(selected_tab)
   end
 
   def handle_params(%{"tab" => "preferences" = tab} = params, _url, socket) do
@@ -102,8 +89,7 @@ defmodule Bonfire.UI.Me.SettingsLive do
        back: true,
        page_title: l("Edit profile"),
        selected_tab: tab
-     )
-     |> debug()}
+     )}
   end
 
   def handle_params(%{"tab" => "bonfire_" <> extension_shortname = tab}, _url, socket) do
@@ -125,6 +111,17 @@ defmodule Bonfire.UI.Me.SettingsLive do
      )}
   end
 
+  # the results page of a settings search, its term in `?q=` (`Bonfire.UI.Me.SettingsSearchLive`)
+  def handle_params(%{"tab" => "search" = tab} = params, _url, socket) do
+    {:noreply,
+     assign(socket,
+       back: true,
+       page_title: l("Search settings"),
+       selected_tab: tab,
+       search_term: params["q"]
+     )}
+  end
+
   def handle_params(%{"tab" => tab} = params, _url, socket) do
     extension = Bonfire.Common.ExtensionModule.extension(tab)
 
@@ -132,7 +129,8 @@ defmodule Bonfire.UI.Me.SettingsLive do
      assign(
        socket,
        back: true,
-       page_title: e(extension, :name, nil) || String.capitalize(tab),
+       page_title: e(extension, :name, nil) || Bonfire.UI.Me.SettingsViewLive.get_title(tab) ||
+           String.capitalize(tab),
        selected_tab: tab,
        id: params["id"],
        section: params["section"],

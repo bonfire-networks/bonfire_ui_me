@@ -104,15 +104,6 @@
           selected_tab={@selected_tab}
         />
       </div>
-    {#match "crawler_boundaries"}
-      <div class="bonfire-wrapper page-panel">
-        <StatefulComponent
-          module={maybe_component(Bonfire.UI.Common.CrawlerBoundaries.SettingsLive, @__context__)}
-          id="crawler_boundaries"
-          selected_tab={@selected_tab}
-          scope={@scope}
-        />
-      </div>
     {#match "icons"}
       <div class="bonfire-wrapper page-panel">
         <Bonfire.UI.Common.SettingsViewsLive.IconsLive selected_tab={@selected_tab} />
@@ -132,6 +123,11 @@
     {#match "config_settings_registry"}
       <div class="bonfire-wrapper page-panel">
         <Bonfire.UI.Common.ConfigSettingsRegistryLive id="config_settings_registry" scope={@scope} />
+      </div>
+    {#match "search"}
+      {!-- user scope only: account settings have no search yet (decided 7 December 2026) --}
+      <div :if={@scope != :account} class="bonfire-wrapper page-panel">
+        <Bonfire.UI.Me.SettingsSearchLive id="settings_search_results_page" term={@search_term} scope={@scope} />
       </div>
     {#match nil}
       {#if @scope == :account}
@@ -163,8 +159,6 @@
               />
             </div>
           {/if}
-
-          <!-- <Bonfire.UI.Me.SettingsViewsLive.UserDashboardLive selected_tab={@selected_tab} /> -->
         {#match extension}
           <div class="bonfire-wrapper page-panel">
             {!-- a declared settings category renders as a generated page, before the extension match --}
@@ -181,4 +175,3 @@
       {/case}
   {/case}
 </section>
-{!-- </div> --}

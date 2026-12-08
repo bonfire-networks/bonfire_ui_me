@@ -50,6 +50,9 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
     end
   end
 
+  # search results are filtered per viewer by `search/3`, so the page opens as the bare page does (decided 7 December 2026)
+  defp page_access(%{"tab" => "search"}, socket), do: page_access(%{}, socket)
+
   defp page_access(%{"tab" => _} = params, socket),
     do: Bonfire.UI.Me.InstanceSettings.access(socket, access_tab(params))
 
@@ -201,6 +204,17 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
      )}
   end
 
+  # the results page of a settings search, its term in `?q=` (`Bonfire.UI.Me.SettingsSearchLive`)
+  def handle_params(%{"tab" => "search" = tab} = params, _url, socket) do
+    {:noreply,
+     assign(socket,
+       back: true,
+       page_title: l("Search settings"),
+       selected_tab: tab,
+       search_term: params["q"]
+     )}
+  end
+
   def handle_params(%{"tab" => tab} = params, _url, socket) do
     extension = Bonfire.Common.ExtensionModule.extension(tab)
 
@@ -208,7 +222,8 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
      assign(
        socket,
        back: true,
-       page_title: e(extension, :name, nil) || String.capitalize(tab),
+       page_title: e(extension, :name, nil) || Bonfire.UI.Me.SettingsViewLive.get_title(tab) ||
+           String.capitalize(tab),
        selected_tab: tab,
        id: params["id"],
        section: params["section"],

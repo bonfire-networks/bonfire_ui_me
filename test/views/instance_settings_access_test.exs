@@ -130,13 +130,20 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       |> refute_has("fieldset [phx-drop-target]")
     end
 
-    # `:identity` is named by keys they may edit but not declared, so it has no page to open
-    test "is refused the undeclared identity category", %{account: account} do
+    # Name, Icon, Banner and Headline let `:edit` in, but as text and images they have no row on a generated page yet
+    test "opens the identity category, its rows read-only or left out", %{account: account} do
       moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))
+      row = &"form[data-scope='#{Bonfire.UI.Common.DeclaredSettingLive.dom_id(&1)}']"
 
       conn(user: moderator, account: account)
       |> visit("/settings/instance/identity")
-      |> assert_path("/error/unauthorized")
+      |> assert_path("/settings/instance/identity")
+      # `read: :edit`
+      |> assert_has(row.([:bonfire, :ui, :theme, :banner_as_icon]) <> " input[type=checkbox][disabled]")
+      |> assert_has(row.([:bonfire, :ui, :auth, :layout]))
+      |> refute_has(row.([:bonfire, :ui, :auth, :layout]) <> " select")
+      # no `access:`, so only `:configure` may read it
+      |> refute_has(row.([:bonfire, :ui, :theme, :guest_corners]))
     end
   end
 

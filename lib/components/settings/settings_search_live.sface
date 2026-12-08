@@ -1,0 +1,57 @@
+<div id="settings_search" data-role="settings_search" data-scope={@scope}>
+  <form
+    id="settings_search_form"
+    role="search"
+    phx-change="search"
+    phx-submit="search"
+    phx-target={@myself}
+    class="p-4"
+  >
+    <label for="settings_search_input" class="sr-only">{l("Search settings")}</label>
+    <input
+      id="settings_search_input"
+      type="search"
+      name="q"
+      value={@term}
+      placeholder={l("Search settings")}
+      autocomplete="off"
+      phx-debounce="300"
+      class="input input-bordered w-full max-w-md"
+    />
+  </form>
+
+  {#if @results != []}
+    <ul id="settings_search_results" class="divide-hair divide-divider">
+      {#for {result, index} <- Enum.with_index(@results)}
+        <li id={"settings_search_result_#{index}"} data-kind={result.kind}>
+          {#if result.path}
+            <LinkLive to={result.path} class="block p-4 hover:bg-fill">
+              <span
+                :if={result.category_path not in [nil, []]}
+                class="block text-xs text-muted"
+              >{Enum.map_join(result.category_path, " › ", &elem(&1, 1))}</span>
+              <span class="block type-body font-medium">{result.name}</span>
+              <span :if={result.description} class="block text-sm text-muted max-w-prose">{result.description}</span>
+            </LinkLive>
+          {#else}
+            <div class="p-4">
+              <span
+                :if={result.category_path not in [nil, []]}
+                class="block text-xs text-muted"
+              >{Enum.map_join(result.category_path, " › ", &elem(&1, 1))}</span>
+              <span class="block type-body font-medium">{result.name}</span>
+              <span :if={result.description} class="block text-sm text-muted max-w-prose">{result.description}</span>
+            </div>
+          {/if}
+        </li>
+      {/for}
+    </ul>
+  {#elseif @term not in [nil, ""]}
+    <div id="settings_search_empty" class="p-4 text-sm text-muted">
+      <p>{l("No settings match")}</p>
+      <LinkLive :if={@show_registry_link} to={"/settings/#{@scope}/config_settings_registry"} class="link">
+        {l("Search the configuration registry instead")}
+      </LinkLive>
+    </div>
+  {/if}
+</div>
