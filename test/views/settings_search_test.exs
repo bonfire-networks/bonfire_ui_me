@@ -54,4 +54,19 @@ defmodule Bonfire.UI.Me.SettingsSearchTest do
     |> visit("/settings/instance/search?q=corners")
     |> assert_path("/error/unauthorized")
   end
+
+  # account settings have no search (frame decision 1, `team-docs/plans/local plans/settings-search-results-page/frame.md`), so its URL must not open a titled page with nothing under it (A10, `team-docs/plans/settings-bug-batch-2.md`)
+  # sent to the user's search with the same term (frame decision 5A)
+  test "the account scope has no titled empty search page", %{account: account} do
+    conn(user: fake_user!(account), account: account)
+    |> visit("/settings/account/search?q=nest")
+    |> assert_path("/settings/user/search", query_params: %{q: "nest"})
+    |> assert_has("#settings_search_results", text: "Max nesting depth")
+  end
+
+  test "a search term that isn't text searches for nothing", %{account: account} do
+    conn(user: fake_user!(account), account: account)
+    |> visit("/settings/account/search?q[a]=b")
+    |> assert_path("/settings/user/search", query_params: %{q: ""})
+  end
 end

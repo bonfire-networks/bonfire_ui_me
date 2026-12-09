@@ -114,6 +114,14 @@ defmodule Bonfire.UI.Me.SettingsLive do
      )}
   end
 
+  # account settings have no search (decided 7 December 2026), so the account URL goes to the user's search with the same term rather than a titled empty page
+  def handle_params(%{"tab" => "search"} = params, _url, %{assigns: %{scope: :account}} = socket) do
+    {:noreply,
+     params["q"]
+     |> account_search_path()
+     |> then(&redirect_to(socket, &1))}
+  end
+
   # the results page of a settings search, its term in `?q=` (`Bonfire.UI.Me.SettingsSearchLive`)
   def handle_params(%{"tab" => "search" = tab} = params, _url, socket) do
     {:noreply,
@@ -160,4 +168,10 @@ defmodule Bonfire.UI.Me.SettingsLive do
   def handle_event("validate", _params, socket) do
     {:noreply, socket}
   end
+
+  # a `q` that isn't text (`?q[a]=b`) would crash `URI.encode_query/1`, so it searches for nothing
+  defp account_search_path(term) when is_binary(term),
+    do: Bonfire.UI.Me.SettingsSearchLive.search_path(:user, term)
+
+  defp account_search_path(_term), do: Bonfire.UI.Me.SettingsSearchLive.search_path(:user, "")
 end

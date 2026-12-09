@@ -125,8 +125,7 @@
         <Bonfire.UI.Common.ConfigSettingsRegistryLive id="config_settings_registry" scope={@scope} />
       </div>
     {#match "search"}
-      {!-- user scope only: account settings have no search yet (decided 7 December 2026) --}
-      <div :if={@scope != :account} class="bonfire-wrapper page-panel">
+      <div class="bonfire-wrapper page-panel">
         <Bonfire.UI.Me.SettingsSearchLive
           id="settings_search_results_page"
           term={@search_term}
