@@ -72,6 +72,20 @@ defmodule Bonfire.UI.Me.SwitchUserController.Test do
       assert [_] = Floki.find(doc, "[data-id='user_dashboard']")
     end
 
+    # eg. a user whose profile row was lost: they are still listed in the switcher, so switching to them has to work too
+    test "to a user that has no profile row" do
+      account = fake_account!()
+      user = fake_user!(account) |> repo().preload([:character])
+
+      import Ecto.Query, only: [from: 2]
+      repo().delete_all(from(p in Bonfire.Data.Social.Profile, where: p.id == ^user.id))
+
+      conn = conn(account: account)
+      conn = get(conn, "/switch-user/#{user.character.username}")
+      assert redirected_to(conn) == "/"
+      assert get_session(conn, :current_user_id) == user.id
+    end
+
     # Logging straight into a profile records a per-profile last-seen (see `Accounts.login/2`), so reaching one by switching has to record it too. Otherwise a profile someone uses daily, but
     # always arrives at by switching, looks like it has never been used.
     test "records last-seen for the profile switched to" do
