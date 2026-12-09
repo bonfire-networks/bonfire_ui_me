@@ -6,6 +6,9 @@ defmodule Bonfire.UI.Me.ExtensionSettingsLive do
   prop scope, :atom, default: nil
   prop dep, :map, default: nil
 
+  # set by `update/2`: the keys the extension declares, as `ConfigSettingsRegistry.in_app/3` gives them
+  data rows, :list, default: []
+
   def update(assigns, socket) do
     socket =
       socket
@@ -38,15 +41,29 @@ defmodule Bonfire.UI.Me.ExtensionSettingsLive do
         [
           page_title: "Extension",
           dep: Map.put(dep || %{}, :extra, Bonfire.Common.ExtensionModule.extension(extension)),
-          scoped: scoped
+          scoped: scoped,
+          rows: declared_rows(extension, assigns)
         ]
       end
     else
       [
         page_title: l("Loading..."),
         dep: %{},
-        scoped: nil
+        scoped: nil,
+        rows: []
       ]
+    end
+  end
+
+  # every key the extension declares that the scope may store, with or without a category, as the rows of a generated page
+  defp declared_rows(extension, assigns) do
+    if extension_enabled?(extension, assigns[:__context__]) do
+      Bonfire.Common.ConfigSettingsRegistry.in_app(extension, assigns[:scope] || :user,
+        current_user: current_user(assigns[:__context__]),
+        current_account: current_account(assigns[:__context__])
+      )
+    else
+      []
     end
   end
 
