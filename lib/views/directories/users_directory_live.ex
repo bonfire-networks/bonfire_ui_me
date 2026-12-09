@@ -11,7 +11,15 @@ defmodule Bonfire.UI.Me.UsersDirectoryLive do
     current_user = current_user(socket)
 
     show_to =
-      Bonfire.Common.Settings.get(
+      Bonfire.Common.Settings.declare_and_get(
+        [
+          category: :registration,
+          name: l("Who can see the list of local users?"),
+          scopes: [:instance],
+          access: [read: :edit],
+          type: {:enum, [:guests, :users, :admins]},
+          labels: %{guests: l("Guests"), users: l("Users"), admins: l("Admins")}
+        ],
         [Bonfire.UI.Me.UsersDirectoryLive, :show_to],
         :users
       )

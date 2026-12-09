@@ -470,14 +470,27 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       |> get_conn_render("/")
       |> assert_has("#mods")
 
+      # declared at its read site, so its row is on the generated Registration page
+      keys =
+        Bonfire.Common.ConfigSettingsRegistry.in_category(:registration, :instance,
+          skip_boundary_check: true
+        )
+        |> Enum.find_value(fn {keys, _declaration, _access} ->
+          if List.last(keys) == :show_moderators_to, do: keys
+        end)
+
       {:ok, view, _html} =
-        live(conn(user: admin, account: account), "/settings/instance/configuration")
+        live(conn(user: admin, account: account), "/settings/instance/registration")
 
       view
-      |> form("form[data-scope=instance_general]", %{
-        "Elixir.Bonfire.Me.Users" => %{"show_moderators_to" => "users"}
-      })
-      |> render_change()
+      |> element("form[data-scope=#{Bonfire.UI.Common.DeclaredSettingLive.dom_id(keys)}]")
+      |> render_change(
+        keys
+        |> Bonfire.Common.Settings.LiveHandler.input_name()
+        |> Enum.join()
+        |> Kernel.<>("=users")
+        |> Plug.Conn.Query.decode()
+      )
 
       assert Bonfire.Common.Config.get([Bonfire.Me.Users, :show_moderators_to], nil) in [
                :users,

@@ -42,7 +42,23 @@
     {l("You don't have permission to describe the instance, sorry!")}
   {/if}
 </div>
-{#if Bonfire.Common.Settings.can_configure_instance?(@__context__)}
+{!-- the settings declared where they are read, edited on pages generated from those declarations (`Bonfire.UI.Me.SettingsViewLive`). A role that may only read this tab (moderators) gets the rest of it disabled (`instance_settings_live.sface`), so it isn't hidden behind `can_configure_instance?/1` --}
+<div class="divide-hair divide-divider border-b border-divider" data-role="instance_config_categories">
+  {#for slug <- [:registration, :posting, :media, :general]}
+    <div class="p-4">
+      <LinkLive
+        to={"/settings/instance/#{slug}"}
+        class="flex items-center justify-between gap-4"
+      >
+        <div class="flex flex-col gap-0.5">
+          <div class="text-sm font-medium">{Bonfire.Common.ConfigSettingsRegistry.category(slug)[:name]}</div>
+          <div class="text-sm text-muted">{Bonfire.Common.ConfigSettingsRegistry.category(slug)[:description]}</div>
+        </div>
+        <#Icon iconify="ph:caret-right" class="size-4 text-muted shrink-0" />
+      </LinkLive>
+    </div>
+  {/for}
+</div>
   <div class="">
     <div class="p-4 type-title flex items-center gap-4 border-b border-divider text-primary">
       <#Icon iconify="eos-icons:network" class="size-6 text-primary" />
@@ -97,52 +113,7 @@
           />
         </div>
         --}
-        <div class="p-4">
-          <Bonfire.UI.Common.SettingsToggleLive
-            name={l("Invite-only instance")}
-            description={l("Only people with a valid invite link can sign up to this instance.")}
-            keys={[:invite_only]}
-            scope={:instance}
-            default_value
-          />
-        </div>
-        <div class="flex flex-col gap-2 p-4">
-          {!-- <span class="font-medium text-sm">{l("Who can see the list of local users?")}</span>
-          <Bonfire.UI.Common.SettingsRadiosLive
-            keys={[Bonfire.UI.Me.UsersDirectoryLive, :show_to]}
-            options={[guests: l("Guests"), users: l("Users"), admins: l("Admins")]}
-            scope={:instance}
-          /> 
-           description={l("Choose between: Automatic (Push activities to the fediverse and accept remote activities), Manual (Enable looking up usernames and fetching individual posts or activities), Fully disabled")} --}
-          <Bonfire.UI.Common.SettingsSelectLive
-            name={l("Who can see the list of local users?")}
-            keys={[Bonfire.UI.Me.UsersDirectoryLive, :show_to]}
-            options={[guests: l("Guests"), users: l("Users"), admins: l("Admins")]}
-            scope={:instance}
-          />
-        </div>
-
-        <div class="p-4">
-          <div class="flex items-center justify-between">
-            <div class="flex flex-col gap-1">
-              <div class="text-sm font-medium">{l("Hide the number of total users on this instance")}</div>
-              <div class="text-sm font-normal text-muted">{l("Hide the number of total users on this instance")}</div>
-            </div>
-            <input name="Bonfire.Me.Users[public_count]" value="true" type="hidden">
-            <input
-              name="Bonfire.Me.Users[public_count]"
-              value="false"
-              type="checkbox"
-              checked={if !Bonfire.Common.Settings.get(
-                   [Bonfire.Me.Users, :public_count],
-                   true,
-                   @__context__[:instance_settings] || :instance
-                 ),
-                 do: "checked"}
-              class="toggle toggle-sm"
-            />
-          </div>
-        </div>
+        {!-- invite-only, the users directory, the member count: declared where bonfire_me and bonfire_ui_me read them (category :registration), edited on its generated page, linked above --}
       </div>
     </form>
   </div>
@@ -220,24 +191,7 @@
     </div>
     <form phx-change="Bonfire.Common.Settings:set" class="divide-hair divide-divider">
       <!-- <input name="scope" value={:instance} type="hidden"> -->
-      <div class="p-4">
-        <Bonfire.UI.Common.SettingsToggleLive
-          name={l("Disable collapsible sidebar navigation")}
-          description={l(
-            "When enabled, sidebar navigation sections (Feeds, Circles) are always expanded and cannot be collapsed."
-          )}
-          keys={[:ui, :sidebar, :disable_collapsible]}
-          scope={:instance}
-        />
-      </div>
-      <div class="p-4">
-        <Bonfire.UI.Common.SettingsToggleLive
-          name={l("Disable user feed customization")}
-          description={l("When enabled, users cannot customize which feed presets appear in their sidebar.")}
-          keys={[:ui, :sidebar, :disable_feeds_customization]}
-          scope={:instance}
-        />
-      </div>
+      {!-- the sidebar toggles are declared where they are read (category :general), edited on its generated page, linked above --}
       <div class="p-4">
         <Bonfire.UI.Common.SettingsSelectLive
           name={l("Sidebar section divider")}
@@ -280,67 +234,13 @@
         set_fn={&Bonfire.Me.Profiles.LiveHandler.set_image_setting/5}
       />
     </div>
-    <form
-      phx-change="Bonfire.Common.Settings:set"
-      data-scope="instance_general"
-      class="divide-hair divide-divider"
-    >
-      <div class="p-4">
-        <Bonfire.UI.Common.Settings.NumberLive
-          scope={:instance}
-          name={l("Maximum number of users per account")}
-          keys={[Bonfire.Me.Users, :max_per_account]}
-          unit={l("users")}
-          default_value={6}
-        />
-      </div>
-      <div class="p-4">
-        <Bonfire.UI.Common.Settings.NumberLive
-          scope={:instance}
-          name={l("Maximum length of text inputs (e.g. posts)")}
-          keys={[Bonfire.UI.Common.SmartInputLive, :max_length]}
-          unit={l("words")}
-          default_value={nil}
-        />
-      </div>
-      <div class="p-4">
-        {!-- MAX AMOUNT OF FILES ONE CAN ATTACH TO A POST OR OTHER ACTIVITIES --}
-        <Bonfire.UI.Common.Settings.NumberLive
-          scope={:instance}
-          name={l("Maximum number of files one can attach to a post or other activity")}
-          keys={[Bonfire.UI.Common.SmartInputLive, :max_uploads]}
-          unit={l("items")}
-          default_value={4}
-        />
-      </div>
-
-      {!-- <Bonfire.UI.Common.SettingsToggleLive
-        name={l("Activate Curated tab")}
-        description={l("By enabling the curated tab it will replace the everything tab in the explore feed")}
-        keys={[Bonfire.UI.Social.FeedsLive, :curated]}
-        scope={:instance}
-      /> --}
-
-      {!-- a privacy setting, applied wherever moderators are listed, including APIs (`Bonfire.Me.Users.list_visible_moderators/1`); whether the homepage shows them at all is its own widget setting --}
-      <div class="p-4">
-        <Bonfire.UI.Common.SettingsSelectLive
-          scope={:instance}
-          id="show_moderators_to"
-          name={l("Who can see who moderates this instance?")}
-          description={l(
-            "Wherever moderators are listed: the homepage, About, widgets and apps. People can still message the moderators either way."
-          )}
-          label_name={l("Who can see who moderates this instance?")}
-          keys={[Bonfire.Me.Users, :show_moderators_to]}
-          default_value={:guests}
-          options={[
-            guests: l("Everyone, including visitors"),
-            users: l("Signed-in people only"),
-            nobody: l("Nobody")
-          ]}
-        />
-      </div>
-    </form>
+    {!-- users per account, text length, files per post and who sees moderators are declared where they are read (categories :registration and :posting), edited on their generated pages, linked above --}
+    {!-- <Bonfire.UI.Common.SettingsToggleLive
+      name={l("Activate Curated tab")}
+      description={l("By enabling the curated tab it will replace the everything tab in the explore feed")}
+      keys={[Bonfire.UI.Social.FeedsLive, :curated]}
+      scope={:instance}
+    /> --}
   </div>
 
   <div class="">
@@ -402,69 +302,7 @@
     </form>
   </div>
 
-  <div class="">
-    <div class="p-4 type-title flex items-center gap-4 border-b border-divider text-primary">
-      <#Icon iconify="lucide:server" class="size-6 text-primary" />
-      <span>{l("Resource Usage")}</span>
-    </div>
-    <form phx-change="Bonfire.Common.Settings:set" class="divide-hair divide-divider">
-      <div class="p-4">
-        <Bonfire.UI.Common.Settings.NumberLive
-          scope={:instance}
-          name={l("Maximum number of items to query in lists")}
-          description={l("Please note that a high limit may be desired in order to properly display nested threads")}
-          keys={[:pagination_hard_max_limit]}
-          unit={l("items")}
-        />
-      </div>
-      <div class="p-4">
-        {!-- MAX FILE SIZE --}
-        <Bonfire.UI.Common.Settings.NumberLive
-          scope={:instance}
-          name={l("Maximum file size of uploads attached to a post or other activity")}
-          description={l(
-            "Please note that a high limit can your instance's impact resource use (and it is recommended to store uploads using an S3-style cloud storage rather than directly on the server file system)."
-          )}
-          keys={[:bonfire_files, :max_docs_file_size]}
-          unit={l("MB")}
-        />
-      </div>
-      <div class="p-4">
-        <Bonfire.UI.Common.Settings.NumberLive
-          scope={:instance}
-          name={l("Maximum file size of uploads like avatars or banners")}
-          description={l(
-            "Note that they will be automatically resized on the server, so a higher limit here may be reasonable."
-          )}
-          keys={[:bonfire_files, :max_user_images_file_size]}
-          unit={l("MB")}
-        />
-      </div>
-      <div class="p-4">
-        <Bonfire.UI.Common.Settings.NumberLive
-          scope={:instance}
-          name={l("Maximum dimensions when resizing an avatar")}
-          keys={[Bonfire.UI.Common.SmartInputLive, :max_dimensions_avatar]}
-          unit={l("px")}
-        />
-      </div>
-      <div class="p-4">
-        <Bonfire.UI.Common.Settings.NumberLive
-          scope={:instance}
-          name={l("Maximum dimensions when resizing a banner")}
-          keys={[Bonfire.UI.Common.SmartInputLive, :max_dimensions_banner]}
-          unit={l("px")}
-        />
-      </div>
-      <div class="p-4">
-        <Bonfire.UI.Common.Settings.NumberLive
-          scope={:instance}
-          name={l("Maximum dimensions when resizing images")}
-          keys={[Bonfire.UI.Common.SmartInputLive, :max_dimensions_banner]}
-          unit={l("px")}
-        /></div>
-    </form>
-  </div>
+  {!-- Resource usage: the list limit and the image size limit are declared where they are read (categories :general and :media), edited on their generated pages, linked above. Removed (nothing read their keys): the post upload size (`[:bonfire_files, :max_docs_file_size]`; the document uploader reads `[:bonfire_files, :max_upload_size]`, set from `UPLOAD_LIMIT`) and the three resize dimensions (`[Bonfire.UI.Common.SmartInputLive, :max_dimensions_*]`; the uploaders take `IMAGE_MAX_W`/`IMAGE_MAX_H` at boot) --}
   {!-- <div class="!mt-8 m-3 text-xs tracking-wide uppercase text-muted font-medium">{l("Advanced settings")}</div> --}
 
   {!-- TODO: the mailer reads only the MAIL_* env vars and nothing reads these keys, so the form stays hidden until Bonfire.Mailer reads them from instance Settings at send time, with the env vars as fallback. When it comes back, don't put secrets like MAIL_KEY in the input's value.
@@ -535,6 +373,7 @@
   </div>
   --}
 
+  {!-- TODO: hidden (secrets-vault.md, Q21 a): the File storage and Telemetry fields save keys nothing reads (S3 and the exporters are configured from env once at boot) and put env secrets in the input's `value=`; the Meilisearch fields work but show the master key, and Meilisearch is deprecated. They come back as the service sections in secrets-vault.md's Todo: a provider choice per service, each field declared where its service reads it, secrets declared `type: :secret` with `default_from_env:` and shown masked, the env vars kept as the layer below.
   <div class="">
     <div class="p-4 type-title flex items-center gap-4 border-b border-divider text-primary">
       <#Icon iconify="mdi:cloud-search" class="size-6 text-primary" />
@@ -652,6 +491,4 @@
       </div>
     </div>
   </div>
-{#else}
-  {l("You don't have permission to configure the instance, sorry!")}
-{/if}
+  --}
