@@ -42,7 +42,7 @@
     {l("You don't have permission to describe the instance, sorry!")}
   {/if}
 </div>
-{#if Bonfire.Boundaries.can?(@__context__, :configure, :instance)}
+{#if Bonfire.Common.Settings.can_configure_instance?(@__context__)}
   <div class="">
     <div class="p-4 type-title flex items-center gap-4 border-b border-divider text-primary">
       <#Icon iconify="eos-icons:network" class="size-6 text-primary" />

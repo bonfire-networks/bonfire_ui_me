@@ -141,7 +141,8 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
        socket,
        back: true,
        page_title: l("Local Members"),
-       selected_tab: "members"
+       selected_tab: "members",
+       page_header_aside: nil
      )}
   end
 
@@ -151,7 +152,8 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
        socket,
        back: true,
        page_title: l("Remote Users"),
-       selected_tab: "remote_users"
+       selected_tab: "remote_users",
+       page_header_aside: nil
      )}
   end
 
@@ -161,7 +163,8 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
        socket,
        back: true,
        page_title: l("Remote Instances"),
-       selected_tab: "remote_instances"
+       selected_tab: "remote_instances",
+       page_header_aside: nil
      )}
   end
 
@@ -200,7 +203,8 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
        socket,
        back: true,
        page_title: l("Federation Status"),
-       selected_tab: "federation_status"
+       selected_tab: "federation_status",
+       page_header_aside: nil
      )}
   end
 
@@ -211,7 +215,8 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
        back: true,
        page_title: l("Search settings"),
        selected_tab: tab,
-       search_term: params["q"]
+       search_term: params["q"],
+       page_header_aside: nil
      )}
   end
 
@@ -238,7 +243,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
   end
 
   def handle_params(_, _url, socket) do
-    {:noreply, socket}
+    {:noreply, assign(socket, page_header_aside: nil)}
   end
 
   # the `:cacheable_page` routes (`lib/bonfire/web/router/routes.ex`), which carry the instance's look; `/about/:section` pages are cleared under `/about` below

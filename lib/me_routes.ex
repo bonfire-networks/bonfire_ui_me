@@ -64,7 +64,7 @@ defmodule Bonfire.UI.Me.Routes do
         plug(Bonfire.UI.Me.Plugs.AdminRequired)
       end
 
-      # pages for people who can configure the instance (`can?(:configure, :instance)`), behind `:account_required`
+      # pages for people who can configure the instance (`Bonfire.Common.Settings.can_configure_instance?/1`), behind `:account_required`
       pipeline :instance_configure_required do
         plug(Bonfire.UI.Me.Plugs.InstanceConfigureRequired)
       end

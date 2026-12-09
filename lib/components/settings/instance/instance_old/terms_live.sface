@@ -1,5 +1,5 @@
 <div class="">
-  {#if Bonfire.Boundaries.can?(@__context__, :configure, :instance)}
+  {#if Bonfire.Common.Settings.can_configure_instance?(@__context__)}
     <form name="settings" phx-submit="Bonfire.Common.Settings:save">
       <input name="scope" value={:instance} type="hidden">
 

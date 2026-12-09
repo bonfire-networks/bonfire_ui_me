@@ -29,7 +29,7 @@ defmodule Bonfire.UI.Me.ExtensionSettingsLive do
       scoped = Bonfire.Common.Settings.LiveHandler.scoped(assigns[:scope], assigns[:__context__])
 
       if assigns[:scope] == :instance and
-           Bonfire.Boundaries.can?(assigns[:__context__], :configure, :instance) != true do
+           Bonfire.Common.Settings.can_configure_instance?(assigns[:__context__]) != true do
         raise Bonfire.Fail, :unauthorized
       else
         all_extensions = Bonfire.Common.Extensions.all_deps()

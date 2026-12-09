@@ -68,7 +68,8 @@ defmodule Bonfire.UI.Me.SettingsLive do
        back: true,
        selected_tab: tab,
        id: id,
-       section: params["section"]
+       section: params["section"],
+       page_header_aside: nil
      )}
   end
 
@@ -78,7 +79,8 @@ defmodule Bonfire.UI.Me.SettingsLive do
        socket,
        back: true,
        page_title: l("Team profile"),
-       selected_tab: tab
+       selected_tab: tab,
+       page_header_aside: nil
      )}
   end
 
@@ -88,7 +90,8 @@ defmodule Bonfire.UI.Me.SettingsLive do
        socket,
        back: true,
        page_title: l("Edit profile"),
-       selected_tab: tab
+       selected_tab: tab,
+       page_header_aside: nil
      )}
   end
 
@@ -118,7 +121,8 @@ defmodule Bonfire.UI.Me.SettingsLive do
        back: true,
        page_title: l("Search settings"),
        selected_tab: tab,
-       search_term: params["q"]
+       search_term: params["q"],
+       page_header_aside: nil
      )}
   end
 
@@ -146,14 +150,10 @@ defmodule Bonfire.UI.Me.SettingsLive do
 
   def handle_params(_, url, socket) when is_binary(url) do
     if String.contains?(url, "/settings/account") do
-      {:noreply, assign(socket, selected_tab: "account")}
+      {:noreply, assign(socket, selected_tab: "account", page_header_aside: nil)}
     else
-      {:noreply, socket}
+      {:noreply, assign(socket, page_header_aside: nil)}
     end
-  end
-
-  def handle_params(_, _url, socket) do
-    {:noreply, socket}
   end
 
   def handle_event("validate", _params, socket) do

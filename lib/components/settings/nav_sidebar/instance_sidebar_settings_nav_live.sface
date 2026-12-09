@@ -680,7 +680,7 @@
           {/case}
         </li>
         <li :if={extension_enabled?(:bonfire_fasp, @__context__) and
-          Bonfire.Boundaries.can?(@__context__, :configure, :instance)}>
+          Bonfire.Common.Settings.can_configure_instance?(@__context__)}>
           {#case @selected_tab == "fasp_client"}
             {#match active}
               <LinkLive
@@ -702,7 +702,7 @@
           {/case}
         </li>
         <li :if={extension_enabled?(:bonfire_fasp, @__context__) and
-          Bonfire.Boundaries.can?(@__context__, :configure, :instance)}>
+          Bonfire.Common.Settings.can_configure_instance?(@__context__)}>
           {#case @selected_tab == "fasp_provider"}
             {#match active}
               <LinkLive

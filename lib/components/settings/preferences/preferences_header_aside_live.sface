@@ -6,11 +6,18 @@
 >
   <:trigger>
     <#Icon iconify="fa-solid:theater-masks" class="size-5 text-muted" />
-    {String.capitalize(to_string(@scope))}
+    {#case @scope}
+      {#match :instance}
+        {l("Instance")}
+      {#match :account}
+        {l("Account")}
+      {#match _}
+        {l("User")}
+    {/case}
   </:trigger>
   <li>
     <LinkLive
-      to={"/settings/user/#{@selected_tab}/#{@id}"}
+      to={"/settings/user/#{@selected_tab}#{if @id, do: "/#{@id}"}"}
       class={
         "flex gap-2 text-muted",
         "active !text-base-content font-medium": @scope == :user
@@ -20,7 +27,7 @@
     </LinkLive></li>
   <li>
     <LinkLive
-      to={"/settings/account/#{@selected_tab}/#{@id}"}
+      to={"/settings/account/#{@selected_tab}#{if @id, do: "/#{@id}"}"}
       class={
         "flex gap-2 text-muted",
         "active !text-base-content font-medium": @scope == :account
@@ -29,9 +36,9 @@
       {l("Account")}
     </LinkLive></li>
 
-  <li :if={Bonfire.Boundaries.can?(@__context__, :configure, :instance)}>
+  <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, @selected_tab)}>
     <LinkLive
-      to={"/settings/instance/#{@selected_tab}/#{@id}"}
+      to={"/settings/instance/#{@selected_tab}#{if @id, do: "/#{@id}"}"}
       class={
         "flex gap-2 text-muted",
         "active !text-base-content font-medium": @scope == :instance

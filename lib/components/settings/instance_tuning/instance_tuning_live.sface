@@ -1,5 +1,5 @@
 <div
-  :if={Bonfire.Boundaries.can?(@__context__, :configure, :instance)}
+  :if={Bonfire.Common.Settings.can_configure_instance?(@__context__)}
   data-role="instance_tuning"
 >
   <Bonfire.UI.Common.Settings.Calm.PresetCardsLive
