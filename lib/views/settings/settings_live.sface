@@ -127,7 +127,11 @@
     {#match "search"}
       {!-- user scope only: account settings have no search yet (decided 7 December 2026) --}
       <div :if={@scope != :account} class="bonfire-wrapper page-panel">
-        <Bonfire.UI.Me.SettingsSearchLive id="settings_search_results_page" term={@search_term} scope={@scope} />
+        <Bonfire.UI.Me.SettingsSearchLive
+          id="settings_search_results_page"
+          term={@search_term}
+          scope={@scope}
+        />
       </div>
     {#match nil}
       {#if @scope == :account}

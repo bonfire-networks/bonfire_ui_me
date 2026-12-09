@@ -133,7 +133,8 @@ defmodule Bonfire.UI.Me.SettingsLive do
      assign(
        socket,
        back: true,
-       page_title: e(extension, :name, nil) || Bonfire.UI.Me.SettingsViewLive.get_title(tab) ||
+       page_title:
+         e(extension, :name, nil) || Bonfire.UI.Me.SettingsViewLive.get_title(tab) ||
            String.capitalize(tab),
        selected_tab: tab,
        id: params["id"],

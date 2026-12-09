@@ -150,7 +150,9 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       |> visit("/settings/instance/identity")
       |> assert_path("/settings/instance/identity")
       # `read: :edit`
-      |> assert_has(row.([:bonfire, :ui, :theme, :banner_as_icon]) <> " input[type=checkbox][disabled]")
+      |> assert_has(
+        row.([:bonfire, :ui, :theme, :banner_as_icon]) <> " input[type=checkbox][disabled]"
+      )
       |> assert_has(row.([:bonfire, :ui, :auth, :layout]))
       |> refute_has(row.([:bonfire, :ui, :auth, :layout]) <> " select")
       # no `access:`, so only `:configure` may read it

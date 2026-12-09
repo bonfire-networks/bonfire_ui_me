@@ -214,7 +214,11 @@
           scope={:instance_wide}
         />
       {#match "search"}
-        <Bonfire.UI.Me.SettingsSearchLive id="settings_search_results_page" term={@search_term} scope={:instance} />
+        <Bonfire.UI.Me.SettingsSearchLive
+          id="settings_search_results_page"
+          term={@search_term}
+          scope={:instance}
+        />
       {#match _}
         {#case maybe_to_atom!(@selected_tab)}
           {#match nil}
