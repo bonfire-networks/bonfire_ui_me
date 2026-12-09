@@ -41,4 +41,32 @@ defmodule Bonfire.UI.Me.SettingsDeclaredDefaultsTest do
     |> assert_has("option[value=reply_to]")
     |> assert_has("option[selected][value=reply_to]")
   end
+
+  # a regression guard, green before the fix: `runtime_config.ex` already configures `:nested`, so this pins that the generated row agrees with the Behaviours page's radios (A11, decided 9 December 2026, `team-docs/plans/settings-bug-batch-2.md`)
+  test "the discussions layout nobody has set has nested threads selected", %{conn: conn} do
+    select_id =
+      [Bonfire.UI.Social.ThreadLive, :thread_mode]
+      |> Bonfire.Common.Config.keys_tree()
+      |> Bonfire.UI.Common.DeclaredSettingLive.dom_id()
+
+    conn
+    |> visit("/settings/user/discussions")
+    |> assert_has("##{select_id} option[selected][value=nested]")
+  end
+
+  # signed-in members never see the guest Home, so its widget keys are the instance's only (E3, decided 9 December 2026, `team-docs/plans/settings-bug-batch-2.md`)
+  test "the guest Home's widget keys may be set for the instance only" do
+    for keys <- [
+          [Bonfire.Web.Views.HomeLive, :include, :intro],
+          [Bonfire.Web.Views.HomeLive, :area, :intro],
+          [:ui, :widget_order, :home_main_widgets]
+        ] do
+      declaration =
+        keys
+        |> Bonfire.Common.Config.keys_tree()
+        |> Bonfire.Common.ConfigSettingsRegistry.declaration()
+
+      assert declaration[:scopes] == [:instance], "#{inspect(keys)}: #{inspect(declaration)}"
+    end
+  end
 end
