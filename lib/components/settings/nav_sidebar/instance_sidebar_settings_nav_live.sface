@@ -5,6 +5,8 @@
         <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
           <span>{l("Instance")}</span>
         </summary>
+        {!-- a list of its own, so a screen reader counts the group's links; the classes keep the flat look daisyUI's nested menu would indent and rule --}
+        <ul class="ms-0 ps-0 before:hidden whitespace-normal">
 
         <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "configuration")}>
           {#case @selected_tab == "configuration" or @selected_tab in [nil, "instance_settings"]}
@@ -91,6 +93,7 @@
               </LinkLive>
           {/case}
         </li>
+        </ul>
       </details>
     </li>
 
@@ -99,6 +102,7 @@
         <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
           <span>{l("Pages")}</span>
         </summary>
+        <ul class="ms-0 ps-0 before:hidden whitespace-normal">
 
         {!-- the site design Studio is its own full-screen page, so a plain link (a full navigation) rather than a patch --}
         <li :if={Bonfire.Common.Settings.can_configure_instance?(@__context__)}>
@@ -203,6 +207,7 @@
               </LinkPatchLive>
           {/case}
         </li>
+        </ul>
       </details>
     </li>
 
@@ -211,6 +216,7 @@
         <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
           <span>{l("Members")}</span>
         </summary>
+        <ul class="ms-0 ps-0 before:hidden whitespace-normal">
 
         <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "invites")}>
           {#case @selected_tab == "invites"}
@@ -360,6 +366,7 @@
               </LinkLive>
           {/case}
         </li>
+        </ul>
       </details>
     </li>
 
@@ -368,6 +375,7 @@
         <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
           <span>{l("Extensions")}</span>
         </summary>
+        <ul class="ms-0 ps-0 before:hidden whitespace-normal">
 
         <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "extensions")}>
           {#case @selected_tab == "extensions"}
@@ -397,6 +405,7 @@
           selected_tab={@selected_tab}
           scope={:instance}
         />
+        </ul>
       </details>
     </li>
 
@@ -405,6 +414,7 @@
         <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
           <span>{l("Safety")}</span>
         </summary>
+        <ul class="ms-0 ps-0 before:hidden whitespace-normal">
 
         <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "safety")}>
           {#case @selected_tab == "safety"}
@@ -554,6 +564,7 @@
               </LinkLive>
           {/case}
         </li>
+        </ul>
       </details>
     </li>
 
@@ -562,6 +573,7 @@
         <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
           <span>{l("Instance Boundaries")}</span>
         </summary>
+        <ul class="ms-0 ps-0 before:hidden whitespace-normal">
 
         <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "circles")}>
           {#case @selected_tab == "circles"}
@@ -626,6 +638,7 @@
               </LinkLive>
           {/case}
         </li>
+        </ul>
       </details>
     </li>
 
@@ -634,6 +647,7 @@
         <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
           <span>{l("Advanced")}</span>
         </summary>
+        <ul class="ms-0 ps-0 before:hidden whitespace-normal">
 
         <li :if={Bonfire.Federate.ActivityPub.federating?() &&
           Bonfire.UI.Me.InstanceSettings.access(@__context__, "federation_status")}>
@@ -834,6 +848,7 @@
               </LinkPatchLive>
           {/case}
         </li>
+        </ul>
       </details>
     </li>
   </ul>
