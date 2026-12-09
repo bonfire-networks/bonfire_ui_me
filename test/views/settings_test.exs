@@ -249,12 +249,12 @@ defmodule Bonfire.UI.Me.SettingsTest do
       account = fake_account!()
       alice = fake_user!(account)
       conn = conn(user: alice, account: account)
-      next = "/settings/user/preferences/appearance"
+      next = "/settings/user/appearance"
       {:ok, view, _html} = live(conn, next)
 
       view
-      |> element("form[data-scope=set_font]")
-      |> render_change(%{"ui" => %{"font_family" => "Luciole"}})
+      |> element("form[data-scope=#{font_row_id()}]")
+      |> render_change(font_params("Luciole"))
 
       # force a refresh
       {:ok, _refreshed_view, html} = live(conn, next)
@@ -270,12 +270,12 @@ defmodule Bonfire.UI.Me.SettingsTest do
       account = fake_account!()
       alice = fake_user!(account)
       conn = conn(user: alice, account: account)
-      next = "/settings/user/preferences/appearance"
+      next = "/settings/user/appearance"
       {:ok, view, _html} = live(conn, next)
 
       view
-      |> element("form[data-scope=set_font]")
-      |> render_change(%{"ui" => %{"font_family" => "OpenDyslexic"}})
+      |> element("form[data-scope=#{font_row_id()}]")
+      |> render_change(font_params("OpenDyslexic"))
 
       # simulate a hard refresh with a NEW conn for the same user
       fresh_conn = conn(user: alice, account: account)
@@ -290,15 +290,14 @@ defmodule Bonfire.UI.Me.SettingsTest do
       account = fake_account!()
       alice = fake_user!(account)
       conn = conn(user: alice, account: account)
-      next = "/settings/user/preferences/appearance"
+      next = "/settings/user/appearance"
       {:ok, view, _html} = live(conn, next)
 
       view
-      |> element("form[data-scope=set_font]")
-      |> render_change(%{
-        "_target" => ["ui", "font_family"],
-        "ui" => %{"font_family" => "OpenDyslexic"}
-      })
+      |> element("form[data-scope=#{font_row_id()}]")
+      |> render_change(
+        Map.put(font_params("OpenDyslexic"), "_target", Enum.map(font_keys(), &to_string/1))
+      )
 
       # Without this push, the initial `<head>` (rendered once via root.html.heex) keeps
       # the old font across LV navigations until a full HTTP refresh.
@@ -381,15 +380,16 @@ defmodule Bonfire.UI.Me.SettingsTest do
       account = fake_account!()
       alice = fake_user!(account)
       conn = conn(user: alice, account: account)
-      next = "/settings/user/preferences/behaviours"
-      {:ok, view, _html} = live(conn, next)
 
-      view
-      |> element("form[data-scope=set_animal_avatar]")
-      |> render_change(%{"Elixir.Bonfire.UI.Common.AvatarLive" => %{"animal_avatars" => "false"}})
+      # the row moved from Behaviours to the page generated from the declared Appearance settings
+      conn
+      |> visit("/settings/user/appearance")
+      |> within("[data-role=generated_settings]", fn c ->
+        uncheck(c, "Animal avatars", exact: false)
+      end)
 
       # force a refresh
-      {:ok, refreshed_view, _html} = live(conn, next)
+      {:ok, refreshed_view, _html} = live(conn, "/settings/user/preferences/behaviours")
 
       refute refreshed_view
              |> has_element?("svg[data-scope=animal_avatar]")
@@ -757,6 +757,24 @@ defmodule Bonfire.UI.Me.SettingsTest do
   end
 
   # uploads an image as `user` on the instance configuration page through the upload's label, and checks `keys` now holds a new URL at instance scope
+  # the font row is generated from its declaration on the Appearance page (moved from Behaviours), so its form id and input name come from the keys the registry holds
+  defp font_keys do
+    Bonfire.Common.ConfigSettingsRegistry.in_category(:appearance, :user)
+    |> Enum.find_value(fn {keys, _declaration, _access} ->
+      if List.last(keys) == :font_family, do: keys
+    end)
+  end
+
+  defp font_row_id, do: Bonfire.UI.Common.DeclaredSettingLive.dom_id(font_keys())
+
+  defp font_params(font) do
+    font_keys()
+    |> Bonfire.Common.Settings.LiveHandler.input_name()
+    |> Enum.join()
+    |> Kernel.<>("=" <> font)
+    |> Plug.Conn.Query.decode()
+  end
+
   defp assert_instance_upload_saved(
          user,
          account,

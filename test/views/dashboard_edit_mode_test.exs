@@ -537,6 +537,10 @@ defmodule Bonfire.UI.Me.DashboardEditModeTest do
       "_quiet" => "true"
     })
 
+    assert Bonfire.Common.Settings.get([Bonfire.UI.Social.Activity.MediaLive, :autoplay], nil,
+             current_user: Bonfire.Me.Users.get_current(me.id)
+           ) == true
+
     assert has_element?(
              view,
              "form[data-scope=customize_hide_media] [data-role=inherited_setting]"

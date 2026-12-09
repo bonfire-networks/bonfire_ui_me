@@ -27,85 +27,21 @@
       </div>
     </div>
 
-    <form
-      class="p-4"
-      data-scope="set_ui_preset"
-      name="settings"
-      phx-change="Bonfire.Common.Settings:set"
-    >
-      <label for="set_ui_preset" class="sr-only">{l("Set interface preset")}</label>
-      <Bonfire.UI.Common.SettingsSelectLive
-        id="set_ui_preset"
-        name={l("Interface preset")}
-        description={l("Choose the overall interface style")}
-        keys={[:ui, :theme, :ui_preset]}
-        default_value={Bonfire.UI.Common.ThemeHelper.default_ui_preset()}
-        options={[
-          {"stream", l("Stream")},
-          {"typographic", l("Typographic")}
-        ]}
-        scope={@scope}
-      />
-    </form>
-
-    <form class="p-4" data-scope="set_font" name="settings" phx-change="Bonfire.Common.Settings:set">
-      <label for="set_font" class="sr-only">{l("Set font")}</label>
-      <Bonfire.UI.Common.SettingsSelectLive
-        id="set_font"
-        name={l("Font")}
-        description={l("Select the default font for the interface")}
-        keys={[:ui, :font_family]}
-        options={Settings.get([:ui, :font_families], ["Inter"],
-          context: @scoped,
-          name: l("Font Families"),
-          description: l("Available fonts for the user interface.")
-        )}
-        scope={@scope}
-      />
-    </form>
-
-    <form
-      class="p-4"
-      data-scope="set_icon_weight"
-      name="settings"
-      phx-change="Bonfire.Common.Settings:set"
-    >
-      <label for="set_icon_weight" class="sr-only">{l("Set icon style")}</label>
-      <Bonfire.UI.Common.SettingsSelectLive
-        id="set_icon_weight"
-        name={l("Icon style")}
-        description={l("Choose the style of interface icons")}
-        keys={[:ui, :theme, :icon_weight]}
-        default_value={Bonfire.UI.Common.ThemeHelper.default_icon_weight(@scope, @__context__)}
-        options={[
-          {"fill", l("Solid")},
-          {"duotone", l("Duotone")},
-          {"light", l("Light")}
-        ]}
-        scope={@scope}
-      />
-    </form>
+    {!-- these settings are declared where they are read (category :appearance), and edited on the page generated from those declarations (`Bonfire.UI.Me.SettingsViewLive`) --}
+    <div class="p-4">
+      <LinkLive
+        to={"/settings/#{@scope || :user}/appearance"}
+        class="flex items-center justify-between gap-4"
+      >
+        <div class="flex flex-col gap-0.5">
+          <div class="text-sm font-medium">{l("Appearance settings")}</div>
+          <div class="text-sm text-muted">{l("Interface preset, font, icon style, autoplay of media and animal avatars")}</div>
+        </div>
+        <#Icon iconify="ph:caret-right" class="size-4 text-muted shrink-0" />
+      </LinkLive>
+    </div>
 
     <Bonfire.UI.Common.VocabularySettingsLive scope={@scope} scoped={@scoped} />
-
-    <form
-      class="p-4"
-      data-scope="set_autoplay_media"
-      name="settings"
-      phx-change="Bonfire.Common.Settings:set"
-    >
-      <Bonfire.UI.Common.SettingsSelectLive
-        name={l("Autoplay media attachments")}
-        description={l("Choose when to autoplay video or audio attachments")}
-        keys={[Bonfire.UI.Social.Activity.MediaLive, :autoplay]}
-        options={[
-          {true, l("When viewing a post directly")},
-          {nil, l("Only when clicking on a post in a feed")},
-          {false, l("Never")}
-        ]}
-        scope={@scope}
-      />
-    </form>
 
     <div class="p-4">
       <form data-scope="set_language" name="settings" phx-change="Bonfire.Common.Settings:set_locale">
@@ -183,19 +119,6 @@
         default_value
       />
     </form> -->
-
-    {!-- name={l("Missing avatars")} --}
-    <form class="p-4" data-scope="set_animal_avatar" phx-change="Bonfire.Common.Settings:set">
-      <input name="scope" value={@scope} type="hidden">
-
-      <Bonfire.UI.Common.SettingsToggleLive
-        description={l("Show randomly-generated animal avatars for users without a profile picture?")}
-        keys={[Bonfire.UI.Common.AvatarLive, :animal_avatars]}
-        default_value
-        name="Animal avatars"
-        scope={@scope}
-      />
-    </form>
 
     {!-- <form data-scope="set_hide_actions_on_feed" phx-change="Bonfire.Common.Settings:set">
       <input name="scope" value={@scope} type="hidden">
