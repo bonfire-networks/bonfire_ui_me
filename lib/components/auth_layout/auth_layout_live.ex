@@ -27,7 +27,8 @@ defmodule Bonfire.UI.Me.AuthLayoutLive do
           description: l("Choose the layout template used for the login and signup pages."),
           scopes: [:instance],
           access: [read: :edit],
-          type: {:enum, ~w(minimal two_panels)}
+          type: {:enum, ~w(minimal two_panels)},
+          labels: %{"minimal" => l("Minimal"), "two_panels" => l("Two panels")}
         ],
         [:ui, :auth, :layout],
         :minimal
