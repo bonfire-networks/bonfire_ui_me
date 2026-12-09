@@ -1,6 +1,6 @@
-{#for {extension, modules} <- Bonfire.UI.Common.SettingsModule.app_modules()}
+{#for {extension, modules, declares?} <- extensions(@scope, @__context__)}
   {#case extension_enabled?(extension, @__context__) &&
-      Bonfire.UI.Common.SettingsModule.nav(extension)}
+      if(modules == [], do: [], else: Bonfire.UI.Common.SettingsModule.nav(extension))}
     {#match false}
     {#match extension_nav}
       {#case {Enum.any?(
@@ -10,7 +10,7 @@
          is_list(extension_nav) and extension_nav != [] and extension_nav != [true] and
            extension_nav != [false]}}
         {#match {has_settings_components?, has_settings_nav?}}
-          {#if has_settings_components? or has_settings_nav?}
+          {#if has_settings_components? or has_settings_nav? or declares?}
             {#case Bonfire.Common.ExtensionModule.extension(extension)}
               {#match extension_meta}
                 <li>

@@ -56,7 +56,12 @@ defmodule Bonfire.UI.Me.SettingsSearchLive do
   def search_path(scope, term), do: "/settings/#{scope}/search?" <> URI.encode_query(q: term)
 
   @doc """
-  Where a result is set: its category's page, scrolled to the setting's row; the page alone when the page draws no row for the setting (its type has no control yet, see `Bonfire.UI.Common.DeclaredSettingLive.widget/1`); `nil` when its category has no page (it isn't declared, or the setting has none), as no other page lists declared settings yet.
+  Where a result is set: its category's page, scrolled to the setting's row; the page alone when the page draws no row for the setting (its type has no control yet, see `Bonfire.UI.Common.DeclaredSettingLive.widget/1`); for a setting whose category has no page (none, or one nobody declares), the page of the extension that declares it (`/settings/<scope>/<app>`), the same way; `nil` when the setting has no declaring app either.
+
+      iex> keys = [:bonfire, :ui, :thread, :max_visual_depth]
+      iex> result_path(%{kind: :setting, keys: keys, category: nil, app: :bonfire_files}, :instance) ==
+      ...>   "/settings/instance/bonfire_files#" <> Bonfire.UI.Common.DeclaredSettingLive.dom_id(keys)
+      true
 
       iex> result_path(%{kind: :category, category: :discussions}, :user)
       "/settings/user/discussions"
@@ -75,10 +80,11 @@ defmodule Bonfire.UI.Me.SettingsSearchLive do
       iex> result_path(%{kind: :setting, keys: [:bonfire_common, :x], category: nil}, :instance)
       nil
   """
-  # only a declared category has a generated page (decided 7 December 2026, after review)
+  # only a declared category has a generated page (decided 7 December 2026, after review); a setting without one is on the page of the extension that declares it
   def result_path(%{category: category} = result, scope) do
     if Bonfire.UI.Me.SettingsViewLive.category?(category),
-      do: category_path(result, scope)
+      do: category_path(result, scope),
+      else: app_path(result, scope)
   end
 
   def result_path(_result, _scope), do: nil
@@ -86,11 +92,19 @@ defmodule Bonfire.UI.Me.SettingsSearchLive do
   defp category_path(%{kind: :category, category: category}, scope),
     do: "/settings/#{scope}/#{category}"
 
+  defp category_path(%{keys: keys, category: category}, scope),
+    do: with_row("/settings/#{scope}/#{category}", keys)
+
+  defp app_path(%{kind: :setting, keys: keys, app: app}, scope) when not is_nil(app),
+    do: with_row("/settings/#{scope}/#{app}", keys)
+
+  defp app_path(_result, _scope), do: nil
+
   # a row only exists for a type with a control, so the others link to the page they will be set on (decided 8 December 2026)
-  defp category_path(%{keys: keys, category: category}, scope) do
+  defp with_row(path, keys) do
     if row?(keys),
-      do: "/settings/#{scope}/#{category}##{Bonfire.UI.Common.DeclaredSettingLive.dom_id(keys)}",
-      else: "/settings/#{scope}/#{category}"
+      do: "#{path}##{Bonfire.UI.Common.DeclaredSettingLive.dom_id(keys)}",
+      else: path
   end
 
   defp row?(keys) do
