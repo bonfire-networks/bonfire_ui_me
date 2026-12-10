@@ -393,6 +393,15 @@ defmodule Bonfire.UI.Me.SettingsTest do
 
       refute refreshed_view
              |> has_element?("svg[data-scope=animal_avatar]")
+
+      # the refute above checks an element no page renders, so read back what the uncheck stored
+      alice = Bonfire.Common.Repo.maybe_preload(alice, :settings, force: true)
+
+      assert false ==
+               Bonfire.Common.Settings.get([Bonfire.UI.Common.AvatarLive, :animal_avatars], nil,
+                 current_user: alice,
+                 one_scope_only: true
+               )
     end
   end
 
@@ -416,6 +425,44 @@ defmodule Bonfire.UI.Me.SettingsTest do
     # end
 
     test "how many items to show in feeds and other lists" do
+    end
+  end
+
+  describe "an inherited toggle value" do
+    test "a member with no value of their own sees the toggle on when the instance turned it on",
+         %{conn: conn} do
+      # the only declared `:boolean` with `scopes: [:user, :instance]`; its default is also `true`, so the instance value is put explicitly to make it inherited
+      keys = appearance_keys(:animal_avatars)
+
+      original = Bonfire.Common.Settings.get(keys, nil, :instance)
+      on_exit(fn -> Config.put(keys, original) end)
+
+      assert {:ok, _} =
+               Bonfire.Common.Settings.put(keys, true,
+                 scope: :instance,
+                 skip_boundary_check: true
+               )
+
+      {:ok, view, _html} = live(conn, "/settings/user/appearance")
+
+      assert has_element?(
+               view,
+               "input##{Bonfire.UI.Common.DeclaredSettingLive.dom_id(keys)}[type=checkbox][checked]"
+             )
+    end
+  end
+
+  describe "no accent stored" do
+    test "with no accent stored, the accent row shows the theme's own colour as chosen", %{
+      conn: conn
+    } do
+      row_id = Bonfire.UI.Common.DeclaredSettingLive.dom_id(appearance_keys(:accent))
+
+      {:ok, view, _html} = live(conn, "/settings/user/appearance")
+
+      # an option with an empty value picks no accent (see `settings_select_live.sface`)
+      assert has_element?(view, "select##{row_id} option[value=''][selected]")
+      refute has_element?(view, "select##{row_id} option[value=blue][selected]")
     end
   end
 
@@ -766,6 +813,14 @@ defmodule Bonfire.UI.Me.SettingsTest do
   end
 
   defp font_row_id, do: Bonfire.UI.Common.DeclaredSettingLive.dom_id(font_keys())
+
+  # the keys of a row on the generated Appearance page, as the registry holds them, by their last segment
+  defp appearance_keys(last_key) do
+    Bonfire.Common.ConfigSettingsRegistry.in_category(:appearance, :user)
+    |> Enum.find_value(fn {keys, _declaration, _access} ->
+      if List.last(keys) == last_key, do: keys
+    end)
+  end
 
   defp font_params(font) do
     font_keys()

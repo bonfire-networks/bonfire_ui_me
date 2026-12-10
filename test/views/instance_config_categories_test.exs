@@ -12,7 +12,7 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
     registration: [:invite_only, :max_per_account, :public_count, :show_moderators_to, :show_to],
     posting: [:max_length, :max_uploads],
     media: [:max_user_images_file_size],
-    general: [:disable_feeds_customization, :disable_collapsible, :pagination_hard_max_limit]
+    interface: [:disable_feeds_customization, :disable_collapsible, :pagination_hard_max_limit]
   }
 
   setup do
@@ -87,7 +87,100 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
         |> Plug.Conn.Query.decode()
       )
 
-      assert Bonfire.Common.Config.get([Bonfire.Me.Users, :max_per_account], nil) in [9, "9"]
+      # a stored "9" never fires the cap ("9" <= n is false in term order)
+      assert Bonfire.Common.Config.get([Bonfire.Me.Users, :max_per_account], nil) === 9
+    end
+  end
+
+  # saves `value` into the `last` row of `category`'s generated page, as an admin of `account`
+  defp save_number(account, category, last, value) do
+    keys = keys_ending(category, last)
+
+    {:ok, view, _html} =
+      live(conn(user: fake_admin!(account), account: account), "/settings/instance/#{category}")
+
+    view
+    |> element(row(keys))
+    |> render_change(
+      keys
+      |> Bonfire.Common.Settings.LiveHandler.input_name()
+      |> Enum.join()
+      |> Kernel.<>("=#{value}")
+      |> Plug.Conn.Query.decode()
+    )
+  end
+
+  # instance settings are mirrored into the global Application env, which the sandbox doesn't roll back
+  defp restore_on_exit(keys, otp_app) do
+    before = Bonfire.Common.Config.get(keys, nil)
+
+    on_exit(fn ->
+      if is_nil(before),
+        do: Bonfire.Common.Config.delete(keys, otp_app),
+        else: Bonfire.Common.Config.put(keys, before, otp_app)
+    end)
+
+    before
+  end
+
+  describe "limits refuse 0" do
+    for {category, last, module, otp_app, value} <- [
+          {:posting, :max_uploads, Bonfire.UI.Common.SmartInputLive, :bonfire_ui_common, 0},
+          {:registration, :max_per_account, Bonfire.Me.Users, :bonfire_me, 0},
+          {:posting, :max_uploads, Bonfire.UI.Common.SmartInputLive, :bonfire_ui_common, -1}
+        ] do
+      test "an admin saving #{value} for #{last} on the #{category} page is refused", %{
+        account: account
+      } do
+        # 0 uploads raises in the composer's allow_upload, 0 profiles blocks every sign-up
+        keys = [unquote(module), unquote(last)]
+        before = restore_on_exit(keys, unquote(otp_app))
+
+        save_number(account, unquote(category), unquote(last), unquote(value))
+
+        assert Bonfire.Common.Config.get(keys, nil) == before
+      end
+    end
+  end
+
+  describe "scope switcher only offers scopes with rows" do
+    test "the Registration page offers no link to its User scope", %{account: account} do
+      # every Registration row is `scopes: [:instance]`, so the User page would be empty
+      conn(user: fake_admin!(account), account: account)
+      |> visit("/settings/instance/registration")
+      |> assert_path("/settings/instance/registration")
+      |> refute_has("a[href='/settings/user/registration']")
+    end
+
+    test "the User scope of Registration shows an empty state, not a bare description", %{
+      account: account
+    } do
+      conn(user: fake_user!(account), account: account)
+      |> visit("/settings/user/registration")
+      |> refute_has("[data-role=generated_settings] form[data-scope]")
+      |> assert_has("[data-role=generated_settings] [data-role=empty_settings]")
+    end
+  end
+
+  describe "max_per_account is stored as a number the cap can compare" do
+    test "the saved 9 refuses a profile once the account holds 9", %{account: account} do
+      # a stored "9" would pass the save assertion while the cap never fires
+      restore_on_exit([Bonfire.Me.Users, :max_per_account], :bonfire_me)
+
+      save_number(account, :registration, :max_per_account, 9)
+
+      assert Bonfire.Common.Config.get([Bonfire.Me.Users, :max_per_account], nil) === 9
+
+      # the admin from `save_number` is already one of the account's users
+      existing = length(Bonfire.Me.Users.ids_by_account(account))
+      for _ <- 1..(8 - existing)//1, do: fake_user!(account)
+
+      assert length(Bonfire.Me.Users.check_max_per_account!(account)) == 8
+
+      fake_user!(account)
+
+      assert catch_throw(Bonfire.Me.Users.check_max_per_account!(account)) =~
+               "maximum number of user profiles"
     end
   end
 

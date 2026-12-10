@@ -57,4 +57,100 @@ defmodule Bonfire.UI.Me.UsersDirectoryTest do
       |> assert_has("[data-id=profile_name]", text: "directory user #{total - limit}")
     end
   end
+
+  describe "who can see the users directory" do
+    setup do
+      account = fake_account!()
+      member = fake_user!(account)
+      admin_account = fake_account!()
+      admin = fake_admin!(admin_account)
+      # made last so it is the newest, on the first page
+      Fake.fake_user!("directory access listed user")
+
+      %{account: account, member: member, admin_account: admin_account, admin: admin}
+    end
+
+    # unset means admins only; `false` stands for it, as a `nil` in the process dictionary falls back to the default `:users`
+    test "with no value set, a signed-in member is refused the users directory", %{
+      account: account,
+      member: member
+    } do
+      show_directory_to(false)
+
+      conn(user: member, account: account)
+      |> visit("/users")
+      |> refute_has("[data-id=profile_name]", text: "directory access listed user")
+    end
+
+    test "with no value set, an admin sees the users directory", %{
+      admin_account: admin_account,
+      admin: admin
+    } do
+      show_directory_to(false)
+
+      conn(user: admin, account: admin_account)
+      |> visit("/users")
+      |> assert_has("[data-id=profile_name]", text: "directory access listed user")
+    end
+
+    test "with :admins, a signed-in member is refused the users directory", %{
+      account: account,
+      member: member
+    } do
+      show_directory_to(:admins)
+
+      conn(user: member, account: account)
+      |> visit("/users")
+      |> refute_has("[data-id=profile_name]", text: "directory access listed user")
+    end
+
+    test "with :admins, an admin sees the users directory", %{
+      admin_account: admin_account,
+      admin: admin
+    } do
+      show_directory_to(:admins)
+
+      conn(user: admin, account: admin_account)
+      |> visit("/users")
+      |> assert_has("[data-id=profile_name]", text: "directory access listed user")
+    end
+
+    test "with :users, a signed-in member sees the users directory", %{
+      account: account,
+      member: member
+    } do
+      show_directory_to(:users)
+
+      conn(user: member, account: account)
+      |> visit("/users")
+      |> assert_has("[data-id=profile_name]", text: "directory access listed user")
+    end
+
+    test "with :users, a guest is refused the users directory" do
+      show_directory_to(:users)
+
+      conn()
+      |> get_conn_render("/users")
+      |> refute_has("[data-id=profile_name]", text: "directory access listed user")
+    end
+
+    test "with :guests, a guest and a signed-in member both see the users directory", %{
+      account: account,
+      member: member
+    } do
+      show_directory_to(:guests)
+
+      conn()
+      |> get_conn_render("/users")
+      |> assert_has("[data-id=profile_name]", text: "directory access listed user")
+
+      conn(user: member, account: account)
+      |> visit("/users")
+      |> assert_has("[data-id=profile_name]", text: "directory access listed user")
+    end
+  end
+
+  # for this test process and its LiveViews only
+  defp show_directory_to(value),
+    do: Process.put([:bonfire_ui_me, Bonfire.UI.Me.UsersDirectoryLive, :show_to], value)
 end

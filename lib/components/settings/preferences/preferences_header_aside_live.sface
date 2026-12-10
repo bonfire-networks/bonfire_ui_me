@@ -15,7 +15,7 @@
         {l("User")}
     {/case}
   </:trigger>
-  <li>
+  <li :if={scope_link?(@selected_tab, :user)}>
     <LinkLive
       to={"/settings/user/#{@selected_tab}#{if @id, do: "/#{@id}"}"}
       class={
@@ -25,7 +25,7 @@
     >
       {l("User")}
     </LinkLive></li>
-  <li>
+  <li :if={scope_link?(@selected_tab, :account)}>
     <LinkLive
       to={"/settings/account/#{@selected_tab}#{if @id, do: "/#{@id}"}"}
       class={

@@ -18,6 +18,8 @@ defmodule Bonfire.UI.Me.SettingsSearchLive do
 
   def update(assigns, socket) do
     socket = assign(socket, assigns)
+    # `?q[a]=b` makes the term a map, and `search/3` and the input only take text
+    socket = if is_binary(socket.assigns[:term]), do: socket, else: assign(socket, term: nil)
     term = socket.assigns[:term] || ""
     scope = socket.assigns[:scope] || :user
     key = {term, scope, Bonfire.Common.Localise.get_locale_id(), current_user_id(socket)}
@@ -38,7 +40,8 @@ defmodule Bonfire.UI.Me.SettingsSearchLive do
 
   # the term lives in the URL, so the results can be linked to and the back button returns to them
   def handle_event("search", %{"q" => term}, socket) do
-    {:noreply, patch_to(socket, search_path(socket.assigns[:scope], term))}
+    # replace, so each keystroke doesn't add a back-button step
+    {:noreply, patch_to(socket, search_path(socket.assigns[:scope], term), replace: true)}
   end
 
   # the empty state's way on, only for a viewer the registry page would let in (decided 7 December 2026)

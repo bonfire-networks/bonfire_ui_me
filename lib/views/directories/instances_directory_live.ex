@@ -8,19 +8,14 @@ defmodule Bonfire.UI.Me.InstancesDirectoryLive do
   on_mount {LivePlugs, [Bonfire.UI.Me.LivePlugs.LoadCurrentUser]}
 
   def mount(params, _session, socket) do
-    current_user = current_user(socket)
-
     show_to =
       Bonfire.Common.Settings.get(
         [Bonfire.UI.Me.UsersDirectoryLive, :show_to],
         :users
       )
 
-    if show_to ||
-         maybe_apply(Bonfire.Me.Accounts, :is_admin?, [assigns(socket)[:__context__]],
-           fallback_return: nil
-         ) == true do
-      if (show_to == :guests or current_user) || current_account_id(socket) do
+    case Bonfire.UI.Me.UsersDirectoryLive.check_directory_access!(show_to, socket) do
+      :ok ->
         %{instances: instances, instances_metadata: instances_metadata, page_info: page_info} =
           list_instances(
             Bonfire.UI.Common.LiveHandlers.unwrap_namespaced_params(params, __MODULE__)
@@ -36,11 +31,9 @@ defmodule Bonfire.UI.Me.InstancesDirectoryLive do
            instances_metadata: instances_metadata,
            page_info: page_info
          )}
-      else
-        raise(Bonfire.Fail.Auth, :needs_login)
-      end
-    else
-      throw({:error, l("The fediverse instances directory is disabled on this instance")})
+
+      :disabled ->
+        throw({:error, l("The fediverse instances directory is disabled on this instance")})
     end
   end
 

@@ -24,11 +24,8 @@ defmodule Bonfire.UI.Me.UsersDirectoryLive do
         :users
       )
 
-    if show_to ||
-         maybe_apply(Bonfire.Me.Accounts, :is_admin?, [assigns(socket)[:__context__]],
-           fallback_return: nil
-         ) == true do
-      if (show_to == :guests or current_user) || current_account_id(socket) do
+    case check_directory_access!(show_to, socket) do
+      :ok ->
         instance =
           if instance = params["instance"] do
             case uid(instance) do
@@ -66,11 +63,58 @@ defmodule Bonfire.UI.Me.UsersDirectoryLive do
            page_info: page_info
          )
          |> assign(Bonfire.UI.Common.GuestBoardLive.layout_assigns(is_guest?))}
-      else
+
+      :disabled ->
+        throw({:error, l("The user directory is disabled on this instance")})
+    end
+  end
+
+  @doc """
+  The gate for the directories that follow this view's `show_to` setting (this one and `Bonfire.UI.Me.InstancesDirectoryLive`), so both read `:guests`, `:users` and `:admins` the same way.
+
+  Returns `:ok` when the viewer may see the directory, or `:disabled` when `show_to` is unset (`nil` or `false`) and the viewer is not an admin, leaving each view its own message. A signed-out viewer of a directory shown to `:users` or `:admins` gets `Bonfire.Fail.Auth` `:needs_login`, so they can sign in; a signed-in viewer refused by `:admins` gets `Bonfire.Fail` `:unauthorized`.
+
+  ## Examples
+
+      > check_directory_access!(:guests, socket)
+      :ok
+  """
+  def check_directory_access!(show_to, socket) do
+    signed_in? = not is_nil(current_user(socket) || current_account_id(socket))
+
+    case show_to do
+      :guests ->
+        :ok
+
+      # unset: admins only
+      unset when unset in [nil, false] ->
+        if directory_admin?(socket), do: :ok, else: :disabled
+
+      _ when not signed_in? ->
         raise(Bonfire.Fail.Auth, :needs_login)
-      end
-    else
-      throw({:error, l("The user directory is disabled on this instance")})
+
+      :admins ->
+        if directory_admin?(socket), do: :ok, else: raise(Bonfire.Fail, :unauthorized)
+
+      # `:users`, and any other stored value
+      _ ->
+        :ok
+    end
+  end
+
+  # the current-user query doesn't load `:instance_admin`, which `is_admin?/1` reads as false when unloaded
+  defp directory_admin?(socket) do
+    case current_account(socket) || current_account(current_user(socket)) do
+      %Bonfire.Data.Identity.Account{} = account ->
+        maybe_apply(
+          Bonfire.Me.Accounts,
+          :is_admin?,
+          [repo().maybe_preload(account, :instance_admin)],
+          fallback_return: nil
+        ) == true
+
+      _ ->
+        false
     end
   end
 

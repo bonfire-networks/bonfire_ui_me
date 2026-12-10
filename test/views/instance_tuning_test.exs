@@ -78,7 +78,14 @@ defmodule Bonfire.UI.Me.InstanceTuningTest do
     # effective-value composition is asserted with the toggle primed IN THIS process
     # (test-env Config.get reads the process tree first — the LV process's settings
     # writes aren't reliably visible here; the reducer itself is pinned in calm_test.exs)
-    Process.put([InstanceTuning, :overrides], %{lean_database: true})
+    # the process key starts with the otp_app, as `Config.get` looks it up (`Config.keys_tree/1`)
+    overrides_key = Config.keys_tree([InstanceTuning, :overrides])
+
+    # the primed value wins over the persisted one (`true` above), so the key is the one read
+    Process.put(overrides_key, %{lean_database: false})
+    assert InstanceTuning.current_overrides()[:lean_database] == false
+
+    Process.put(overrides_key, %{lean_database: true})
     assert InstanceTuning.effective()[:autovacuum_vacuum_cost_limit] == 2000
   end
 

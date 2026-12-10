@@ -69,4 +69,55 @@ defmodule Bonfire.UI.Me.SettingsSearchTest do
     |> visit("/settings/account/search?q[a]=b")
     |> assert_path("/settings/user/search", query_params: %{q: ""})
   end
+
+  describe "a search term that is not text" do
+    test "a search term that isn't text renders the user search, searching for nothing", %{
+      account: account
+    } do
+      conn(user: fake_user!(account), account: account)
+      |> visit("/settings/user/search?q[a]=b")
+      |> assert_path("/settings/user/search")
+      |> assert_has("#settings_search_form")
+      |> refute_has("#settings_search_empty")
+      |> refute_has("#settings_search_results")
+    end
+
+    test "a search term that isn't text renders the instance search, searching for nothing", %{
+      account: account
+    } do
+      conn(user: fake_admin!(account), account: account)
+      |> visit("/settings/instance/search?q[a]=b")
+      |> assert_path("/settings/instance/search")
+      |> assert_has("#settings_search_form")
+      |> refute_has("#settings_search_empty")
+      |> refute_has("#settings_search_results")
+    end
+  end
+
+  describe "search and browser history" do
+    test "typing in the search replaces the URL rather than adding a history entry", %{
+      account: account
+    } do
+      {:ok, view, _html} =
+        live(conn(user: fake_user!(account), account: account), "/settings/user/search?q=n")
+
+      view
+      |> form("#settings_search_form", q: "ne")
+      |> render_change()
+
+      assert patch_kind(view, "/settings/user/search?q=ne") == :replace
+
+      view
+      |> form("#settings_search_form", q: "nes")
+      |> render_change()
+
+      assert patch_kind(view, "/settings/user/search?q=nes") == :replace
+    end
+  end
+
+  # `assert_patch/2` drops the patch's `kind` (`:push` or `:replace`), which the test client receives with it (`Phoenix.LiveViewTest.ClientProxy.send_patch/3`), so this reads the same message itself
+  defp patch_kind(%{proxy: {ref, topic, _pid}}, to) do
+    assert_receive {^ref, {:patch, ^topic, %{to: ^to} = opts}}
+    opts[:kind]
+  end
 end

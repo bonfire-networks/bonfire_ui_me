@@ -53,4 +53,101 @@ defmodule Bonfire.UI.Me.InstancesDirectoryTest do
       |> assert_has("a", text: "dir-instance-#{total - limit}.test")
     end
   end
+
+  # "Who can see the list of local users?" also gates the instances list
+  describe "who can see the instances directory" do
+    setup do
+      account = fake_account!()
+      member = fake_user!(account)
+      admin_account = fake_account!()
+      admin = fake_admin!(admin_account)
+      # made last so it is the newest, on the first page
+      {:ok, _peer} = Instances.get_or_create("https://dir-access-instance.test/actor")
+
+      %{account: account, member: member, admin_account: admin_account, admin: admin}
+    end
+
+    # unset means admins only; `false` stands for it, as a `nil` in the process dictionary falls back to the default `:users`
+    test "with no value set, a signed-in member is refused the instances directory", %{
+      account: account,
+      member: member
+    } do
+      show_directory_to(false)
+
+      conn(user: member, account: account)
+      |> visit("/known_instances")
+      |> refute_has("a", text: "dir-access-instance.test")
+    end
+
+    test "with no value set, an admin sees the instances directory", %{
+      admin_account: admin_account,
+      admin: admin
+    } do
+      show_directory_to(false)
+
+      conn(user: admin, account: admin_account)
+      |> visit("/known_instances")
+      |> assert_has("a", text: "dir-access-instance.test")
+    end
+
+    test "with :admins, a signed-in member is refused the instances directory", %{
+      account: account,
+      member: member
+    } do
+      show_directory_to(:admins)
+
+      conn(user: member, account: account)
+      |> visit("/known_instances")
+      |> refute_has("a", text: "dir-access-instance.test")
+    end
+
+    test "with :admins, an admin sees the instances directory", %{
+      admin_account: admin_account,
+      admin: admin
+    } do
+      show_directory_to(:admins)
+
+      conn(user: admin, account: admin_account)
+      |> visit("/known_instances")
+      |> assert_has("a", text: "dir-access-instance.test")
+    end
+
+    test "with :users, a signed-in member sees the instances directory", %{
+      account: account,
+      member: member
+    } do
+      show_directory_to(:users)
+
+      conn(user: member, account: account)
+      |> visit("/known_instances")
+      |> assert_has("a", text: "dir-access-instance.test")
+    end
+
+    test "with :users, a guest is refused the instances directory" do
+      show_directory_to(:users)
+
+      conn()
+      |> get_conn_render("/known_instances")
+      |> refute_has("a", text: "dir-access-instance.test")
+    end
+
+    test "with :guests, a guest and a signed-in member both see the instances directory", %{
+      account: account,
+      member: member
+    } do
+      show_directory_to(:guests)
+
+      conn()
+      |> get_conn_render("/known_instances")
+      |> assert_has("a", text: "dir-access-instance.test")
+
+      conn(user: member, account: account)
+      |> visit("/known_instances")
+      |> assert_has("a", text: "dir-access-instance.test")
+    end
+  end
+
+  # the instances directory reads the users directory's `show_to`; set for this test process and its LiveViews only
+  defp show_directory_to(value),
+    do: Process.put([:bonfire_ui_me, Bonfire.UI.Me.UsersDirectoryLive, :show_to], value)
 end
