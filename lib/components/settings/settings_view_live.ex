@@ -40,6 +40,21 @@ defmodule Bonfire.UI.Me.SettingsViewLive do
 
   def category?(_), do: false
 
+  @doc """
+  The declared categories with at least one setting a `scope` may store, as `{slug, name}` sorted by translated name, for the settings sidebars to link to their pages: a category with none would open an empty page.
+
+      categories_at(:user)
+      #=> [{:appearance, "Appearance"}, {:discussions, "Discussions"}, ...]
+  """
+  def categories_at(scope) do
+    Bonfire.Common.ConfigSettingsRegistry.categories()
+    |> Enum.filter(fn {slug, _declaration} ->
+      Bonfire.Common.ConfigSettingsRegistry.category_has_rows?(slug, scope)
+    end)
+    |> Enum.map(fn {slug, declaration} -> {slug, declaration[:name]} end)
+    |> Enum.sort_by(fn {_slug, name} -> to_string(name) end)
+  end
+
   @doc "A declared category's name, translated, for a tab slug, to title its page; `nil` when the slug names no declared category."
   def get_title(slug) do
     slug = maybe_to_atom!(slug)

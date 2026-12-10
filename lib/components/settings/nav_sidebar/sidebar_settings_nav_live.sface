@@ -1,5 +1,48 @@
 <div>
+  {!-- a plain GET form, so it works without JS: the results page reads `q` --}
+  <form id="sidebar_settings_search_user" method="get" action={~p"/settings/user/search"} role="search" class="mt-2 px-3">
+    <label for="sidebar_settings_search_user_input" class="sr-only">{l("Search settings")}</label>
+    <input
+      id="sidebar_settings_search_user_input"
+      type="search"
+      name="q"
+      placeholder={l("Search settings")}
+      autocomplete="off"
+      class="input input-bordered input-sm w-full"
+    />
+  </form>
   <ul class="menu relative p-0 w-full gap-0 px-0 nav-gutter mt-2">
+    <li :if={@category_links != []} class="w-full mt-5 first:mt-0">
+      <details open class="w-full overflow-hidden">
+        <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
+          <span>{l("Settings pages")}</span>
+        </summary>
+        <ul class="ms-0 ps-0 before:hidden whitespace-normal" data-role="settings_pages">
+          <li :for={{slug, name} <- @category_links}>
+            {#case @selected_tab == to_string(slug)}
+              {#match active}
+                <LinkLive
+                  to={"/settings/user/#{slug}"}
+                  class={[
+                    "nav-row transition-colors duration-150",
+                    Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                  ]}
+                  opts={if active, do: ["aria-current": "page"], else: []}
+                >
+                  <div class="nav-icon">
+                    <#Icon
+                      iconify="ph:sliders-horizontal-duotone"
+                      class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                    />
+                  </div>
+                  <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{name}</span>
+                </LinkLive>
+            {/case}
+          </li>
+        </ul>
+      </details>
+    </li>
+
     <li class="w-full mt-5 first:mt-0">
       <details open class="w-full overflow-hidden">
         <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
