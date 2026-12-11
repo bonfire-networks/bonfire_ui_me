@@ -12,6 +12,9 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
     registration: [:invite_only, :max_per_account, :public_count, :show_moderators_to, :show_to],
     posting: [:max_length, :max_uploads],
     media: [
+      # remote media, the page's own row
+      :preset,
+      # upload limits and image sizes, sections on the page
       :max_user_images_file_size,
       :max_upload_size,
       :max_user_video_file_size,
@@ -35,11 +38,19 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
     {:ok, account: account}
   end
 
+  # the rows the category's page draws: its own and those of the sections on it, each with a control (a key whose type has no widget, eg. a map, gets no row)
   defp keys_in(category) do
     # with no viewer an instance category lists no rows, so ask as one who may edit them all
-    ConfigSettingsRegistry.in_category(category, :instance, skip_boundary_check: true)
+    ConfigSettingsRegistry.in_page(category, :instance, skip_boundary_check: true)
+    |> page_rows()
+    |> Enum.filter(fn {_keys, declaration, _access} ->
+      DeclaredSettingLive.widget(declaration[:type]) != nil
+    end)
     |> Enum.map(fn {keys, _declaration, _access} -> keys end)
   end
+
+  defp page_rows(%{} = page),
+    do: (page[:rows] || []) ++ Enum.flat_map(page[:sections] || [], &page_rows/1)
 
   defp keys_ending(category, last), do: Enum.find(keys_in(category), &(List.last(&1) == last))
 
