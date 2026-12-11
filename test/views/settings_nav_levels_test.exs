@@ -122,10 +122,14 @@ defmodule Bonfire.UI.Me.SettingsNavLevelsTest do
     assert [] == Floki.find(document, "#settings-nav-nav_probe_page[open]")
   end
 
-  test "a root with keys of its own is a link, under no heading" do
+  test "a root with keys of its own is a link under the \"Other\" heading, not at the top" do
     document = nav()
 
-    assert [_] =
+    groups = Floki.find(document, "[data-role=settings_pages] > li > details")
+    assert other = Enum.find(groups, &(Floki.text(Floki.find(&1, "summary")) =~ "Other"))
+    assert "/settings/user/nav_probe_keyed" in Floki.attribute(other, "a", "href")
+
+    assert [] ==
              Floki.find(
                document,
                "[data-role=settings_pages] > li > a[href='/settings/user/nav_probe_keyed']"
@@ -150,6 +154,11 @@ defmodule Bonfire.UI.Me.SettingsNavLevelsTest do
     document = nav(searching([:nav_probe_keyed]))
 
     assert [_] = Floki.find(document, "button[data-in=nav_probe_keyed]")
-    assert [] == Floki.find(document, "[data-role=settings_pages] > li > details > summary")
+
+    headings =
+      Floki.find(document, "[data-role=settings_pages] > li > details > summary") |> Enum.map(&Floki.text/1)
+
+    assert Enum.any?(headings, &(&1 =~ "Other")), "control: the keyed page's heading stays"
+    refute Enum.any?(headings, &(&1 =~ "Nav probe area"))
   end
 end
