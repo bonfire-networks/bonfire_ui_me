@@ -156,7 +156,8 @@ defmodule Bonfire.UI.Me.SettingsNavLevelsTest do
     assert [_] = Floki.find(document, "button[data-in=nav_probe_keyed]")
 
     headings =
-      Floki.find(document, "[data-role=settings_pages] > li > details > summary") |> Enum.map(&Floki.text/1)
+      Floki.find(document, "[data-role=settings_pages] > li > details > summary")
+      |> Enum.map(&Floki.text/1)
 
     assert Enum.any?(headings, &(&1 =~ "Other")), "control: the keyed page's heading stays"
     refute Enum.any?(headings, &(&1 =~ "Nav probe area"))
