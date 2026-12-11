@@ -211,13 +211,16 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
   # the results page of a settings search, its term in `?q=` (`Bonfire.UI.Me.SettingsSearchLive`)
   def handle_params(%{"tab" => "search" = tab} = params, _url, socket) do
     {:noreply,
-     assign(socket,
+     socket
+     |> assign(
        back: true,
        page_title: l("Search settings"),
        selected_tab: tab,
        search_term: params["q"],
        page_header_aside: nil
-     )}
+     )
+     # the one search, for the results and the sidebar's filtered nav
+     |> Bonfire.UI.Me.SettingsSearchLive.assign_results(params["q"], :instance)}
   end
 
   def handle_params(%{"tab" => tab} = params, _url, socket) do

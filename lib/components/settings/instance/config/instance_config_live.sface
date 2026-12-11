@@ -43,13 +43,13 @@
   {/if}
 </div>
 {!-- the settings declared where they are read, edited on pages generated from those declarations (`Bonfire.UI.Me.SettingsViewLive`). A role that may only read this tab (moderators) gets the rest of it disabled (`instance_settings_live.sface`), so it isn't hidden behind `can_configure_instance?/1` --}
-<div class="divide-hair divide-divider border-b border-divider" data-role="instance_config_categories">
+<div
+  class="divide-hair divide-divider border-b border-divider"
+  data-role="instance_config_categories"
+>
   {#for slug <- [:registration, :posting, :media, :interface]}
     <div class="p-4">
-      <LinkLive
-        to={"/settings/instance/#{slug}"}
-        class="flex items-center justify-between gap-4"
-      >
+      <LinkLive to={"/settings/instance/#{slug}"} class="flex items-center justify-between gap-4">
         <div class="flex flex-col gap-0.5">
           <div class="text-sm font-medium">{Bonfire.Common.ConfigSettingsRegistry.category(slug)[:name]}</div>
           <div class="text-sm text-muted">{Bonfire.Common.ConfigSettingsRegistry.category(slug)[:description]}</div>
@@ -59,19 +59,19 @@
     </div>
   {/for}
 </div>
-  <div class="">
-    <div class="p-4 type-title flex items-center gap-4 border-b border-divider text-primary">
-      <#Icon iconify="eos-icons:network" class="size-6 text-primary" />
-      <span>{l("Federation & Privacy")}</span>
-    </div>
+<div class="">
+  <div class="p-4 type-title flex items-center gap-4 border-b border-divider text-primary">
+    <#Icon iconify="eos-icons:network" class="size-6 text-primary" />
+    <span>{l("Federation & Privacy")}</span>
+  </div>
 
-    <Bonfire.UI.Me.SettingsViewsLive.ObanThroughputLive scope={:instance} />
+  <Bonfire.UI.Me.SettingsViewsLive.ObanThroughputLive scope={:instance} />
 
-    <form id="federation_privacy_settings" phx-change="Bonfire.Common.Settings:set">
-      <input name="scope" value={:instance} type="hidden">
+  <form id="federation_privacy_settings" phx-change="Bonfire.Common.Settings:set">
+    <input name="scope" value={:instance} type="hidden">
 
-      <div class="divide-hair divide-divider flex flex-col w-full">
-        {!-- <div class="flex flex-col gap-2 p-4">
+    <div class="divide-hair divide-divider flex flex-col w-full">
+      {!-- <div class="flex flex-col gap-2 p-4">
           <span class="font-medium text-sm">{l("Federation")}</span>
 
           
@@ -86,8 +86,8 @@
             scope={:instance}
           />
         </div> --}
-        {!-- the federation mode and "Require authentication from federated servers" are on the federation extension's settings page (Bonfire.Federate.ActivityPub.Web.FederationModeLive, RejectUnsignedSettingLive) --}
-        {!-- replaced by the signature algorithms on the federation extension's settings page (Bonfire.Federate.ActivityPub.Web.SignatureAlgsLive), which order the ML-DSA levels with the others
+      {!-- the federation mode and "Require authentication from federated servers" are on the federation extension's settings page (Bonfire.Federate.ActivityPub.Web.FederationModeLive, RejectUnsignedSettingLive) --}
+      {!-- replaced by the signature algorithms on the federation extension's settings page (Bonfire.Federate.ActivityPub.Web.SignatureAlgsLive), which order the ML-DSA levels with the others
         <div
           class="p-4"
           :if={module_enabled?(Bonfire.Federate.ActivityPub, @__context__) and
@@ -113,199 +113,199 @@
           />
         </div>
         --}
-        {!-- invite-only, the users directory, the member count: declared where bonfire_me and bonfire_ui_me read them (category :registration), edited on its generated page, linked above --}
-      </div>
-    </form>
-  </div>
-
-  <div class="divide-hair divide-divider border-t border-divider">
-    <div class="p-4">
-      <StatefulComponent
-        id="allowed_email_domains"
-        module={maybe_component(Bonfire.UI.Common.SettingsListLive, @__context__)}
-        keys={[Bonfire.Me.Accounts, :allowed_email_domains]}
-        scope={:instance}
-        name={l("Restrict signups to email domains")}
-        description={l(
-          "Only people whose email address is on one of these domains can create an account. Leave empty to allow any email."
-        )}
-        placeholder={l("example.com")}
-        normalize={&Bonfire.Common.Text.normalize_domain/1}
-        allow_bulk_paste
-      />
+      {!-- invite-only, the users directory, the member count: declared where bonfire_me and bonfire_ui_me read them (category :registration), edited on its generated page, linked above --}
     </div>
-    {#case maybe_apply(Bonfire.OpenID.Client, :providers_for, [:signup], fallback_return: [])}
-      {#match providers when is_list(providers) and providers != []}
-        <form
-          id="trusted_signup_providers_form"
-          class="p-4 flex flex-col gap-3"
-          phx-change="Bonfire.Common.Settings:set"
-        >
-          <div class="flex flex-col gap-0.5">
-            <div class="text-sm font-medium text-base-content">{l("Trusted sign-in services for new accounts")}</div>
-            <div class="text-sm text-muted">{l(
-                "People can create an account through the services you check here, even if their email isn't on an allowed domain. If no domains are set, only these services can be used to sign up (invites still work). Every service can still be used to log in to an existing account."
-              )}</div>
-          </div>
-          {#for {provider, provider_config} <- providers}
-            <Bonfire.UI.Common.SettingsToggleLive
-              id={"trusted_signup_provider_#{provider}"}
-              name={provider_config[:display_name] || to_string(provider)}
-              keys={[Bonfire.Me.Accounts, :trusted_signup_providers, provider]}
-              scope={:instance}
-            />
-          {/for}
-        </form>
-      {#match _}
-    {/case}
-    <div class="p-4">
-      {#if Bonfire.Me.Accounts.signup_credentials_active?()}
-        <label class="flex items-center justify-between opacity-70 cursor-not-allowed">
-          <div class="flex flex-col gap-0.5 mr-2">
-            <div class="text-sm font-medium text-base-content">{l("Passwordless signup (magic link)")}</div>
-            <div class="text-sm text-muted">{l(
-                "Always on while signups are limited to certain email domains or sign-in services, so nobody can get around the limit by signing up with a password. People you invite can still join with any email."
-              )}</div>
-          </div>
-          <input type="checkbox" checked disabled class="toggle toggle-sm toggle-primary">
-        </label>
-      {#else}
-        <form phx-change="Bonfire.Common.Settings:set">
+  </form>
+</div>
+
+<div class="divide-hair divide-divider border-t border-divider">
+  <div class="p-4">
+    <StatefulComponent
+      id="allowed_email_domains"
+      module={maybe_component(Bonfire.UI.Common.SettingsListLive, @__context__)}
+      keys={[Bonfire.Me.Accounts, :allowed_email_domains]}
+      scope={:instance}
+      name={l("Restrict signups to email domains")}
+      description={l(
+        "Only people whose email address is on one of these domains can create an account. Leave empty to allow any email."
+      )}
+      placeholder={l("example.com")}
+      normalize={&Bonfire.Common.Text.normalize_domain/1}
+      allow_bulk_paste
+    />
+  </div>
+  {#case maybe_apply(Bonfire.OpenID.Client, :providers_for, [:signup], fallback_return: [])}
+    {#match providers when is_list(providers) and providers != []}
+      <form
+        id="trusted_signup_providers_form"
+        class="p-4 flex flex-col gap-3"
+        phx-change="Bonfire.Common.Settings:set"
+      >
+        <div class="flex flex-col gap-0.5">
+          <div class="text-sm font-medium text-base-content">{l("Trusted sign-in services for new accounts")}</div>
+          <div class="text-sm text-muted">{l(
+              "People can create an account through the services you check here, even if their email isn't on an allowed domain. If no domains are set, only these services can be used to sign up (invites still work). Every service can still be used to log in to an existing account."
+            )}</div>
+        </div>
+        {#for {provider, provider_config} <- providers}
           <Bonfire.UI.Common.SettingsToggleLive
-            name={l("Passwordless signup (magic link)")}
-            description={l("New members sign in with an email link instead of a password (they can set a password later).")}
-            keys={[:bonfire_ui_me, :login, :passwordless_only]}
+            id={"trusted_signup_provider_#{provider}"}
+            name={provider_config[:display_name] || to_string(provider)}
+            keys={[Bonfire.Me.Accounts, :trusted_signup_providers, provider]}
             scope={:instance}
           />
-        </form>
-      {/if}
-    </div>
-  </div>
-
-  <Bonfire.UI.Me.SettingsViewsLive.InstanceTuningLive scope={:instance} />
-
-  <div class="">
-    <div class="p-4 type-title flex items-center gap-4 border-b border-divider text-primary">
-      <#Icon iconify="ph:gear-six-duotone" class="size-6 text-primary" />
-      <span>{l("General Settings")}</span>
-    </div>
-    <form phx-change="Bonfire.Common.Settings:set" class="divide-hair divide-divider">
-      <!-- <input name="scope" value={:instance} type="hidden"> -->
-      {!-- the sidebar toggles are declared where they are read (category :interface), edited on its generated page, linked above --}
-      <div class="p-4">
-        <Bonfire.UI.Common.SettingsSelectLive
-          name={l("Sidebar section divider")}
-          description={l("Add a visual separator between sidebar navigation sections (Feeds, Circles, Groups).")}
-          keys={[:ui, :sidebar, :section_divider]}
-          options={[
-            none: l("None"),
-            line: l("Line"),
-            custom: l("Custom image")
-          ]}
+        {/for}
+      </form>
+    {#match _}
+  {/case}
+  <div class="p-4">
+    {#if Bonfire.Me.Accounts.signup_credentials_active?()}
+      <label class="flex items-center justify-between opacity-70 cursor-not-allowed">
+        <div class="flex flex-col gap-0.5 mr-2">
+          <div class="text-sm font-medium text-base-content">{l("Passwordless signup (magic link)")}</div>
+          <div class="text-sm text-muted">{l(
+              "Always on while signups are limited to certain email domains or sign-in services, so nobody can get around the limit by signing up with a password. People you invite can still join with any email."
+            )}</div>
+        </div>
+        <input type="checkbox" checked disabled class="toggle toggle-sm toggle-primary">
+      </label>
+    {#else}
+      <form phx-change="Bonfire.Common.Settings:set">
+        <Bonfire.UI.Common.SettingsToggleLive
+          name={l("Passwordless signup (magic link)")}
+          description={l("New members sign in with an email link instead of a password (they can set a password later).")}
+          keys={[:bonfire_ui_me, :login, :passwordless_only]}
           scope={:instance}
         />
-      </div>
-    </form>
-    <div
-      class="p-4 border-b border-divider"
-      :if={Bonfire.Common.Settings.get(
-        [:ui, :sidebar, :section_divider],
-        "none",
-        @__context__[:instance_settings] || :instance
-      )
-      |> to_string() == "custom"}
-    >
-      <StatefulComponent
-        module={maybe_component(Bonfire.Files.Web.UploadIconLive, @__context__)}
-        id={:upload_sidebar_divider}
-        object={:instance}
-        boundary_verb={:configure}
-        label={l("Upload divider image")}
-        label_on_hover={false}
-        wrapper_class="flex flex-col items-center gap-2"
-        container_class="relative flex-shrink-0 block w-full h-16 rounded-box ring-2 ring-base-content/10 bg-base-200 divider-upload-preview"
-        class="w-full h-16 flex items-center justify-center"
-        src={Bonfire.Common.Settings.get(
-          [:ui, :sidebar, :section_divider_image],
-          "",
-          @__context__[:instance_settings] || :instance
-        )}
-        set_field={[:ui, :sidebar, :section_divider_image]}
-        set_fn={&Bonfire.Me.Profiles.LiveHandler.set_image_setting/5}
+      </form>
+    {/if}
+  </div>
+</div>
+
+<Bonfire.UI.Me.SettingsViewsLive.InstanceTuningLive scope={:instance} />
+
+<div class="">
+  <div class="p-4 type-title flex items-center gap-4 border-b border-divider text-primary">
+    <#Icon iconify="ph:gear-six-duotone" class="size-6 text-primary" />
+    <span>{l("General Settings")}</span>
+  </div>
+  <form phx-change="Bonfire.Common.Settings:set" class="divide-hair divide-divider">
+    <!-- <input name="scope" value={:instance} type="hidden"> -->
+    {!-- the sidebar toggles are declared where they are read (category :interface), edited on its generated page, linked above --}
+    <div class="p-4">
+      <Bonfire.UI.Common.SettingsSelectLive
+        name={l("Sidebar section divider")}
+        description={l("Add a visual separator between sidebar navigation sections (Feeds, Circles, Groups).")}
+        keys={[:ui, :sidebar, :section_divider]}
+        options={[
+          none: l("None"),
+          line: l("Line"),
+          custom: l("Custom image")
+        ]}
+        scope={:instance}
       />
     </div>
-    {!-- users per account, text length, files per post and who sees moderators are declared where they are read (categories :registration and :posting), edited on their generated pages, linked above --}
-    {!-- <Bonfire.UI.Common.SettingsToggleLive
+  </form>
+  <div
+    class="p-4 border-b border-divider"
+    :if={Bonfire.Common.Settings.get(
+      [:ui, :sidebar, :section_divider],
+      "none",
+      @__context__[:instance_settings] || :instance
+    )
+    |> to_string() == "custom"}
+  >
+    <StatefulComponent
+      module={maybe_component(Bonfire.Files.Web.UploadIconLive, @__context__)}
+      id={:upload_sidebar_divider}
+      object={:instance}
+      boundary_verb={:configure}
+      label={l("Upload divider image")}
+      label_on_hover={false}
+      wrapper_class="flex flex-col items-center gap-2"
+      container_class="relative flex-shrink-0 block w-full h-16 rounded-box ring-2 ring-base-content/10 bg-base-200 divider-upload-preview"
+      class="w-full h-16 flex items-center justify-center"
+      src={Bonfire.Common.Settings.get(
+        [:ui, :sidebar, :section_divider_image],
+        "",
+        @__context__[:instance_settings] || :instance
+      )}
+      set_field={[:ui, :sidebar, :section_divider_image]}
+      set_fn={&Bonfire.Me.Profiles.LiveHandler.set_image_setting/5}
+    />
+  </div>
+  {!-- users per account, text length, files per post and who sees moderators are declared where they are read (categories :registration and :posting), edited on their generated pages, linked above --}
+  {!-- <Bonfire.UI.Common.SettingsToggleLive
       name={l("Activate Curated tab")}
       description={l("By enabling the curated tab it will replace the everything tab in the explore feed")}
       keys={[Bonfire.UI.Social.FeedsLive, :curated]}
       scope={:instance}
     /> --}
-  </div>
+</div>
 
-  <div class="">
-    <div class="p-4 type-title flex items-center gap-4 border-b border-divider text-primary">
-      <#Icon iconify="ph:lock-key-duotone" class="size-6 text-primary" />
-      <span>{l("Restricted content screen")}</span>
+<div class="">
+  <div class="p-4 type-title flex items-center gap-4 border-b border-divider text-primary">
+    <#Icon iconify="ph:lock-key-duotone" class="size-6 text-primary" />
+    <span>{l("Restricted content screen")}</span>
+  </div>
+  <form phx-change="Bonfire.Common.Settings:set" class="divide-hair divide-divider">
+    <div class="p-4">
+      <Bonfire.UI.Common.SettingsToggleLive
+        name={l("Show a custom screen instead of a permission error")}
+        description={l(
+          "When someone opens a post or discussion they don't have permission to see, show a customisable message (e.g. inviting them to become a member) instead of the standard error."
+        )}
+        keys={[Bonfire.UI.Social.RestrictedContentLive, :modularity]}
+        enabled_value
+        disabled_value={:disabled}
+        scope={:instance}
+      />
     </div>
-    <form phx-change="Bonfire.Common.Settings:set" class="divide-hair divide-divider">
-      <div class="p-4">
-        <Bonfire.UI.Common.SettingsToggleLive
-          name={l("Show a custom screen instead of a permission error")}
-          description={l(
-            "When someone opens a post or discussion they don't have permission to see, show a customisable message (e.g. inviting them to become a member) instead of the standard error."
-          )}
-          keys={[Bonfire.UI.Social.RestrictedContentLive, :modularity]}
-          enabled_value
-          disabled_value={:disabled}
-          scope={:instance}
-        />
-      </div>
-    </form>
-    <form phx-submit="Bonfire.Common.Settings:save" class="divide-hair divide-divider">
-      <input name="scope" value={:instance} type="hidden">
-      <div class="p-4">
-        <Bonfire.UI.Common.SettingsInputLive
-          name={l("Title")}
-          keys={[Bonfire.UI.Social.RestrictedContentLive, :title]}
-          placeholder={l("This post isn't visible to you")}
-          scope={:instance}
-        />
-      </div>
-      <div class="p-4">
-        <Bonfire.UI.Common.SettingsTextareaLive
-          name={l("Message")}
-          description={l("Text shown below the title.")}
-          keys={[Bonfire.UI.Social.RestrictedContentLive, :message]}
-          placeholder={l("It was shared with a limited audience.")}
-          scope={:instance}
-        />
-      </div>
-      <div class="p-4">
-        <Bonfire.UI.Common.SettingsInputLive
-          name={l("Button label")}
-          keys={[Bonfire.UI.Social.RestrictedContentLive, :cta_label]}
-          placeholder={l("Find out more")}
-          scope={:instance}
-        />
-      </div>
-      <div class="p-4">
-        <Bonfire.UI.Common.SettingsInputLive
-          name={l("Button URL")}
-          description={l(
-            "Where the button leads, e.g. your membership or subscription page. Leave empty to hide the button."
-          )}
-          keys={[Bonfire.UI.Social.RestrictedContentLive, :cta_url]}
-          scope={:instance}
-        />
-      </div>
-    </form>
-  </div>
+  </form>
+  <form phx-submit="Bonfire.Common.Settings:save" class="divide-hair divide-divider">
+    <input name="scope" value={:instance} type="hidden">
+    <div class="p-4">
+      <Bonfire.UI.Common.SettingsInputLive
+        name={l("Title")}
+        keys={[Bonfire.UI.Social.RestrictedContentLive, :title]}
+        placeholder={l("This post isn't visible to you")}
+        scope={:instance}
+      />
+    </div>
+    <div class="p-4">
+      <Bonfire.UI.Common.SettingsTextareaLive
+        name={l("Message")}
+        description={l("Text shown below the title.")}
+        keys={[Bonfire.UI.Social.RestrictedContentLive, :message]}
+        placeholder={l("It was shared with a limited audience.")}
+        scope={:instance}
+      />
+    </div>
+    <div class="p-4">
+      <Bonfire.UI.Common.SettingsInputLive
+        name={l("Button label")}
+        keys={[Bonfire.UI.Social.RestrictedContentLive, :cta_label]}
+        placeholder={l("Find out more")}
+        scope={:instance}
+      />
+    </div>
+    <div class="p-4">
+      <Bonfire.UI.Common.SettingsInputLive
+        name={l("Button URL")}
+        description={l(
+          "Where the button leads, e.g. your membership or subscription page. Leave empty to hide the button."
+        )}
+        keys={[Bonfire.UI.Social.RestrictedContentLive, :cta_url]}
+        scope={:instance}
+      />
+    </div>
+  </form>
+</div>
 
-  {!-- Resource usage: the list limit and the image size limit are declared where they are read (categories :interface and :media), edited on their generated pages, linked above. Upload size and resize dimensions come from `UPLOAD_LIMIT` and `IMAGE_MAX_W`/`IMAGE_MAX_H` at boot --}
-  {!-- <div class="!mt-8 m-3 text-xs tracking-wide uppercase text-muted font-medium">{l("Advanced settings")}</div> --}
+{!-- Resource usage: the list limit and the image size limit are declared where they are read (categories :interface and :media), edited on their generated pages, linked above. Upload size and resize dimensions come from `UPLOAD_LIMIT` and `IMAGE_MAX_W`/`IMAGE_MAX_H` at boot --}
+{!-- <div class="!mt-8 m-3 text-xs tracking-wide uppercase text-muted font-medium">{l("Advanced settings")}</div> --}
 
-  {!-- TODO: the mailer reads only the MAIL_* env vars and nothing reads these keys, so the form stays hidden until Bonfire.Mailer reads them from instance Settings at send time, with the env vars as fallback. When it comes back, don't put secrets like MAIL_KEY in the input's value.
+{!-- TODO: the mailer reads only the MAIL_* env vars and nothing reads these keys, so the form stays hidden until Bonfire.Mailer reads them from instance Settings at send time, with the env vars as fallback. When it comes back, don't put secrets like MAIL_KEY in the input's value.
   <div class="">
     <div class="p-4 type-title flex items-center gap-4 border-b border-divider text-primary">
       <#Icon iconify="ri:mail-send-line" class="size-6 text-primary" />
@@ -373,7 +373,7 @@
   </div>
   --}
 
-  {!-- TODO: hidden (secrets-vault.md, Q21 a): the File storage and Telemetry fields save keys nothing reads (S3 and the exporters are configured from env once at boot) and put env secrets in the input's `value=`; the Meilisearch fields work but show the master key, and Meilisearch is deprecated. They come back as the service sections in secrets-vault.md's Todo: a provider choice per service, each field declared where its service reads it, secrets declared `type: :secret` with `default_from_env:` and shown masked, the env vars kept as the layer below.
+{!-- TODO: hidden (secrets-vault.md, Q21 a): the File storage and Telemetry fields save keys nothing reads (S3 and the exporters are configured from env once at boot) and put env secrets in the input's `value=`; the Meilisearch fields work but show the master key, and Meilisearch is deprecated. They come back as the service sections in secrets-vault.md's Todo: a provider choice per service, each field declared where its service reads it, secrets declared `type: :secret` with `default_from_env:` and shown masked, the env vars kept as the layer below.
   <div class="">
     <div class="p-4 type-title flex items-center gap-4 border-b border-divider text-primary">
       <#Icon iconify="mdi:cloud-search" class="size-6 text-primary" />

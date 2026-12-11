@@ -11,7 +11,22 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
   @categories %{
     registration: [:invite_only, :max_per_account, :public_count, :show_moderators_to, :show_to],
     posting: [:max_length, :max_uploads],
-    media: [:max_user_images_file_size],
+    media: [
+      :max_user_images_file_size,
+      :max_upload_size,
+      :max_user_video_file_size,
+      :max_image_megapixels,
+      # post images, banner and video thumbnail (width and height each), avatar and instance icon, emoji
+      :max_width,
+      :max_height,
+      :width,
+      :height,
+      :width,
+      :height,
+      :size,
+      :size,
+      :max_size
+    ],
     interface: [:disable_feeds_customization, :disable_collapsible, :pagination_hard_max_limit]
   }
 
@@ -64,6 +79,34 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
       end
     end
 
+    test "sees the value the env set on a Files & media row, and the saved instance setting over it",
+         %{account: account} do
+      keys = [:bonfire_files, :max_upload_size]
+
+      # the save below is mirrored into the global Application env, so it is put back afterwards
+      restore_on_exit(keys, :bonfire_files)
+
+      # stands for `UPLOAD_LIMIT` written into Config at boot (`put_env_defaults/0`), for this process tree only
+      Process.put(keys, 37)
+      conn = conn(user: fake_admin!(account), account: account)
+
+      conn
+      |> visit("/settings/instance/media")
+      |> wait_async()
+      |> assert_has(row(keys_ending(:media, :max_upload_size)) <> " input[value='37']")
+
+      assert {:ok, _} =
+               Bonfire.Common.Settings.put(keys, 52, scope: :instance, skip_boundary_check: true)
+
+      # a process override is read before any stored setting, so the stand-in is dropped to show what the save left
+      Process.delete(keys)
+
+      conn
+      |> visit("/settings/instance/media")
+      |> wait_async()
+      |> assert_has(row(keys_ending(:media, :max_upload_size)) <> " input[value='52']")
+    end
+
     test "saves the maximum number of users per account from the Registration page", %{
       account: account
     } do
@@ -75,7 +118,10 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
       keys = keys_ending(:registration, :max_per_account)
 
       {:ok, view, _html} =
-        live(conn(user: fake_admin!(account), account: account), "/settings/instance/registration")
+        live(
+          conn(user: fake_admin!(account), account: account),
+          "/settings/instance/registration"
+        )
 
       view
       |> element(row(keys))

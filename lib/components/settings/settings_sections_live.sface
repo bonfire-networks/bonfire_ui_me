@@ -1,0 +1,41 @@
+{#for section <- @sections}
+  <section
+    id={to_string(section.slug)}
+    aria-labelledby={to_string(section.slug) <> "-heading"}
+    data-role="settings_section"
+  >
+    <Phoenix.Component.dynamic_tag
+      tag_name={heading_tag(@level)}
+      id={to_string(section.slug) <> "-heading"}
+      class="px-4 pt-6 pb-1 text-base font-bold text-base-content"
+    >
+      {section.name}
+    </Phoenix.Component.dynamic_tag>
+    <p :if={section[:description]} class="px-4 pb-2 text-sm text-muted max-w-prose">{section.description}</p>
+    <div :if={section[:page]} class="px-4 pb-4">
+      <LinkLive
+        to={"/settings/#{@scope}/#{section.slug}"}
+        label={l("Open %{name}", name: section.name)}
+        class="btn btn-sm btn-outline"
+      />
+    </div>
+    <div :if={section[:rows] not in [nil, []]} class="divide-hair divide-divider">
+      {#for {keys, declaration, access} <- section.rows}
+        <Bonfire.UI.Common.DeclaredSettingLive
+          keys={keys}
+          declaration={declaration}
+          scope={@scope}
+          read_only={access == :read}
+          highlight={@highlight}
+        />
+      {/for}
+    </div>
+    <Bonfire.UI.Me.SettingsSectionsLive
+      :if={section[:sections] not in [nil, []]}
+      sections={section.sections}
+      scope={@scope}
+      level={@level + 1}
+      highlight={@highlight}
+    />
+  </section>
+{/for}

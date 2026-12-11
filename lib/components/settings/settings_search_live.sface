@@ -1,45 +1,73 @@
 <div id="settings_search" data-role="settings_search" data-scope={@scope}>
-  <form
-    id="settings_search_form"
-    role="search"
-    phx-change="search"
-    phx-submit="search"
-    phx-target={@myself}
-    class="p-4"
+  {!-- the search box is the sidebar's; this page only shows the scope tabs and the results --}
+  <div
+    :if={@show_tabs}
+    role="tablist"
+    data-role="settings_search_tabs"
+    class="flex flex-wrap gap-1 px-4 pt-4"
   >
-    <label for="settings_search_input" class="sr-only">{l("Search settings")}</label>
-    <input
-      id="settings_search_input"
-      type="search"
-      name="q"
-      value={@term}
-      placeholder={l("Search settings")}
-      autocomplete="off"
-      phx-debounce="300"
-      class="input input-bordered w-full max-w-md"
-    />
-  </form>
+    {#for {tab_scope, label} <- [user: l("My settings"), instance: l("Instance settings")]}
+      <LinkLive
+        to={search_path(tab_scope, @term || "")}
+        class="tab-chip"
+        opts={role: "tab", "aria-selected": to_string(tab_scope == @scope)}
+      >{label}</LinkLive>
+    {/for}
+  </div>
+
+  <div :if={@search_in not in [nil, ""]} class="px-4 pt-4">
+    <button
+      type="button"
+      class="link text-sm"
+      data-role="settings_search_show_all"
+      phx-click="narrow"
+      phx-target={@myself}
+    >{l("Show all")}</button>
+  </div>
 
   {#if @results != []}
-    <ul id="settings_search_results" class="divide-hair divide-divider">
-      {#for {result, index} <- Enum.with_index(@results)}
-        <li id={"settings_search_result_#{index}"} data-kind={result.kind}>
-          {#if result.path}
-            <LinkLive to={result.path} class="block p-4 hover:bg-fill">
-              <span :if={result.category_path not in [nil, []]} class="block text-xs text-muted">{Enum.map_join(result.category_path, " › ", &elem(&1, 1))}</span>
-              <span class="block type-body font-medium">{result.name}</span>
-              <span :if={result.description} class="block text-sm text-muted max-w-prose">{result.description}</span>
-            </LinkLive>
-          {#else}
-            <div class="p-4">
-              <span :if={result.category_path not in [nil, []]} class="block text-xs text-muted">{Enum.map_join(result.category_path, " › ", &elem(&1, 1))}</span>
-              <span class="block type-body font-medium">{result.name}</span>
-              <span :if={result.description} class="block text-sm text-muted max-w-prose">{result.description}</span>
-            </div>
-          {/if}
-        </li>
+    <div id="settings_search_results">
+      {!-- the category links first, then the settings found as the rows their page draws (each saving as it does there), then the other links --}
+      {#for {part, items} <- [categories: @category_links, groups: @groups, links: @links]}
+        {#if part == :groups}
+          <section
+            :for={{heading, rows} <- items}
+            data-role="settings_search_group"
+            class="divide-hair divide-divider"
+          >
+            <h2 class="px-4 pt-4 text-xs text-muted">{heading}</h2>
+            {#for {keys, declaration, access} <- rows}
+              <Bonfire.UI.Common.DeclaredSettingLive
+                keys={keys}
+                declaration={declaration}
+                scope={@scope}
+                read_only={access == :read}
+              />
+            {/for}
+          </section>
+        {#elseif items != []}
+          <ul id={"settings_search_#{part}"} class="divide-hair divide-divider">
+            {#for {result, index} <- Enum.with_index(items)}
+              <li id={"settings_search_#{part}_#{index}"} data-kind={result.kind}>
+                {#if result.path}
+                  <LinkLive to={result.path} class="block p-4 hover:bg-fill">
+                    <span :if={result.category_path not in [nil, []]} class="block text-xs text-muted">{Enum.map_join(result.category_path, " › ", &elem(&1, 1))}</span>
+                    <span class="block type-body font-medium">{result.name}</span>
+                    <span :if={result.description} class="block text-sm text-muted max-w-prose">{result.description}</span>
+                  </LinkLive>
+                {#else}
+                  <div class="p-4">
+                    <span :if={result.category_path not in [nil, []]} class="block text-xs text-muted">{Enum.map_join(result.category_path, " › ", &elem(&1, 1))}</span>
+                    <span class="block type-body font-medium">{result.name}</span>
+                    <span :if={result.description} class="block text-sm text-muted max-w-prose">{result.description}</span>
+                  </div>
+                {/if}
+              </li>
+            {/for}
+          </ul>
+        {/if}
       {/for}
-    </ul>
+    </div>
   {#elseif @term not in [nil, ""]}
     <div id="settings_search_empty" class="p-4 text-sm text-muted">
       <p>{l("No settings match")}</p>

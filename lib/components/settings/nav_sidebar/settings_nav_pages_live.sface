@@ -1,0 +1,106 @@
+<ul class="ms-0 ps-0 before:hidden whitespace-normal" data-role={@role}>
+  <li :for={item <- @items} class="w-full">
+    {#if item.kind == :heading}
+      <details open class="w-full overflow-hidden mt-3 first:mt-0">
+        <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
+          <span>{item.name}</span>
+        </summary>
+        <Bonfire.UI.Me.SettingsNavPagesLive
+          items={item.pages}
+          scope={@scope}
+          selected_tab={@selected_tab}
+          searching={@searching}
+          role="settings_pages_of_heading"
+        />
+      </details>
+    {#else}
+      {#case to_string(@selected_tab) == to_string(item.slug)}
+        {#match active}
+          <Bonfire.UI.Common.SidebarChildLinks.sidebar_child_links
+            id={"settings-nav-#{item.slug}"}
+            children={sub_pages(item, @selected_tab)}
+            parent_active={active}
+            summary_label={l("Pages under %{name}", name: item.name)}
+            class="w-full relative"
+            summary_class="absolute right-1 top-0 z-10 flex size-9 items-center justify-center rounded-selector cursor-pointer list-none [&::-webkit-details-marker]:hidden"
+            list_class="ms-0 ps-0 before:hidden whitespace-normal"
+            list_role="settings_sub_pages"
+            item_class="!pl-6"
+          >
+            <:parent>
+              {#if @searching}
+                {!-- while searching, a link narrows the results in place (the results component handles the event) --}
+                <button
+                  type="button"
+                  class="nav-row w-full text-left transition-colors duration-150"
+                  data-in={item.slug}
+                  phx-click="narrow"
+                  phx-value-in={item.slug}
+                  phx-target="#settings_search"
+                >
+                  <div class="nav-icon">
+                    <#Icon iconify="ph:sliders-horizontal-duotone" class="size-5" />
+                  </div>
+                  <span class="nav-label">{item.name}</span>
+                </button>
+              {#else}
+                <LinkLive
+                  to={"/settings/#{@scope}/#{item.slug}"}
+                  class={[
+                    "nav-row transition-colors duration-150",
+                    Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                  ]}
+                  opts={if active, do: ["aria-current": "page"], else: []}
+                >
+                  <div class="nav-icon">
+                    <#Icon
+                      iconify="ph:sliders-horizontal-duotone"
+                      class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                    />
+                  </div>
+                  <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{item.name}</span>
+                </LinkLive>
+              {/if}
+            </:parent>
+            <:summary>
+              <#Icon iconify="carbon:chevron-down" class="size-3 text-muted" />
+            </:summary>
+            <:child :let={sub}>
+              {#if @searching}
+                <button
+                  type="button"
+                  class="nav-row w-full text-left transition-colors duration-150"
+                  data-in={sub.slug}
+                  phx-click="narrow"
+                  phx-value-in={sub.slug}
+                  phx-target="#settings_search"
+                >
+                  <div class="nav-icon">
+                    <#Icon iconify="ph:sliders-horizontal-duotone" class="size-5" />
+                  </div>
+                  <span class="nav-label">{sub.name}</span>
+                </button>
+              {#else}
+                <LinkLive
+                  to={"/settings/#{@scope}/#{sub.slug}"}
+                  class={[
+                    "nav-row transition-colors duration-150",
+                    Bonfire.UI.Common.LinkWidgetLive.active_link_class(sub.active?)
+                  ]}
+                  opts={if sub.active?, do: ["aria-current": "page"], else: []}
+                >
+                  <div class="nav-icon">
+                    <#Icon
+                      iconify="ph:sliders-horizontal-duotone"
+                      class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(sub.active?)]}
+                    />
+                  </div>
+                  <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(sub.active?)]}>{sub.name}</span>
+                </LinkLive>
+              {/if}
+            </:child>
+          </Bonfire.UI.Common.SidebarChildLinks.sidebar_child_links>
+      {/case}
+    {/if}
+  </li>
+</ul>

@@ -17,7 +17,7 @@ defmodule Bonfire.UI.Me.AuthBackgroundUploader do
   @impl true
   def max_file_size do
     Bonfire.Files.normalise_size(
-      Bonfire.Common.Config.get([:bonfire_files, :max_user_images_file_size]),
+      Bonfire.Common.Config.get([:bonfire_files, :max_user_images_file_size], 5),
       5
     )
   end

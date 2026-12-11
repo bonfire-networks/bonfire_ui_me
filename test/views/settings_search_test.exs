@@ -14,10 +14,20 @@ defmodule Bonfire.UI.Me.SettingsSearchTest do
     anchor =
       Bonfire.UI.Common.DeclaredSettingLive.dom_id([:bonfire, :ui, :thread, :max_visual_depth])
 
-    conn(user: fake_user!(account), account: account)
+    # links only, as the rows would show: the results are all on one page
+    me =
+      current_user(
+        Bonfire.Common.Settings.put([Bonfire.UI.Me.SettingsSearchLive, :show_forms], :never,
+          current_user: fake_user!(account)
+        )
+      )
+
+    conn(user: me, account: account)
     |> visit("/settings/user/search?q=nest")
     |> assert_has("#settings_search_results", text: "Max nesting depth")
-    |> assert_has("#settings_search_results a[href='/settings/user/discussions##{anchor}']")
+    |> assert_has(
+      "#settings_search_results a[href='/settings/user/discussions?highlight=#{anchor}#highlighted']"
+    )
   end
 
   test "a term nothing matches says so", %{account: account} do
@@ -43,10 +53,20 @@ defmodule Bonfire.UI.Me.SettingsSearchTest do
 
     anchor = Bonfire.UI.Common.DeclaredSettingLive.dom_id([:bonfire, :ui, :theme, :guest_corners])
 
-    conn(user: fake_admin!(account), account: account)
+    # links only, as the rows would show: the results are all on one page
+    admin =
+      current_user(
+        Bonfire.Common.Settings.put([Bonfire.UI.Me.SettingsSearchLive, :show_forms], :never,
+          current_user: fake_admin!(account)
+        )
+      )
+
+    conn(user: admin, account: account)
     |> visit("/settings/instance/search?q=corners")
     |> assert_has("#settings_search_results", text: "Corners")
-    |> assert_has("#settings_search_results a[href='/settings/instance/identity##{anchor}']")
+    |> assert_has(
+      "#settings_search_results a[href='/settings/instance/identity?highlight=#{anchor}#highlighted']"
+    )
   end
 
   test "a plain user is refused the instance search", %{account: account} do
@@ -77,7 +97,7 @@ defmodule Bonfire.UI.Me.SettingsSearchTest do
       conn(user: fake_user!(account), account: account)
       |> visit("/settings/user/search?q[a]=b")
       |> assert_path("/settings/user/search")
-      |> assert_has("#settings_search_form")
+      |> assert_has("#sidebar_settings_search_user")
       |> refute_has("#settings_search_empty")
       |> refute_has("#settings_search_results")
     end
@@ -88,10 +108,99 @@ defmodule Bonfire.UI.Me.SettingsSearchTest do
       conn(user: fake_admin!(account), account: account)
       |> visit("/settings/instance/search?q[a]=b")
       |> assert_path("/settings/instance/search")
-      |> assert_has("#settings_search_form")
+      |> assert_has("#sidebar_settings_search_instance")
       |> refute_has("#settings_search_empty")
       |> refute_has("#settings_search_results")
     end
+  end
+
+  test "the category results come before the rows of the settings found", %{account: account} do
+    me =
+      current_user(
+        Bonfire.Common.Settings.put([Bonfire.UI.Me.SettingsSearchLive, :show_forms], :always,
+          current_user: fake_user!(account)
+        )
+      )
+
+    {:ok, view, _html} =
+      live(conn(user: me, account: account), "/settings/user/search?q=discussions")
+
+    html = render(view)
+
+    assert [category_at | _] = positions(html, "data-kind=\"category\"")
+    assert [group_at | _] = positions(html, "data-role=\"settings_search_group\"")
+    assert category_at < group_at
+  end
+
+  describe "when one page holds every result" do
+    # a result's nav page: the second category of its path, or the first when it has one
+    defp pages(term) do
+      term
+      |> Bonfire.Common.ConfigSettingsRegistry.search(:user, skip_boundary_check: true)
+      |> Enum.map(fn result ->
+        case result[:category_path] do
+          [{root, _}] -> root
+          [_, {page, _} | _] -> page
+          _ -> nil
+        end
+      end)
+      |> Enum.uniq()
+    end
+
+    setup do
+      one_page = Enum.find(~w(threaded nest sorted), &match?([page] when page != nil, pages(&1)))
+      two_pages = Enum.find(~w(a e s), &(length(pages(&1)) > 1))
+      {:ok, one_page: one_page, two_pages: two_pages}
+    end
+
+    test "a term found on one page shows its rows without a click, and no way to show all", %{
+      account: account,
+      one_page: term
+    } do
+      assert term, "no probe term has all its results on one page"
+
+      [result | _] =
+        Bonfire.Common.ConfigSettingsRegistry.search(term, :user, skip_boundary_check: true)
+
+      row = "form[data-scope='#{Bonfire.UI.Common.DeclaredSettingLive.dom_id(result.keys)}']"
+
+      conn(user: fake_user!(account), account: account)
+      |> visit("/settings/user/search?q=#{term}")
+      |> assert_has(row)
+      |> refute_has("[data-role=settings_search_show_all]")
+    end
+
+    test "a term found on two pages shows links only", %{account: account, two_pages: term} do
+      assert term, "no probe term has results on two pages"
+
+      conn(user: fake_user!(account), account: account)
+      |> visit("/settings/user/search?q=#{term}")
+      |> assert_has("#settings_search_links a")
+      |> refute_has("[data-role=settings_search_group]")
+    end
+
+    test "with the rows set to links only, the one-page term still shows links only", %{
+      account: account,
+      one_page: term
+    } do
+      assert term, "no probe term has all its results on one page"
+
+      me =
+        current_user(
+          Bonfire.Common.Settings.put([Bonfire.UI.Me.SettingsSearchLive, :show_forms], :never,
+            current_user: fake_user!(account)
+          )
+        )
+
+      conn(user: me, account: account)
+      |> visit("/settings/user/search?q=#{term}")
+      |> assert_has("#settings_search_links a")
+      |> refute_has("[data-role=settings_search_group]")
+    end
+  end
+
+  defp positions(html, needle) do
+    html |> :binary.matches(needle) |> Enum.map(&elem(&1, 0))
   end
 
   describe "search and browser history" do
@@ -102,13 +211,13 @@ defmodule Bonfire.UI.Me.SettingsSearchTest do
         live(conn(user: fake_user!(account), account: account), "/settings/user/search?q=n")
 
       view
-      |> form("#settings_search_form", q: "ne")
+      |> form("#sidebar_settings_search_user", q: "ne")
       |> render_change()
 
       assert patch_kind(view, "/settings/user/search?q=ne") == :replace
 
       view
-      |> form("#settings_search_form", q: "nes")
+      |> form("#sidebar_settings_search_user", q: "nes")
       |> render_change()
 
       assert patch_kind(view, "/settings/user/search?q=nes") == :replace

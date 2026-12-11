@@ -5,7 +5,9 @@ defmodule Bonfire.UI.Me.InstanceSidebarSettingsNavLive do
   prop id, :string, default: nil
   prop page, :string, default: nil
 
-  data category_links, :list, default: []
+  data nav_items, :list, default: []
+  data searching, :boolean, default: false
+  data search_term, :string, default: ""
 
   declare_nav_component("Links to sections of instance settings")
 
@@ -16,10 +18,10 @@ defmodule Bonfire.UI.Me.InstanceSidebarSettingsNavLive do
       id -> id
     end)
     # only the pages `InstanceSettings` would open for this viewer, so a link never leads to a refusal
+    |> assign(Bonfire.UI.Me.SettingsSearchLive.nav_assigns(assigns[:__context__]))
     |> assign(
-      :category_links,
-      Bonfire.UI.Me.SettingsViewLive.categories_at(:instance)
-      |> Enum.filter(fn {slug, _name} ->
+      :nav_items,
+      Bonfire.UI.Me.SettingsViewLive.nav_items(:instance, assigns[:__context__], fn slug ->
         Bonfire.UI.Me.InstanceSettings.access(assigns[:__context__], to_string(slug))
       end)
     )

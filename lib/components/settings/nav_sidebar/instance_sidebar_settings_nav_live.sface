@@ -1,898 +1,885 @@
 <div>
-  {!-- a plain GET form, so it works without JS: the results page reads `q` --}
-  <form id="sidebar_settings_search_instance" method="get" action={~p"/settings/instance/search"} role="search" class="mt-2 px-3">
+  {!-- a plain GET form, so it works without JS: the results page reads `q`. With JS it searches as you type: each change, after a pause, patches the page to the results --}
+  <form
+    id="sidebar_settings_search_instance"
+    method="get"
+    action={~p"/settings/instance/search"}
+    role="search"
+    phx-change="Bonfire.UI.Me.SettingsSearch:search"
+    class="mt-2 px-3"
+  >
     <label for="sidebar_settings_search_instance_input" class="sr-only">{l("Search settings")}</label>
     <input
       id="sidebar_settings_search_instance_input"
       type="search"
       name="q"
+      value={@search_term}
+      phx-debounce="300"
       placeholder={l("Search settings")}
       autocomplete="off"
       class="input input-bordered input-sm w-full"
     />
   </form>
   <ul class="menu relative p-0 w-full gap-0 px-0 nav-gutter mt-2">
-    <li :if={@category_links != []} class="w-full mt-5 first:mt-0">
-      <details open class="w-full overflow-hidden">
-        <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
-          <span>{l("Settings pages")}</span>
-        </summary>
-        <ul class="ms-0 ps-0 before:hidden whitespace-normal" data-role="settings_pages">
-          <li :for={{slug, name} <- @category_links}>
-            {#case @selected_tab == to_string(slug)}
-              {#match active}
-                <LinkLive
-                  to={"/settings/instance/#{slug}"}
-                  class={[
-                    "nav-row transition-colors duration-150",
-                    Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                  ]}
-                  opts={if active, do: ["aria-current": "page"], else: []}
-                >
-                  <div class="nav-icon">
-                    <#Icon
-                      iconify="ph:sliders-horizontal-duotone"
-                      class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                    />
-                  </div>
-                  <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{name}</span>
-                </LinkLive>
-            {/case}
-          </li>
-        </ul>
-      </details>
+    <li :if={@nav_items != []} class="w-full mt-5 first:mt-0">
+      {!-- the declared categories as heading, pages and sub-pages; while searching, a page link narrows the results in place (the results component handles the event), so no URL changes and this nav stays as it is --}
+      <Bonfire.UI.Me.SettingsNavPagesLive
+        items={@nav_items}
+        scope={:instance}
+        selected_tab={@selected_tab}
+        searching={@searching}
+      />
     </li>
 
-    <li class="w-full mt-5 first:mt-0">
-      <details open class="w-full overflow-hidden">
-        <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
-          <span>{l("Instance")}</span>
-        </summary>
-        {!-- a list of its own, so a screen reader counts the group's links; the classes keep the flat look daisyUI's nested menu would indent and rule --}
-        <ul class="ms-0 ps-0 before:hidden whitespace-normal">
+    {#if @searching}
+      <li data-role="settings_search_other_pages" class="px-3 mt-5 text-xs text-muted">
+        {l("Other settings pages aren't searched yet")}
+      </li>
+    {#else}
+      <li class="w-full mt-5 first:mt-0">
+        <details open class="w-full overflow-hidden">
+          <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
+            <span>{l("Instance")}</span>
+          </summary>
+          {!-- a list of its own, so a screen reader counts the group's links; the classes keep the flat look daisyUI's nested menu would indent and rule --}
+          <ul class="ms-0 ps-0 before:hidden whitespace-normal">
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "configuration")}>
+              {#case @selected_tab == "configuration" or @selected_tab in [nil, "instance_settings"]}
+                {#match active}
+                  <LinkPatchLive
+                    to={~p"/settings/instance/configuration"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:gear-six-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("General Configuration")}</span>
+                  </LinkPatchLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "preferences")}>
+              {#case @id == "behaviours"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/preferences/behaviours"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:sliders-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Default User Preferences")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
 
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "configuration")}>
-          {#case @selected_tab == "configuration" or @selected_tab in [nil, "instance_settings"]}
-            {#match active}
-              <LinkPatchLive
-                to={~p"/settings/instance/configuration"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:gear-six-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("General Configuration")}</span>
-              </LinkPatchLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "preferences")}>
-          {#case @id == "behaviours"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/preferences/behaviours"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:sliders-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Default User Preferences")}</span>
-              </LinkLive>
-          {/case}
-        </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "feeds")}>
+              {#case @selected_tab == "feeds"}
+                {#match active}
+                  <LinkPatchLive
+                    to={~p"/settings/instance/feeds"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:rss-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Feed Defaults")}</span>
+                  </LinkPatchLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "acl")}>
+              {#case @selected_tab == "acl"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/boundaries/acl"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:lock-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Instance Permissions")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+          </ul>
+        </details>
+      </li>
 
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "feeds")}>
-          {#case @selected_tab == "feeds"}
-            {#match active}
-              <LinkPatchLive
-                to={~p"/settings/instance/feeds"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:rss-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Feed Defaults")}</span>
-              </LinkPatchLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "acl")}>
-          {#case @selected_tab == "acl"}
-            {#match active}
+      <li class="w-full mt-5 first:mt-0">
+        <details open class="w-full overflow-hidden">
+          <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
+            <span>{l("Pages")}</span>
+          </summary>
+          <ul class="ms-0 ps-0 before:hidden whitespace-normal">
+            {!-- the site design Studio is its own full-screen page, so a plain link (a full navigation) rather than a patch --}
+            <li :if={Bonfire.Common.Settings.can_configure_instance?(@__context__)}>
               <LinkLive
-                to={~p"/settings/instance/boundaries/acl"}
+                to={~p"/settings/instance/site"}
+                opts={"data-role": "site_studio_link"}
                 class={[
                   "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(false)
                 ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
               >
                 <div class="nav-icon">
                   <#Icon
-                    iconify="ph:lock-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                    iconify="ph:paint-brush-duotone"
+                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(false)]}
                   />
                 </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Instance Permissions")}</span>
+                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(false)]}>{l("Site design")}</span>
               </LinkLive>
-          {/case}
-        </li>
-        </ul>
-      </details>
-    </li>
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "dashboard")}>
+              {#case @selected_tab == "dashboard"}
+                {#match active}
+                  <LinkPatchLive
+                    to={~p"/settings/instance/dashboard"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:house-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Widgets")}</span>
+                  </LinkPatchLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "about")}>
+              {#case @selected_tab == "about"}
+                {#match active}
+                  <LinkPatchLive
+                    to={~p"/settings/instance/about"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:info-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("About")}</span>
+                  </LinkPatchLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "terms")}>
+              {#case @selected_tab == "terms"}
+                {#match active}
+                  <LinkPatchLive
+                    to={~p"/settings/instance/terms"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:file-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Terms / Policies")}</span>
+                  </LinkPatchLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "branding")}>
+              {#case @selected_tab == "branding"}
+                {#match active}
+                  <LinkPatchLive
+                    to={~p"/settings/instance/branding"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:sign-in-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Branding")}</span>
+                  </LinkPatchLive>
+              {/case}
+            </li>
+          </ul>
+        </details>
+      </li>
 
-    <li class="w-full mt-5 first:mt-0">
-      <details open class="w-full overflow-hidden">
-        <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
-          <span>{l("Pages")}</span>
-        </summary>
-        <ul class="ms-0 ps-0 before:hidden whitespace-normal">
+      <li class="w-full mt-5 first:mt-0">
+        <details open class="w-full overflow-hidden">
+          <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
+            <span>{l("Members")}</span>
+          </summary>
+          <ul class="ms-0 ps-0 before:hidden whitespace-normal">
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "invites")}>
+              {#case @selected_tab == "invites"}
+                {#match active}
+                  <LinkPatchLive
+                    module={maybe_component(Bonfire.Invite.Links, @__context__)}
+                    to={~p"/settings/instance/invites"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:envelope-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Invites")}</span>
+                  </LinkPatchLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "mods")}>
+              {#case @selected_tab == "mods"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/mods"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:shield-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Instance Moderators")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "admins")}>
+              {#case @selected_tab == "admins"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/admins"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:identification-card-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Instance Admins")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "suggested_profiles")}>
+              {#case @selected_tab == "suggested_profiles"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/suggested_profiles"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:user-plus-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Suggested Profiles")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "members")}>
+              {#case @selected_tab == "members"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/members"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:users-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Instance members")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "remote_users")}>
+              {#case @selected_tab == "remote_users"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/remote_users"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:globe-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Known remote users")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "remote_instances")}>
+              {#case @selected_tab == "remote_instances"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/remote_instances"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:globe-hemisphere-east-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Known remote instances")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+          </ul>
+        </details>
+      </li>
 
-        {!-- the site design Studio is its own full-screen page, so a plain link (a full navigation) rather than a patch --}
-        <li :if={Bonfire.Common.Settings.can_configure_instance?(@__context__)}>
-          <LinkLive
-            to={~p"/settings/instance/site"}
-            opts={"data-role": "site_studio_link"}
-            class={[
-              "nav-row transition-colors duration-150",
-              Bonfire.UI.Common.LinkWidgetLive.active_link_class(false)
-            ]}
-          >
-            <div class="nav-icon">
-              <#Icon
-                iconify="ph:paint-brush-duotone"
-                class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(false)]}
-              />
-            </div>
-            <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(false)]}>{l("Site design")}</span>
-          </LinkLive>
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "dashboard")}>
-          {#case @selected_tab == "dashboard"}
-            {#match active}
-              <LinkPatchLive
-                to={~p"/settings/instance/dashboard"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:house-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Widgets")}</span>
-              </LinkPatchLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "about")}>
-          {#case @selected_tab == "about"}
-            {#match active}
-              <LinkPatchLive
-                to={~p"/settings/instance/about"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:info-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("About")}</span>
-              </LinkPatchLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "terms")}>
-          {#case @selected_tab == "terms"}
-            {#match active}
-              <LinkPatchLive
-                to={~p"/settings/instance/terms"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:file-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Terms / Policies")}</span>
-              </LinkPatchLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "branding")}>
-          {#case @selected_tab == "branding"}
-            {#match active}
-              <LinkPatchLive
-                to={~p"/settings/instance/branding"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:sign-in-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Branding")}</span>
-              </LinkPatchLive>
-          {/case}
-        </li>
-        </ul>
-      </details>
-    </li>
+      <li class="w-full mt-5 first:mt-0">
+        <details open class="w-full overflow-hidden">
+          <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
+            <span>{l("Extensions")}</span>
+          </summary>
+          <ul class="ms-0 ps-0 before:hidden whitespace-normal">
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "extensions")}>
+              {#case @selected_tab == "extensions"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/extensions"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:toggle-right-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Configure Extensions")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+            {!-- links to each extension's own settings, a tab nobody declared --}
+            <Bonfire.UI.Me.ExtensionsSidebarSettingsNavLive
+              :if={Bonfire.UI.Me.InstanceSettings.default_access(@__context__)}
+              page={@page}
+              selected_tab={@selected_tab}
+              scope={:instance}
+            />
+          </ul>
+        </details>
+      </li>
 
-    <li class="w-full mt-5 first:mt-0">
-      <details open class="w-full overflow-hidden">
-        <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
-          <span>{l("Members")}</span>
-        </summary>
-        <ul class="ms-0 ps-0 before:hidden whitespace-normal">
+      <li class="w-full mt-5 first:mt-0">
+        <details open class="w-full overflow-hidden">
+          <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
+            <span>{l("Safety")}</span>
+          </summary>
+          <ul class="ms-0 ps-0 before:hidden whitespace-normal">
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "safety")}>
+              {#case @selected_tab == "safety"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/safety"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:shield-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Safety Defaults")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "flags") &&
+              extension_enabled?(:bonfire_ui_moderation, @__context__)}>
+              {#case @selected_tab == "flags"}
+                {#match active}
+                  <LinkPatchLive
+                    to={~p"/settings/instance/flags"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:flag-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Flagged by users")}</span>
+                  </LinkPatchLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "blocked")}>
+              {#case @selected_tab == "blocked"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/boundaries/blocked"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:prohibit-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Blocked instance-wide")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "ghosted")}>
+              {#case @selected_tab == "ghosted"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/boundaries/ghosted"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:ghost-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Ghosted instance-wide")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "silenced")}>
+              {#case @selected_tab == "silenced"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/boundaries/silenced"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:speaker-simple-slash-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Silenced instance-wide")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "blocks_import")}>
+              {#case @selected_tab == "blocks_import"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/blocks_import"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:tray-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Import block lists")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "blocks_export")}>
+              {#case @selected_tab == "blocks_export"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/blocks_export"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:arrow-square-out-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Export block lists")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+          </ul>
+        </details>
+      </li>
 
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "invites")}>
-          {#case @selected_tab == "invites"}
-            {#match active}
-              <LinkPatchLive
-                module={maybe_component(Bonfire.Invite.Links, @__context__)}
-                to={~p"/settings/instance/invites"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:envelope-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Invites")}</span>
-              </LinkPatchLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "mods")}>
-          {#case @selected_tab == "mods"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/mods"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:shield-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Instance Moderators")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "admins")}>
-          {#case @selected_tab == "admins"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/admins"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:identification-card-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Instance Admins")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "suggested_profiles")}>
-          {#case @selected_tab == "suggested_profiles"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/suggested_profiles"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:user-plus-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Suggested Profiles")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "members")}>
-          {#case @selected_tab == "members"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/members"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:users-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Instance members")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "remote_users")}>
-          {#case @selected_tab == "remote_users"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/remote_users"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:globe-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Known remote users")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "remote_instances")}>
-          {#case @selected_tab == "remote_instances"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/remote_instances"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:globe-hemisphere-east-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Known remote instances")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        </ul>
-      </details>
-    </li>
+      <li class="w-full mt-5 first:mt-0">
+        <details open class="w-full overflow-hidden">
+          <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
+            <span>{l("Instance Boundaries")}</span>
+          </summary>
+          <ul class="ms-0 ps-0 before:hidden whitespace-normal">
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "circles")}>
+              {#case @selected_tab == "circles"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/boundaries/circles"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:circle-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Instance Circles")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "roles")}>
+              {#case @selected_tab == "roles"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/boundaries/roles"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:users-three-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Instance Roles")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "acls")}>
+              {#case @selected_tab == "acls"}
+                {#match active}
+                  <LinkLive
+                    to={~p"/settings/instance/boundaries/acls"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:shield-check-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Boundary Presets")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+          </ul>
+        </details>
+      </li>
 
-    <li class="w-full mt-5 first:mt-0">
-      <details open class="w-full overflow-hidden">
-        <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
-          <span>{l("Extensions")}</span>
-        </summary>
-        <ul class="ms-0 ps-0 before:hidden whitespace-normal">
-
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "extensions")}>
-          {#case @selected_tab == "extensions"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/extensions"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:toggle-right-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Configure Extensions")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        {!-- links to each extension's own settings, a tab nobody declared --}
-        <Bonfire.UI.Me.ExtensionsSidebarSettingsNavLive
-          :if={Bonfire.UI.Me.InstanceSettings.default_access(@__context__)}
-          page={@page}
-          selected_tab={@selected_tab}
-          scope={:instance}
-        />
-        </ul>
-      </details>
-    </li>
-
-    <li class="w-full mt-5 first:mt-0">
-      <details open class="w-full overflow-hidden">
-        <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
-          <span>{l("Safety")}</span>
-        </summary>
-        <ul class="ms-0 ps-0 before:hidden whitespace-normal">
-
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "safety")}>
-          {#case @selected_tab == "safety"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/safety"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:shield-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Safety Defaults")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "flags") &&
-          extension_enabled?(:bonfire_ui_moderation, @__context__)}>
-          {#case @selected_tab == "flags"}
-            {#match active}
-              <LinkPatchLive
-                to={~p"/settings/instance/flags"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:flag-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Flagged by users")}</span>
-              </LinkPatchLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "blocked")}>
-          {#case @selected_tab == "blocked"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/boundaries/blocked"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:prohibit-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Blocked instance-wide")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "ghosted")}>
-          {#case @selected_tab == "ghosted"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/boundaries/ghosted"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:ghost-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Ghosted instance-wide")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "silenced")}>
-          {#case @selected_tab == "silenced"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/boundaries/silenced"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:speaker-simple-slash-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Silenced instance-wide")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "blocks_import")}>
-          {#case @selected_tab == "blocks_import"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/blocks_import"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:tray-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Import block lists")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "blocks_export")}>
-          {#case @selected_tab == "blocks_export"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/blocks_export"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:arrow-square-out-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Export block lists")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        </ul>
-      </details>
-    </li>
-
-    <li class="w-full mt-5 first:mt-0">
-      <details open class="w-full overflow-hidden">
-        <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
-          <span>{l("Instance Boundaries")}</span>
-        </summary>
-        <ul class="ms-0 ps-0 before:hidden whitespace-normal">
-
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "circles")}>
-          {#case @selected_tab == "circles"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/boundaries/circles"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:circle-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Instance Circles")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "roles")}>
-          {#case @selected_tab == "roles"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/boundaries/roles"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:users-three-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Instance Roles")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "acls")}>
-          {#case @selected_tab == "acls"}
-            {#match active}
-              <LinkLive
-                to={~p"/settings/instance/boundaries/acls"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:shield-check-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Boundary Presets")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        </ul>
-      </details>
-    </li>
-
-    <li class="w-full mt-5 first:mt-0">
-      <details open class="w-full overflow-hidden">
-        <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
-          <span>{l("Advanced")}</span>
-        </summary>
-        <ul class="ms-0 ps-0 before:hidden whitespace-normal">
-
-        <li :if={Bonfire.Federate.ActivityPub.federating?() &&
-          Bonfire.UI.Me.InstanceSettings.access(@__context__, "federation_status")}>
-          {#case @selected_tab == "federation_status"}
-            {#match active}
-              <LinkPatchLive
-                to={~p"/settings/instance/federation_status"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:globe-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Federation status")}</span>
-              </LinkPatchLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.Federate.ActivityPub.allowlist_only?() &&
-          Bonfire.UI.Me.InstanceSettings.access(@__context__, "remote_allow_list")}>
-          {#case @selected_tab == "remote_allow_list"}
-            {#match active}
-              <LinkPatchLive
-                to={~p"/settings/instance/remote_allow_list"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:list-checks-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Federation allowlist")}</span>
-              </LinkPatchLive>
-          {/case}
-        </li>
-        <li :if={extension_enabled?(:bonfire_fasp, @__context__) and
-          Bonfire.Common.Settings.can_configure_instance?(@__context__)}>
-          {#case @selected_tab == "fasp_client"}
-            {#match active}
-              <LinkLive
-                to="/fasp/services/used"
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:plugs-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Services we use")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        <li :if={extension_enabled?(:bonfire_fasp, @__context__) and
-          Bonfire.Common.Settings.can_configure_instance?(@__context__)}>
-          {#case @selected_tab == "fasp_provider"}
-            {#match active}
-              <LinkLive
-                to="/fasp/services/provided"
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:plugs-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Services we provide")}</span>
-              </LinkLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "import_status")}>
-          {#case @selected_tab == "import_status"}
-            {#match active}
-              <LinkPatchLive
-                to={~p"/settings/instance/import_status"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:clock-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Import status")}</span>
-              </LinkPatchLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "code")}>
-          {#case @selected_tab == "code"}
-            {#match active}
-              <LinkPatchLive
-                to={~p"/settings/instance/code"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:book-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Libraries & Licences")}</span>
-              </LinkPatchLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "emojis")}>
-          {#case @selected_tab == "emojis"}
-            {#match active}
-              <LinkPatchLive
-                to={~p"/settings/instance/emojis"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:smiley-wink-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Custom emoji")}</span>
-              </LinkPatchLive>
-          {/case}
-        </li>
-        <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "config_settings_registry") &&
-          module_enabled?(Bonfire.Me.SharedUsers, @__context__) &&
-          Settings.get(:experimental_features_enabled, false,
-            context: @__context__,
-            name: l("Experimental Features"),
-            description: l("Try features that work but are still being tested.")
-          )}>
-          {#case @selected_tab == "config_settings_registry"}
-            {#match active}
-              <LinkPatchLive
-                to={~p"/settings/instance/config_settings_registry"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:gear-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Extra settings")}</span>
-              </LinkPatchLive>
-          {/case}
-        </li>
-        <li :if={Config.env() == :dev && Bonfire.UI.Me.InstanceSettings.access(@__context__, "icons")}>
-          {#case @selected_tab == "icons"}
-            {#match active}
-              <LinkPatchLive
-                to={~p"/settings/instance/icons"}
-                class={[
-                  "nav-row transition-colors duration-150",
-                  Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
-                ]}
-                opts={if active, do: ["aria-current": "page"], else: []}
-              >
-                <div class="nav-icon">
-                  <#Icon
-                    iconify="ph:eye-duotone"
-                    class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
-                  />
-                </div>
-                <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Icons")}</span>
-              </LinkPatchLive>
-          {/case}
-        </li>
-        </ul>
-      </details>
-    </li>
+      <li class="w-full mt-5 first:mt-0">
+        <details open class="w-full overflow-hidden">
+          <summary class="relative !pl-3 text-xs font-normal uppercase tracking-wide text-base-content hover:!bg-transparent">
+            <span>{l("Advanced")}</span>
+          </summary>
+          <ul class="ms-0 ps-0 before:hidden whitespace-normal">
+            <li :if={Bonfire.Federate.ActivityPub.federating?() &&
+              Bonfire.UI.Me.InstanceSettings.access(@__context__, "federation_status")}>
+              {#case @selected_tab == "federation_status"}
+                {#match active}
+                  <LinkPatchLive
+                    to={~p"/settings/instance/federation_status"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:globe-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Federation status")}</span>
+                  </LinkPatchLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.Federate.ActivityPub.allowlist_only?() &&
+              Bonfire.UI.Me.InstanceSettings.access(@__context__, "remote_allow_list")}>
+              {#case @selected_tab == "remote_allow_list"}
+                {#match active}
+                  <LinkPatchLive
+                    to={~p"/settings/instance/remote_allow_list"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:list-checks-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Federation allowlist")}</span>
+                  </LinkPatchLive>
+              {/case}
+            </li>
+            <li :if={extension_enabled?(:bonfire_fasp, @__context__) and
+              Bonfire.Common.Settings.can_configure_instance?(@__context__)}>
+              {#case @selected_tab == "fasp_client"}
+                {#match active}
+                  <LinkLive
+                    to="/fasp/services/used"
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:plugs-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Services we use")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+            <li :if={extension_enabled?(:bonfire_fasp, @__context__) and
+              Bonfire.Common.Settings.can_configure_instance?(@__context__)}>
+              {#case @selected_tab == "fasp_provider"}
+                {#match active}
+                  <LinkLive
+                    to="/fasp/services/provided"
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:plugs-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Services we provide")}</span>
+                  </LinkLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "import_status")}>
+              {#case @selected_tab == "import_status"}
+                {#match active}
+                  <LinkPatchLive
+                    to={~p"/settings/instance/import_status"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:clock-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Import status")}</span>
+                  </LinkPatchLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "code")}>
+              {#case @selected_tab == "code"}
+                {#match active}
+                  <LinkPatchLive
+                    to={~p"/settings/instance/code"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:book-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Libraries & Licences")}</span>
+                  </LinkPatchLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "emojis")}>
+              {#case @selected_tab == "emojis"}
+                {#match active}
+                  <LinkPatchLive
+                    to={~p"/settings/instance/emojis"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:smiley-wink-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Custom emoji")}</span>
+                  </LinkPatchLive>
+              {/case}
+            </li>
+            <li :if={Bonfire.UI.Me.InstanceSettings.access(@__context__, "config_settings_registry") &&
+              module_enabled?(Bonfire.Me.SharedUsers, @__context__) &&
+              Settings.get(:experimental_features_enabled, false,
+                context: @__context__,
+                name: l("Experimental Features"),
+                description: l("Try features that work but are still being tested.")
+              )}>
+              {#case @selected_tab == "config_settings_registry"}
+                {#match active}
+                  <LinkPatchLive
+                    to={~p"/settings/instance/config_settings_registry"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:gear-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Extra settings")}</span>
+                  </LinkPatchLive>
+              {/case}
+            </li>
+            <li :if={Config.env() == :dev && Bonfire.UI.Me.InstanceSettings.access(@__context__, "icons")}>
+              {#case @selected_tab == "icons"}
+                {#match active}
+                  <LinkPatchLive
+                    to={~p"/settings/instance/icons"}
+                    class={[
+                      "nav-row transition-colors duration-150",
+                      Bonfire.UI.Common.LinkWidgetLive.active_link_class(active)
+                    ]}
+                    opts={if active, do: ["aria-current": "page"], else: []}
+                  >
+                    <div class="nav-icon">
+                      <#Icon
+                        iconify="ph:eye-duotone"
+                        class={["size-5", Bonfire.UI.Common.LinkWidgetLive.active_icon_class(active)]}
+                      />
+                    </div>
+                    <span class={["nav-label", Bonfire.UI.Common.LinkWidgetLive.active_label_class(active)]}>{l("Icons")}</span>
+                  </LinkPatchLive>
+              {/case}
+            </li>
+          </ul>
+        </details>
+      </li>
+    {/if}
   </ul>
 </div>

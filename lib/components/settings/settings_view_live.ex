@@ -15,6 +15,7 @@ defmodule Bonfire.UI.Me.SettingsViewLive do
   data computed_for, :any, default: nil
   data category_declaration, :list, default: []
   data rows, :list, default: []
+  data sections, :list, default: []
 
   def update(assigns, socket) do
     socket = assign(socket, assigns)
@@ -25,12 +26,23 @@ defmodule Bonfire.UI.Me.SettingsViewLive do
     if socket.assigns[:computed_for] == key do
       {:ok, socket}
     else
+      page = Bonfire.Common.ConfigSettingsRegistry.in_page(category, scope, socket: socket)
+
       {:ok,
        assign(socket,
          computed_for: key,
          category_declaration: Bonfire.Common.ConfigSettingsRegistry.category(category),
-         rows: Bonfire.Common.ConfigSettingsRegistry.in_category(category, scope, socket: socket)
+         rows: page.rows,
+         sections: page.sections
        )}
+    end
+  end
+
+  @doc "The row a search result links to (`highlight` in the URL's params, kept in the context on every patch), as its `Bonfire.UI.Common.DeclaredSettingLive.dom_id/1`; `nil` when there is none or it isn't text."
+  def highlight(context) do
+    case e(context, :current_params, "highlight", nil) do
+      id when is_binary(id) and id != "" -> id
+      _ -> nil
     end
   end
 
@@ -53,6 +65,42 @@ defmodule Bonfire.UI.Me.SettingsViewLive do
     end)
     |> Enum.map(fn {slug, declaration} -> {slug, declaration[:name]} end)
     |> Enum.sort_by(fn {_slug, name} -> to_string(name) end)
+  end
+
+  @doc """
+  What the settings sidebars show of the declared categories at a `scope`: `Bonfire.Common.ConfigSettingsRegistry.nav_categories/2`, kept to the pages `access` (a function of the slug) lets the viewer open and, while a term is searched, to those holding a result (`Bonfire.UI.Me.SettingsSearchLive.filter_nav/2`, which also decides whether one is on), a heading left with no page dropped.
+  """
+  def nav_items(scope, context, access \\ fn _slug -> true end) do
+    tree = Bonfire.Common.ConfigSettingsRegistry.category_tree()
+
+    found =
+      tree
+      |> Map.keys()
+      |> Enum.map(&{&1, nil})
+      |> Bonfire.UI.Me.SettingsSearchLive.filter_nav(context)
+      |> Enum.map(fn {slug, _} -> slug end)
+
+    # a page holds a result when the category of the result is the page or sits below it
+    shown? = fn slug ->
+      !!access.(slug) and Enum.any?(found, &(slug in (tree[&1][:path] || [&1])))
+    end
+
+    show_page = fn page ->
+      if shown?.(page.slug),
+        do: %{page | sub_pages: Enum.filter(page.sub_pages, &shown?.(&1.slug))}
+    end
+
+    Bonfire.Common.ConfigSettingsRegistry.nav_categories(scope)
+    |> Enum.flat_map(fn
+      %{kind: :heading, pages: pages} = heading ->
+        case Enum.flat_map(pages, &List.wrap(show_page.(&1))) do
+          [] -> []
+          pages -> [%{heading | pages: pages}]
+        end
+
+      page ->
+        List.wrap(show_page.(page))
+    end)
   end
 
   @doc "A declared category's name, translated, for a tab slug, to title its page; `nil` when the slug names no declared category."

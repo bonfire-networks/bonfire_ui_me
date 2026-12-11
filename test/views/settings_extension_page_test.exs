@@ -154,7 +154,7 @@ defmodule Bonfire.UI.Me.SettingsExtensionPageTest do
       conn(user: fake_user!(account), account: account)
       |> visit("/settings/user/search?q=#{URI.encode_www_form("without a category")}")
       |> assert_has(
-        "#settings_search_results a[href='/settings/user/#{app}##{row_id(@no_category)}']"
+        "#settings_search_results a[href='/settings/user/#{app}?highlight=#{row_id(@no_category)}#highlighted']"
       )
     end
   end
@@ -209,7 +209,7 @@ defmodule Bonfire.UI.Me.SettingsExtensionPageTest do
       conn(user: fake_admin!(account), account: account)
       |> visit("/settings/instance/search?q=#{URI.encode_www_form("Probe instance flag")}")
       |> assert_has(
-        "#settings_search_results a[href='/settings/instance/#{app}##{row_id([:ext_page_probe, :instance_only])}']"
+        "#settings_search_results a[href='/settings/instance/#{app}?highlight=#{row_id([:ext_page_probe, :instance_only])}#highlighted']"
       )
     end
   end

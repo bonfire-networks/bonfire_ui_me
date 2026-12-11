@@ -1,8 +1,8 @@
 <div data-role="generated_settings" data-category={@category}>
   {!-- the category's name is already the page title (h1), so only its description shows here --}
-  <p :if={@category_declaration[:description]} class="p-4 text-sm text-muted max-w-prose">{@category_declaration[:description]}</p>
+  <p :if={@category_declaration[:description]} class="p-4 text-base text-muted max-w-prose">{@category_declaration[:description]}</p>
 
-  {#if @rows == []}
+  {#if @rows == [] and @sections == []}
     {!-- a typed-in URL can still reach a scope with no rows --}
     <div data-role="empty_settings">
       {!-- TODO: final wording --}
@@ -12,15 +12,23 @@
       />
     </div>
   {#else}
-    <div class="divide-hair divide-divider">
+    <div :if={@rows != []} class="divide-hair divide-divider">
       {#for {keys, declaration, access} <- @rows}
         <Bonfire.UI.Common.DeclaredSettingLive
           keys={keys}
           declaration={declaration}
           scope={@scope}
           read_only={access == :read}
+          highlight={highlight(@__context__)}
         />
       {/for}
     </div>
+    <Bonfire.UI.Me.SettingsSectionsLive
+      :if={@sections != []}
+      sections={@sections}
+      scope={@scope}
+      level={3}
+      highlight={highlight(@__context__)}
+    />
   {/if}
 </div>

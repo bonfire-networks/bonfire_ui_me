@@ -217,6 +217,7 @@
         <Bonfire.UI.Me.SettingsSearchLive
           id="settings_search_results_page"
           term={@search_term}
+          found={@search_results}
           scope={:instance}
         />
       {#match _}
