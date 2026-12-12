@@ -19,6 +19,9 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
       :max_upload_size,
       :max_user_video_file_size,
       :max_image_megapixels,
+      :max_image_aspect_ratio,
+      # how many times its pixels a post image's `max` may have to be reused as the default file
+      :max_reuse_pixel_factor,
       # post images, banner and video thumbnail (width and height each), avatar and instance icon, emoji
       :max_width,
       :max_height,
@@ -264,6 +267,51 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
       )
       |> assert_has(row(keys_ending(:registration, :show_to)))
       |> refute_has(row(keys_ending(:registration, :show_to)) <> " select")
+    end
+  end
+
+  describe "the reuse factor of post images" do
+    test "an admin sees it in the image sizes group of the media page, and setting it to 1 makes a 600 by 800 post image two files",
+         %{account: account} do
+      keys = [:bonfire_files, :max_reuse_pixel_factor]
+      row_keys = Bonfire.Common.Config.keys_tree(keys)
+      restore_on_exit(keys, :bonfire_files)
+
+      admin = fake_admin!(account)
+      on_exit(fn -> File.rm_rf!("data/uploads/#{admin.id}") end)
+      conn = conn(user: admin, account: account)
+
+      conn
+      |> visit("/settings/instance/media")
+      |> wait_async()
+      |> assert_has(row(row_keys) <> " input[type=number][step=any][min='1']")
+
+      {:ok, view, _html} = live(conn, "/settings/instance/media")
+
+      view
+      |> element(row(row_keys))
+      |> render_change(
+        row_keys
+        |> Bonfire.Common.Settings.LiveHandler.input_name()
+        |> Enum.join()
+        |> Kernel.<>("=1")
+        |> Plug.Conn.Query.decode()
+      )
+
+      assert Bonfire.Common.Config.get(keys, nil) == 1.0
+
+      path = Path.join(System.tmp_dir!(), "reuse_#{System.unique_integer([:positive])}.png")
+      on_exit(fn -> File.rm(path) end)
+      Image.new!(600, 800, color: [10, 120, 200]) |> Image.write!(path)
+
+      assert {:ok, _} =
+               Bonfire.Files.upload(Bonfire.Files.ImageUploader, admin, %{
+                 path: path,
+                 filename: "pic.png"
+               })
+
+      assert [_, _] =
+               Path.wildcard("data/uploads/#{admin.id}/**/*") |> Enum.filter(&File.regular?/1)
     end
   end
 

@@ -121,6 +121,7 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.InstanceTuningLive do
       value =
         System.get_env(env) ||
           repo_config_value(Keyword.get(spec, :repo_key)) ||
+          config_value(Keyword.get(spec, :config_key)) ||
           Keyword.get(spec, :display_default) ||
           l("auto-detected")
 
@@ -142,6 +143,16 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.InstanceTuningLive do
     if is_nil(value) or Enum.any?(choices, fn {v, _} -> v == value end),
       do: choices,
       else: choices ++ [{value, l("current: %{value}", value: value)}]
+  end
+
+  # the value in effect in Config (eg. one computed at boot), for a read-only knob with a `config_key`
+  defp config_value(nil), do: nil
+
+  defp config_value(key) do
+    case Bonfire.Common.Config.get(key) do
+      nil -> nil
+      value -> to_string(value)
+    end
   end
 
   defp repo_config_value(nil), do: nil

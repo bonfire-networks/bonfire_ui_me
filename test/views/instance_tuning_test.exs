@@ -103,4 +103,15 @@ defmodule Bonfire.UI.Me.InstanceTuningTest do
     assert InstanceTuning.current_preset() == :custom
     assert InstanceTuning.current_knobs()[:work_mem] == 32
   end
+
+  test "the read-only Cache size row shows the effective cap from Config", %{conn: conn} do
+    Config.put(:cache_max_entries, 7_777)
+    on_exit(fn -> Config.delete(:cache_max_entries) end)
+
+    conn
+    |> visit(@path)
+    |> wait_async()
+    |> assert_has("[data-role=tuning_boot_row]", text: "Cache size")
+    |> assert_has("[data-role=tuning_boot_row]", text: "7777")
+  end
 end
