@@ -452,6 +452,47 @@ defmodule Bonfire.UI.Me.SettingsTest do
     end
   end
 
+  describe "Hours" do
+    test "the Appearance page shows the hour cycle choice, on the locale's own by default", %{
+      conn: conn
+    } do
+      row_id = Bonfire.UI.Common.DeclaredSettingLive.dom_id(appearance_keys(:hour_cycle))
+
+      {:ok, view, _html} = live(conn, "/settings/user/appearance")
+
+      assert has_element?(view, "select##{row_id} option[value=locale][selected]")
+      assert has_element?(view, "select##{row_id} option[value=h12]")
+      assert has_element?(view, "select##{row_id} option[value=h24]")
+    end
+
+    test "choosing 24 hours saves it", %{conn: conn, alice: alice} do
+      keys = appearance_keys(:hour_cycle)
+      row_id = Bonfire.UI.Common.DeclaredSettingLive.dom_id(keys)
+      {:ok, view, _html} = live(conn, "/settings/user/appearance")
+
+      params =
+        keys
+        |> Bonfire.Common.Settings.LiveHandler.input_name()
+        |> Enum.join()
+        |> Kernel.<>("=h24")
+        |> Plug.Conn.Query.decode()
+
+      view
+      |> element("form[data-scope=#{row_id}]")
+      |> render_change(params)
+
+      alice = Bonfire.Common.Repo.maybe_preload(alice, :settings, force: true)
+
+      assert "h24" ==
+               [:ui, :hour_cycle]
+               |> Bonfire.Common.Settings.get(nil, current_user: alice, one_scope_only: true)
+               |> to_string()
+
+      {:ok, refreshed_view, _html} = live(conn, "/settings/user/appearance")
+      assert has_element?(refreshed_view, "select##{row_id} option[value=h24][selected]")
+    end
+  end
+
   describe "no accent stored" do
     test "with no accent stored, the accent row shows the theme's own colour as chosen", %{
       conn: conn
