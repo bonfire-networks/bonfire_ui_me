@@ -114,4 +114,57 @@ defmodule Bonfire.UI.Me.InstanceTuningTest do
     |> assert_has("[data-role=tuning_boot_row]", text: "Cache size")
     |> assert_has("[data-role=tuning_boot_row]", text: "7777")
   end
+
+  describe "reset to defaults" do
+    setup do
+      {:ok, _} =
+        Bonfire.Common.Settings.put([InstanceTuning, :preset], :eco,
+          scope: :instance,
+          skip_boundary_check: true
+        )
+
+      assert InstanceTuning.current_preset() == :eco
+      :ok
+    end
+
+    test "an admin puts the preset back to the default", %{conn: conn} do
+      reset_on_page(conn)
+    end
+
+    test "a member whose role holds :configure, without the admin flag, puts the preset back to the default" do
+      account = fake_account!()
+      user = Bonfire.Me.Fake.instance_role!(fake_user!(account), :configure)
+
+      reset_on_page(conn(user: user, account: account))
+    end
+
+    test "a member whose role holds another verb can't reset, even by sending the event" do
+      account = fake_account!()
+      user = Bonfire.Me.Fake.instance_role!(fake_user!(account), :edit)
+
+      conn(user: user, account: account)
+      |> visit(@path)
+      |> wait_async()
+      |> unwrap(fn view ->
+        render_click(view, "Bonfire.Common.Settings:calm_reset", %{
+          "module" => "Bonfire.Common.Settings.Calm.InstanceTuning"
+        })
+      end)
+      |> assert_has("[role=alert]", text: "Sorry, you cannot change these settings")
+
+      assert InstanceTuning.current_preset() == :eco
+    end
+  end
+
+  # clicks the tuning section's reset as `conn`'s user, and checks the preset is back to the default
+  defp reset_on_page(conn) do
+    conn
+    |> visit(@path)
+    |> wait_async()
+    |> within("[data-role=instance_tuning]", fn session ->
+      click_button(session, "[data-role=calm_reset]", "Reset to defaults")
+    end)
+
+    assert InstanceTuning.current_preset() == :default
+  end
 end

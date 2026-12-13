@@ -637,7 +637,7 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       assert stored_links() == [{"Start", "https://example.org/start"}]
     end
 
-    test "the About tab's editor stops at the same six", %{admin_conn: admin_conn} do
+    test "the Identity page's editor stops at the same six", %{admin_conn: admin_conn} do
       Bonfire.Common.Settings.put(
         @links,
         for(i <- 1..6, do: %{name: "Link #{i}", url: "https://example.org/#{i}"}),
@@ -645,9 +645,12 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
         skip_boundary_check: true
       )
 
-      {:ok, view, _html} = live(admin_conn, "/settings/instance/about")
+      {:ok, view, _html} = live(admin_conn, "/settings/instance/identity")
 
-      assert has_element?(view, "#instance_welcome_links_editor [data-role=add_link][disabled]")
+      editor =
+        Bonfire.UI.Common.DeclaredSettingLive.dom_id(Bonfire.Common.Config.keys_tree(@links))
+
+      assert has_element?(view, "##{editor} [data-role=add_link][disabled]")
     end
   end
 

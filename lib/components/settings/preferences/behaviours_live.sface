@@ -5,28 +5,6 @@
   </div>
 
   <div class="divide-hair divide-divider">
-    <div x-data="{open: false}" class="p-4">
-      <div x-on:click="open = !open" class="flex items-center justify-between gap-4 cursor-pointer">
-        <div class="flex flex-col gap-1">
-          <div class="text-sm font-medium">{l("Theme")}</div>
-          <div class="text-sm font-normal text-muted">{l("Customise the look and feel")}</div>
-        </div>
-
-        <button type="button" x-cloak class="btn btn-circle btn-sm btn-ghost" x-show="open">
-          <#Icon iconify="carbon:chevron-down" class="size-4 text-muted" />
-        </button>
-        <button type="button" class="btn btn-circle btn-sm btn-ghost" x-show="!open">
-          <#Icon iconify="carbon:chevron-up" class="size-4 text-muted" />
-        </button>
-      </div>
-      <div x-show="open" x-cloak x-collapse>
-        <form data-scope="set_theme" name="settings" phx-change="Bonfire.Common.Settings:set">
-          <input name="scope" value={@scope} type="hidden">
-          <Bonfire.UI.Common.ChangeThemesLive scope={@scope} />
-        </form>
-      </div>
-    </div>
-
     {!-- these settings are declared where they are read (category :appearance), and edited on the page generated from those declarations (`Bonfire.UI.Me.SettingsViewLive`) --}
     <div class="p-4">
       <LinkLive
@@ -35,62 +13,11 @@
       >
         <div class="flex flex-col gap-0.5">
           <div class="text-sm font-medium">{l("Appearance settings")}</div>
-          <div class="text-sm text-muted">{l("Interface preset, font, icon style, autoplay of media and animal avatars")}</div>
+          <div class="text-sm text-muted">{l("Theme, interface preset, font, icon style, wording, language, date format, autoplay of media and animal avatars")}</div>
         </div>
         <#Icon iconify="ph:caret-right" class="size-4 text-muted shrink-0" />
       </LinkLive>
     </div>
-
-    <Bonfire.UI.Common.VocabularySettingsLive scope={@scope} scoped={@scoped} />
-
-    <div class="p-4">
-      <form data-scope="set_language" name="settings" phx-change="Bonfire.Common.Settings:set_locale">
-        <label class="flex items-center justify-between gap-4">
-          <div class="flex flex-col gap-1">
-            <div class="text-sm font-medium">{l("Preferred language")}</div>
-            <div class="text-sm font-normal text-muted max-w-xs">{l("Used for the interface and as default when creating or displaying content.")}</div>
-          </div>
-
-          <input name="scope" value={@scope} type="hidden">
-          <div class="max-w-xs  form-control">
-            <Bonfire.UI.Common.ChangeLocaleLive
-              locale={Settings.get([Bonfire.Common.Localise.Cldr, :default_locale], "en",
-                context: @scoped,
-                name: l("Default Locale"),
-                description: l("The default language locale for the application.")
-              )}
-              scope={@scope}
-            />
-          </div>
-        </label>
-      </form>
-      <div class="mt-6">
-        <Bonfire.UI.Common.ExtraLocalesLive
-          id="extra_locales"
-          extra_locales={Settings.get([Bonfire.Common.Localise, :extra_locales], [],
-            context: @scoped,
-            name: l("Other languages")
-          )}
-          primary_locale={Settings.get([Bonfire.Common.Localise.Cldr, :default_locale], "en", context: @scoped)}
-          scope={@scope}
-        />
-      </div>
-    </div>
-
-    <form
-      class="p-4"
-      data-scope="set_date_format"
-      name="settings"
-      phx-change="Bonfire.Common.Settings:set"
-    >
-      <Bonfire.UI.Common.SettingsSelectLive
-        name={l("Date format")}
-        description={l("Select how to display the date/time of activities")}
-        keys={[:ui, :date_time_format]}
-        options={Keyword.merge([relative: l("Relative")], DatesTimes.available_formats())}
-        scope={@scope}
-      />
-    </form>
 
     {!-- <form data-scope="set_composer" phx-change="Bonfire.Common.Settings:set">
       <Bonfire.UI.Common.SettingsToggleLive
@@ -100,25 +27,6 @@
         scope={@scope}
       />
     </form> --}
-
-    <!-- <form class="p-4" data-scope="set_brand" phx-change="Bonfire.Common.Settings:set">
-      <Bonfire.UI.Common.SettingsToggleLive
-        name="Brand"
-        description={l("Show only the instance logo")}
-        keys={[Bonfire.UI.Common.LogoLive, :only_logo]}
-        scope={@scope}
-      />
-    </form> -->
-
-    <!-- <form class="p-4" data-scope="set_avatar_shape" phx-change="Bonfire.Common.Settings:set">
-      <Bonfire.UI.Common.SettingsToggleLive
-        name="Avatar shape"
-        description={l("Show square avatars")}
-        keys={[Bonfire.UI.Common.AvatarLive, :shape]}
-        scope={@scope}
-        default_value
-      />
-    </form> -->
 
     {!-- <form data-scope="set_hide_actions_on_feed" phx-change="Bonfire.Common.Settings:set">
       <input name="scope" value={@scope} type="hidden">
@@ -163,20 +71,6 @@
         />
       </div>
     </div> --}
-
-    <!-- <form data-scope="time_limit" class="p-4" phx-change="Bonfire.Common.Settings:set">
-      <label for="set_default_time_limit" class="sr-only">{l("Set default time limit")}</label>
-      <Bonfire.UI.Common.SettingsSelectLive
-        keys={[Bonfire.UI.Social.FeedLive, :time_limit]}
-        options={%{1 => l("Day"), 7 => l("Week"), 30 => l("Month"), 365 => l("Year"), 0 => l("All time")}}
-        default_value={nil}
-        name={l("Feed time limit")}
-        description={l(
-          "Select the time limit you want to use by default (can always change in the feed controls options)"
-        )}
-        scope={@scope}
-      />
-    </form> -->
 
     {!-- <div class="p-4">
   <StatelessComponent
@@ -245,7 +139,7 @@
       >
         <div class="flex flex-col gap-0.5">
           <div class="text-sm font-medium">{l("Discussion settings")}</div>
-          <div class="text-sm text-muted">{l("Layout, nesting depth and sorting of discussions, and what shows above replies in feeds")}</div>
+          <div class="text-sm text-muted">{l("Layout, nesting depth and sorting of discussions, how far back feeds go, and what shows above replies in feeds")}</div>
         </div>
         <#Icon iconify="ph:caret-right" class="size-4 text-muted shrink-0" />
       </LinkLive>
@@ -254,49 +148,22 @@
 
   <div class="p-4 type-title text-primary flex items-center gap-4">
     <#Icon iconify="ph:trend-up-duotone" class="size-6" />
-    <span>{l("Curated & Trending topics")}</span>
+    <span>{l("Trending topics")}</span>
   </div>
 
   <div class="divide-hair divide-divider">
-    <!-- if curated tab is enabled, then show the settings for disabling on the user side -->
-
-    <form class="divide-hair divide-divider" phx-change="Bonfire.Common.Settings:set">
-      <input name="scope" value={@scope} type="hidden">
-      {!-- <Bonfire.UI.Common.SettingsToggleLive
-        :if={module_enabled?(Bonfire.Social.Pins, @__context__) and
-          Bonfire.Common.Config.get(
-            [Bonfire.UI.Social.FeedsLive, :curated],
-            false
-          )}
-        name={l("Activate Curated tab")}
-        description={l("By enabling the curated tab it will replace the everything tab in the explore feed")}
-        keys={[Bonfire.UI.Social.FeedsLive, :curated]}
-        scope={@scope}
-      /> --}
-      <div class="p-4">
-        <Bonfire.UI.Common.SettingsToggleLive
-          name={l("Hide trending topics")}
-          description={l("Do not show a list of trending tags or groups")}
-          keys={[:ui, :show_trending_tags, :disabled]}
-          scope={@scope}
-        />
-      </div>
-      <div class="p-4">
-        <Bonfire.UI.Common.Settings.NumberLive
-          scope={@scope}
-          name={l("How many days of activity to include when calculating trending topics")}
-          keys={[:ui, :show_trending_tags, :for_last_x_days]}
-          unit={l("days")}
-        />
-      </div>
-      <div class="p-4">
-        <Bonfire.UI.Common.Settings.NumberLive
-          scope={@scope}
-          name={l("How many trending topics to show")}
-          keys={[:ui, :show_trending_tags, :limit]}
-          unit={l("topics")}
-        />
-      </div>
-    </form>
+    {!-- these settings are declared where bonfire_tag reads them (category :trending), and edited on the page generated from those declarations (`Bonfire.UI.Me.SettingsViewLive`) --}
+    <div class="p-4">
+      <LinkLive
+        to={"/settings/#{@scope || :user}/trending"}
+        class="flex items-center justify-between gap-4"
+      >
+        <div class="flex flex-col gap-0.5">
+          <div class="text-sm font-medium">{l("Trending topics settings")}</div>
+          <div class="text-sm text-muted">{l("Whether the trending topics widget shows, and how it picks them")}</div>
+        </div>
+        <#Icon iconify="ph:caret-right" class="size-4 text-muted shrink-0" />
+      </LinkLive>
+    </div>
   </div>
 </div>

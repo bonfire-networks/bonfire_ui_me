@@ -267,7 +267,7 @@ defmodule Bonfire.UI.Me.SettingsSearchLive do
   def search_path(scope, term), do: "/settings/#{scope}/search?" <> URI.encode_query(q: term)
 
   @doc """
-  Where a result is set: its category's page, scrolled to the setting's row; the page alone when the page draws no row for the setting (its type has no control yet, see `Bonfire.UI.Common.DeclaredSettingLive.widget/1`); for a setting whose category has no page (none, or one nobody declares), the page of the extension that declares it (`/settings/<scope>/<app>`), the same way; `nil` when the setting has no declaring app either.
+  Where a result is set: its category's page, scrolled to the setting's row; the page alone when the page draws no row for the setting (eg. an image edited by hand, see `Bonfire.UI.Common.DeclaredSettingLive.row_widget/1`); for a setting whose category has no page (none, or one nobody declares), the page of the extension that declares it (`/settings/<scope>/<app>`), the same way; `nil` when the setting has no declaring app either.
 
       iex> keys = [:bonfire, :ui, :thread, :max_visual_depth]
       iex> result_path(%{kind: :setting, keys: keys, category: nil, app: :bonfire_files}, :instance) ==
@@ -282,7 +282,7 @@ defmodule Bonfire.UI.Me.SettingsSearchLive do
       ...>   "/settings/user/discussions?highlight=" <> Bonfire.UI.Common.DeclaredSettingLive.dom_id(keys) <> "#highlighted"
       true
 
-      iex> result_path(%{kind: :setting, keys: [:bonfire, :ui, :theme, :instance_name], category: :identity}, :instance)
+      iex> result_path(%{kind: :setting, keys: [:bonfire, :ui, :auth, :logo], category: :identity}, :instance)
       "/settings/instance/identity"
 
       iex> result_path(%{kind: :setting, keys: [:bonfire_common, :x], category: :not_a_declared_category}, :instance)
@@ -311,7 +311,7 @@ defmodule Bonfire.UI.Me.SettingsSearchLive do
 
   defp app_path(_result, _scope), do: nil
 
-  # a row only exists for a type with a control, so the others link to the page they will be set on (decided 8 December 2026)
+  # a setting with no row on its page (one the registry doesn't declare, or an image edited by hand) links to the page alone (decided 8 December 2026)
   defp with_row(path, keys) do
     if row?(keys),
       do: "#{path}?highlight=#{Bonfire.UI.Common.DeclaredSettingLive.dom_id(keys)}#highlighted",
@@ -319,7 +319,9 @@ defmodule Bonfire.UI.Me.SettingsSearchLive do
   end
 
   defp row?(keys) do
-    declaration = Bonfire.Common.ConfigSettingsRegistry.declaration(keys) || []
-    Bonfire.UI.Common.DeclaredSettingLive.widget(keys, declaration[:type]) != nil
+    case Bonfire.Common.ConfigSettingsRegistry.declaration(keys) do
+      nil -> false
+      declaration -> Bonfire.UI.Common.DeclaredSettingLive.row_widget(declaration) != nil
+    end
   end
 end

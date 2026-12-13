@@ -36,6 +36,17 @@ defmodule Bonfire.UI.Me.SettingsNestedSectionsTest do
       page: true
     )
 
+    # two categories each naming the other as parent: neither has a way up to a root
+    Settings.declare_settings_category(:ui_probe_cycle_a,
+      name: l("Probe cycle A"),
+      parent: :ui_probe_cycle_b
+    )
+
+    Settings.declare_settings_category(:ui_probe_cycle_b,
+      name: l("Probe cycle B"),
+      parent: :ui_probe_cycle_a
+    )
+
     def probes do
       Settings.declare_and_get(
         [category: :ui_probe_page, name: l("Page own row"), scopes: [:user], type: :integer],
@@ -58,6 +69,12 @@ defmodule Bonfire.UI.Me.SettingsNestedSectionsTest do
       Settings.declare_and_get(
         [category: :ui_probe_sub, name: l("Sub page row"), scopes: [:user], type: :integer],
         [:ui_probe, :sub],
+        nil
+      )
+
+      Settings.declare_and_get(
+        [category: :ui_probe_cycle_a, name: l("Cycle row"), scopes: [:user], type: :integer],
+        [:ui_probe, :cycle],
         nil
       )
     end
@@ -188,5 +205,17 @@ defmodule Bonfire.UI.Me.SettingsNestedSectionsTest do
       [{keys, _declaration, _access}] = ConfigSettingsRegistry.in_category(category, :user)
       keys
     end
+  end
+
+  test "a category in a parent cycle gets no page of its own" do
+    account = fake_account!()
+    user = fake_user!(account)
+
+    conn(user: user, account: account)
+    |> visit("/settings/user/ui_probe_cycle_a")
+    |> assert_path("/settings/user/ui_probe_cycle_a")
+    |> refute_has("[data-role=generated_settings]")
+    # the extension page renders instead (the slug names no extension, so it has nothing to list)
+    |> assert_has("p", text: "No settings available for this extension.")
   end
 end

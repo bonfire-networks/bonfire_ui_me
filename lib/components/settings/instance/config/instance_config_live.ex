@@ -1,7 +1,7 @@
 defmodule Bonfire.UI.Me.SettingsViewsLive.InstanceConfigLive do
   use Bonfire.UI.Common.Web, :stateless_component
 
-  # most keys on this tab need `:configure`, so instance moderators (`:edit`) see it read-only; the banner and icon, which let them in, are uploaded above the page's fieldset (`InstanceConfigUploadsLive`), as on the branding tab (decided 8 December 2026)
+  # most keys on this tab need `:configure`, so instance moderators (`:edit`) see it read-only; the banner and icon, which let them in, are uploaded on the generated Identity page
   Settings.declare_instance_tab(:configuration, access: [edit: :configure, read: :edit])
 
   prop selected_tab, :any

@@ -46,9 +46,14 @@ defmodule Bonfire.UI.Me.SettingsViewLive do
     end
   end
 
-  @doc "Whether a tab slug names a declared settings category (so the dispatchers render this page for it)."
-  def category?(slug) when is_atom(slug) and not is_nil(slug),
-    do: Map.has_key?(Bonfire.Common.ConfigSettingsRegistry.categories(), slug)
+  @doc "Whether a tab slug names a declared settings category that has a page (so the dispatchers render this page for it): not one in a parent cycle, whose keys show on their extension's page only."
+  def category?(slug) when is_atom(slug) and not is_nil(slug) do
+    Map.has_key?(Bonfire.Common.ConfigSettingsRegistry.categories(), slug) and
+      not Bonfire.Common.ConfigSettingsRegistry.category_in_cycle?(
+        slug,
+        Bonfire.Common.ConfigSettingsRegistry.category_tree()
+      )
+  end
 
   def category?(_), do: false
 

@@ -46,7 +46,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
                )
 
       conn = conn(user: alice, account: account)
-      next = "/settings/user/preferences/appearance"
+      next = "/settings/user/appearance"
 
       conn
       |> visit(next)
@@ -66,7 +66,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
       conn = conn(user: alice, account: account)
 
       conn
-      |> visit("/settings/user/preferences/appearance")
+      |> visit("/settings/user/appearance")
       |> assert_has("#theme-settings-user-follow-button .badge", text: "Active")
       |> refute_has("#theme-settings-user-system-button .badge")
     end
@@ -91,7 +91,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
                )
 
       conn = conn(user: alice, account: account)
-      next = "/settings/user/preferences/appearance"
+      next = "/settings/user/appearance"
 
       conn
       |> visit(next)
@@ -121,12 +121,12 @@ defmodule Bonfire.UI.Me.SettingsTest do
       assert dark in known_themes
     end
 
-    test "the theme mode buttons don't submit the settings form they sit in", %{conn: conn} do
-      # a button without a type submits its form, and this form only has phx-change, so the browser would reload the page
-      session = visit(conn, "/settings/user/preferences/appearance")
+    test "the theme mode buttons don't submit a settings form they sit in", %{conn: conn} do
+      # a button without a type submits its form, and a settings form has only phx-change, so the browser would reload the page (the picker sits in one where a page wraps it, eg. the account page)
+      session = visit(conn, "/settings/user/appearance")
 
       for mode <- ~w(follow dark light system custom) do
-        assert_has(session, "form #theme-settings-user-#{mode}-button[type=button]")
+        assert_has(session, "#theme-settings-user-#{mode}-button[type=button]")
       end
     end
 
@@ -135,13 +135,13 @@ defmodule Bonfire.UI.Me.SettingsTest do
       alice = fake_user!(account)
       conn = conn(user: alice, account: account)
 
-      html = conn |> get("/settings/user/preferences/appearance") |> html_response(200)
+      html = conn |> get("/settings/user/appearance") |> html_response(200)
       [root] = html |> Floki.parse_document!() |> Floki.find("html")
       assert Floki.attribute(root, "data-theme-mode") == ["system"]
     end
 
     test "the custom editor renders every supported colour as inherited", %{conn: conn} do
-      {:ok, view, _html} = live(conn, "/settings/user/preferences/appearance")
+      {:ok, view, _html} = live(conn, "/settings/user/appearance")
 
       view
       |> element("#theme-settings-user-custom-button")
@@ -209,7 +209,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
                  scope: :user
                )
 
-      {:ok, view, _html} = live(conn, "/settings/user/preferences/appearance")
+      {:ok, view, _html} = live(conn, "/settings/user/appearance")
 
       view
       |> element("#theme-settings-user-key-primary button[data-role=open_modal]")
@@ -222,7 +222,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
     end
 
     test "custom radius changes apply immediately and can return to the base theme", %{conn: conn} do
-      {:ok, view, _html} = live(conn, "/settings/user/preferences/appearance")
+      {:ok, view, _html} = live(conn, "/settings/user/appearance")
 
       view
       |> element("#theme-settings-user-custom-button")
@@ -318,12 +318,8 @@ defmodule Bonfire.UI.Me.SettingsTest do
              |> element("span[data-role=locale]")
              |> render() =~ "en"
 
-      next = "/settings/user/preferences/appearance"
-      {:ok, view, _html} = live(conn, next)
-
-      view
-      |> element("form[data-scope=set_language]")
-      |> render_change(%{"Elixir.Bonfire.Common.Localise.Cldr" => %{"default_locale" => "fr"}})
+      {:ok, view, _html} = live(conn, "/settings/user/appearance")
+      language_row_change(view, "fr")
 
       # force a refresh
       {:ok, refreshed_view, _html} = live(conn, "/dashboard")
@@ -340,7 +336,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
     #   account = fake_account!()
     #   alice = fake_user!(account)
     #   conn = conn(user: alice, account: account)
-    #   next = "/settings/user/preferences/appearance"
+    #   next = "/settings/user/appearance"
     #   {:ok, view, _html} = live(conn, next)
 
     #   view
@@ -359,7 +355,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
     #   account = fake_account!()
     #   alice = fake_user!(account)
     #   conn = conn(user: alice, account: account)
-    #   next = "/settings/user/preferences/appearance"
+    #   next = "/settings/user/appearance"
     #   {:ok, view, _html} = live(conn, next)
 
     #   view
@@ -510,8 +506,8 @@ defmodule Bonfire.UI.Me.SettingsTest do
   describe "Wording of blocks" do
     alias Bonfire.Common.Vocabulary
 
-    @user_behaviours "/settings/user/preferences/behaviours"
-    @instance_behaviours "/settings/instance/preferences/behaviours"
+    @user_behaviours "/settings/user/appearance"
+    @instance_behaviours "/settings/instance/appearance"
     @trending_form "form[data-scope=set_wording_trending_tags]"
     @top_discussions_form "form[data-scope=set_wording_top_discussions]"
     # the fields for one's own words, shown once "Custom…" is chosen
@@ -768,12 +764,14 @@ defmodule Bonfire.UI.Me.SettingsTest do
   end
 
   # The instance's banner and description are `:edit` on the instance, which admins and instance moderators hold, not every local user (who holds `:contribute` there through `instance_care`, once `can?(_, _, :instance)` stopped failing for everyone but admins)
+  @identity_path "/settings/instance/identity"
+
   describe "Instance configuration" do
     test "an ordinary local user doesn't get the instance banner upload", %{account: account} do
       user = fake_user!(account)
 
       conn(user: user, account: account)
-      |> visit("/settings/instance/configuration")
+      |> visit(@identity_path)
       |> refute_has("[data-id=upload_banner]")
     end
 
@@ -781,28 +779,30 @@ defmodule Bonfire.UI.Me.SettingsTest do
       moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))
 
       conn(user: moderator, account: account)
-      |> visit("/settings/instance/configuration")
+      |> visit(@identity_path)
       |> assert_has("[data-id=upload_banner]")
+      # not greyed out by the tab's read-only fieldset
+      |> refute_has("fieldset[disabled] [data-id=upload_banner]")
     end
 
     test "an admin does", %{account: account} do
       admin = fake_admin!(account)
 
       conn(user: admin, account: account)
-      |> visit("/settings/instance/configuration")
+      |> visit(@identity_path)
       |> assert_has("[data-id=upload_banner]")
     end
 
-    # a tab naming nothing falls through to the configuration page, uploads included (`instance_settings_live.sface`, `{#match nil}`)
-    test "an admin gets the uploads on a tab that names nothing", %{account: account} do
+    # a tab naming nothing falls through to the configuration page (`instance_settings_live.sface`, `{#match nil}`)
+    test "an admin gets the configuration page on a tab that names nothing", %{account: account} do
       admin = fake_admin!(account)
 
       conn(user: admin, account: account)
       |> visit("/settings/instance/zzqx_names_nothing")
-      |> assert_has("[data-id=upload_banner]")
+      |> assert_has("[data-role=instance_config_categories]")
     end
 
-    # the uploads save through `Settings.put` and its per-key check (`Bonfire.UI.Me.LiveHandlers.Profiles.set_image_setting/5`), so the keys' `access:` must let in the `:edit` the upload is shown for
+    # the uploads save through `Settings.put` and its per-key check (`Bonfire.Common.Settings.LiveHandler.set_image_setting/5`), so the keys' `access:` must let in the `:edit` the upload is shown for
     test "an instance moderator's banner upload is saved", %{account: account} do
       moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))
       assert_instance_upload_saved(moderator, account, :banner, [:ui, :theme, :instance_image])
@@ -819,6 +819,8 @@ defmodule Bonfire.UI.Me.SettingsTest do
     end
 
     test "an admin's sign-in layout is saved", %{account: account} do
+      # "two_panels" is offered by the flavour that lists it (Jacobin's config)
+      Process.put([:bonfire, :ui, :auth_layouts], ["minimal", "two_panels"])
       admin = fake_admin!(account)
       original = Bonfire.Common.Settings.get([:ui, :auth, :layout], nil, :instance)
       on_exit(fn -> Config.put([:ui, :auth, :layout], original) end)
@@ -830,6 +832,28 @@ defmodule Bonfire.UI.Me.SettingsTest do
       assert Bonfire.Common.Settings.get([:ui, :auth, :layout], nil, :instance) == "two_panels"
     end
 
+    test "without a flavour listing it, two panels isn't offered and a stored one reads as minimal",
+         %{account: account} do
+      Process.put([:bonfire, :ui, :auth_layouts], ["minimal"])
+      original = Config.get([:ui, :auth, :layout])
+      on_exit(fn -> Config.put([:ui, :auth, :layout], original) end)
+      Config.put([:ui, :auth, :layout], "two_panels")
+
+      assert Bonfire.UI.Me.AuthLayoutLive.layout() == "minimal"
+
+      conn = conn(user: fake_admin!(account), account: account)
+
+      # one layout leaves nothing to choose: no select, on the Auth tab or the generated Identity page
+      conn
+      |> visit("/settings/instance/branding")
+      |> refute_has("[name='ui[auth][layout]']")
+      |> refute_has("*", text: "Project branding image")
+
+      conn
+      |> visit("/settings/instance/identity")
+      |> refute_has("*", text: "Login / Signup page layout")
+    end
+
     # the mailer reads only the MAIL_* env vars, so a form saving mail settings would change nothing
     test "an admin doesn't get the email configuration, which only env vars set", %{
       account: account
@@ -838,13 +862,12 @@ defmodule Bonfire.UI.Me.SettingsTest do
 
       conn(user: admin, account: account)
       |> visit("/settings/instance/configuration")
-      |> assert_has("[data-id=upload_banner]")
+      |> assert_has("[data-role=instance_config_categories]")
       |> refute_has("input[name*=mail_key]")
       |> refute_has("*", text: "Email Configuration")
     end
   end
 
-  # uploads an image as `user` on the instance configuration page through the upload's label, and checks `keys` now holds a new URL at instance scope
   # the font row is generated from its declaration on the Appearance page (moved from Behaviours), so its form id and input name come from the keys the registry holds
   defp font_keys do
     Bonfire.Common.ConfigSettingsRegistry.in_category(:appearance, :user)
@@ -871,12 +894,12 @@ defmodule Bonfire.UI.Me.SettingsTest do
     |> Plug.Conn.Query.decode()
   end
 
+  # uploads an image as `user` on the instance Identity page through the upload's label, and checks `keys` now holds a new URL at instance scope
   defp assert_instance_upload_saved(
          user,
          account,
          upload,
-         keys,
-         path \\ "/settings/instance/configuration"
+         keys
        ) do
     original = Bonfire.Common.Settings.get(keys, nil, :instance)
     on_exit(fn -> Config.put(keys, original) end)
@@ -890,7 +913,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
       end
 
     conn(user: user, account: account)
-    |> visit("/settings/instance/configuration")
+    |> visit(@identity_path)
     |> within(scope, &PhoenixTest.upload(&1, label, file, exact: false))
 
     stored = Bonfire.Common.Settings.get(keys, nil, :instance)
@@ -907,7 +930,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
 
       admin = fake_admin!(account)
       conn = conn(user: admin, account: account)
-      {:ok, view, _html} = live(conn, "/settings/instance/configuration")
+      {:ok, view, _html} = live(conn, @identity_path)
 
       file =
         Path.expand(
@@ -1384,6 +1407,9 @@ defmodule Bonfire.UI.Me.SettingsTest do
   describe "Instance signup email-domain allowlist" do
     @instance_config_path "/settings/instance/configuration"
     @domains_keys [Bonfire.Me.Accounts, :allowed_email_domains]
+      @domains_path "/settings/instance/registration"
+
+    defp domains_row, do: "##{setting_row_id(@domains_keys)}"
     @passwordless_locked_text "Always on while signups are limited to certain email domains or sign-in services"
 
     setup %{account: account} do
@@ -1396,36 +1422,36 @@ defmodule Bonfire.UI.Me.SettingsTest do
       refute Bonfire.Me.Accounts.signup_domain_gate_active?()
 
       conn
-      |> visit(@instance_config_path)
-      |> within("#allowed_email_domains", fn session ->
+      |> visit(@domains_path)
+      |> within(domains_row(), fn session ->
         session
         |> fill_in("Restrict signups to email domains", with: "MyOrg.com")
         |> click_button("Add")
       end)
-      |> assert_has("#allowed_email_domains", text: "myorg.com")
+      |> assert_has(domains_row(), text: "myorg.com")
 
       assert Bonfire.Me.Accounts.signup_domain_gate_active?()
       assert Bonfire.Me.Accounts.email_on_allowed_domain?("someone@myorg.com")
 
       # persists across a reload
       conn
-      |> visit(@instance_config_path)
-      |> assert_has("#allowed_email_domains", text: "myorg.com")
+      |> visit(@domains_path)
+      |> assert_has(domains_row(), text: "myorg.com")
     end
 
     test "removing the last domain turns the gate back off", %{conn: conn} do
       conn
-      |> visit(@instance_config_path)
-      |> within("#allowed_email_domains", fn session ->
+      |> visit(@domains_path)
+      |> within(domains_row(), fn session ->
         session
         |> fill_in("Restrict signups to email domains", with: "myorg.com")
         |> click_button("Add")
       end)
-      |> assert_has("#allowed_email_domains", text: "myorg.com")
-      |> within("#allowed_email_domains", fn session ->
+      |> assert_has(domains_row(), text: "myorg.com")
+      |> within(domains_row(), fn session ->
         click_button(session, "Remove: myorg.com")
       end)
-      |> refute_has("#allowed_email_domains li", text: "myorg.com")
+      |> refute_has("#{domains_row()} li", text: "myorg.com")
 
       refute Bonfire.Me.Accounts.signup_domain_gate_active?()
     end
@@ -1517,5 +1543,23 @@ defmodule Bonfire.UI.Me.SettingsTest do
       |> refute_has("[id^=federation_mode_options_]")
       |> refute_has("*", text: "Enable federation?")
     end
+  end
+
+  # a change of the Preferred language row of a page generated from declarations, posted under the name its select has
+  defp language_row_change(view, locale) do
+    row =
+      Bonfire.UI.Common.DeclaredSettingLive.dom_id(
+        Bonfire.Common.Config.keys_tree([Bonfire.Common.Localise.Cldr, :default_locale])
+      )
+
+    [name] =
+      view
+      |> render()
+      |> Floki.parse_fragment!()
+      |> Floki.attribute("form[data-scope=#{row}] select", "name")
+
+    view
+    |> element("form[data-scope=#{row}]")
+    |> render_change(Plug.Conn.Query.decode("#{name}=#{locale}"))
   end
 end

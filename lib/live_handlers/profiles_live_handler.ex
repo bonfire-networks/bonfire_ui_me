@@ -510,62 +510,9 @@ defmodule Bonfire.Me.Profiles.LiveHandler do
     _ -> []
   end
 
-  def set_image_setting(:icon, scope, uploaded_media, settings_key, socket) do
-    url = Bonfire.Files.permanent_url(nil, uploaded_media)
-    # |> debug("icon url")
-
-    with {:ok, settings} <-
-           Bonfire.Common.Settings.put(
-             settings_key,
-             url,
-             scope: scope,
-             socket: socket
-           ) do
-      {
-        :noreply,
-        socket
-        |> assign_flash(:info, l("Icon changed!"))
-        |> assign(src: url)
-        |> maybe_assign_context(settings)
-        #  |> redirect_to(~p"/about")
-      }
-    else
-      # refused by the key's declared type (eg. `:image`, `Bonfire.UI.Common.GuestBoardLive.banner_image/0`)
-      {:error, message} when is_binary(message) ->
-        {:noreply, assign_flash(socket, :error, message)}
-
-      other ->
-        other
-    end
-  end
-
-  def set_image_setting(:banner, scope, uploaded_media, settings_key, socket) do
-    url = Bonfire.Files.BannerUploader.permanent_url(uploaded_media)
-
-    with {:ok, settings} <-
-           Bonfire.Common.Settings.put(
-             settings_key,
-             url,
-             scope: scope,
-             socket: socket
-           ) do
-      {
-        :noreply,
-        socket
-        |> assign_flash(:info, l("Image changed!"))
-        |> assign(src: url)
-        |> maybe_assign_context(settings)
-        #  |> redirect_to(~p"/about")
-      }
-    else
-      # refused by the key's declared type (eg. `:image`, `Bonfire.UI.Common.GuestBoardLive.banner_image/0`)
-      {:error, message} when is_binary(message) ->
-        {:noreply, assign_flash(socket, :error, message)}
-
-      other ->
-        other
-    end
-  end
+  # lives in the settings handler so a generated image row (bonfire_ui_common) can save with it; kept here for the upload components that name it
+  defdelegate set_image_setting(kind, scope, uploaded_media, settings_key, socket),
+    to: Bonfire.Common.Settings.LiveHandler
 
   # only a user can be shared between accounts; other profiles (eg. a group's, when its own pages are off) have no `shared_user`
   defp maybe_preload_shared_user(%Bonfire.Data.Identity.User{} = user),

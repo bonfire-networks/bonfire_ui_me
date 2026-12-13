@@ -3,7 +3,22 @@ defmodule Bonfire.UI.Me.InviteRequestLive do
   use Bonfire.Common.Utils
 
   @doc "The address set for invite requests, if any."
-  def email, do: Config.get([:ui, :theme, :instance_welcome, :invite_contact_email], nil)
+  def email,
+    do:
+      Config.declare_and_get(
+        [
+          category: :identity,
+          name: l("Contact email for invite requests"),
+          description:
+            l(
+              "Shown on the signup page when this instance is invite-only. Leave blank to hide the request-an-invite button."
+            ),
+          scopes: [:instance],
+          type: :string
+        ],
+        [:ui, :theme, :instance_welcome, :invite_contact_email],
+        nil
+      )
 
   @doc "The mail link that writes to `email`."
   def href(email), do: "mailto:#{email}?subject=#{URI.encode(l("Invite request"))}"

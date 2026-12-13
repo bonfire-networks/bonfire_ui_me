@@ -5,7 +5,6 @@ defmodule Bonfire.UI.Me.SettingsExtensionPageTest do
   @moduletag :ui
 
   alias Bonfire.Common.ConfigSettingsRegistry
-  alias Bonfire.UI.Common.DeclaredSettingLive
 
   # declared by the extension `with_keys` below
   defmodule WithKeys do
@@ -55,7 +54,12 @@ defmodule Bonfire.UI.Me.SettingsExtensionPageTest do
     account = fake_account!()
 
     # three enabled extensions that declare no settings component or nav: two get planted keys, the third none
-    [with_keys, instance_only, no_keys] = bare_extensions() |> Enum.take(3)
+    apps = bare_extensions()
+
+    assert length(apps) >= 3,
+           "these tests need three enabled extensions with no settings component, nav or declared keys (see bare_extensions/0), found #{length(apps)}: #{inspect(apps)}"
+
+    [with_keys, instance_only, no_keys] = Enum.take(apps, 3)
 
     plant(with_keys, WithKeys)
     plant(instance_only, InstanceOnly)
@@ -97,9 +101,8 @@ defmodule Bonfire.UI.Me.SettingsExtensionPageTest do
   end
 
   # the registry normalises keys with the otp_app first
-  defp row_id(keys), do: keys |> Bonfire.Common.Config.keys_tree() |> DeclaredSettingLive.dom_id()
 
-  defp row(keys), do: "form[data-scope='#{row_id(keys)}']"
+  defp row(keys), do: "form[data-scope='#{setting_row_id(keys)}']"
 
   describe "at user scope" do
     test "the page lists the keys the extension declares, with or without a category", %{
@@ -154,7 +157,7 @@ defmodule Bonfire.UI.Me.SettingsExtensionPageTest do
       conn(user: fake_user!(account), account: account)
       |> visit("/settings/user/search?q=#{URI.encode_www_form("without a category")}")
       |> assert_has(
-        "#settings_search_results a[href='/settings/user/#{app}?highlight=#{row_id(@no_category)}#highlighted']"
+        "#settings_search_results a[href='/settings/user/#{app}?highlight=#{setting_row_id(@no_category)}#highlighted']"
       )
     end
   end
@@ -188,6 +191,107 @@ defmodule Bonfire.UI.Me.SettingsExtensionPageTest do
       |> assert_path("/error/unauthorized")
     end
 
+    test "a moderator is refused the page", %{account: account, with_keys: app} do
+      conn(user: Bonfire.Me.Fake.instance_moderator!(fake_user!(account)), account: account)
+      |> visit("/settings/instance/#{app}")
+      |> assert_path("/error/unauthorized")
+    end
+
+    test "a moderator is refused the page even when it holds a key the moderator may read", %{
+      account: account,
+      with_keys: app
+    } do
+      defmodule ModeratorReadable do
+        use Bonfire.Common.Config
+        use Bonfire.Common.Settings
+        use Bonfire.Common.Localise
+
+        def probes do
+          Settings.declare_and_get(
+            [
+              name: l("Probe flag moderators may read"),
+              scopes: [:instance],
+              type: :boolean,
+              access: [edit: :configure, read: :mediate]
+            ],
+            [:ext_page_probe, :moderator_readable],
+            false
+          )
+        end
+      end
+
+      plant(app, ModeratorReadable)
+
+      conn(user: Bonfire.Me.Fake.instance_moderator!(fake_user!(account)), account: account)
+      |> visit("/settings/instance/#{app}")
+      |> assert_path("/error/unauthorized")
+    end
+
+    # an account with the admin flag passes every verb, so a read-only row needs a role holding `:configure` without it
+    test "a role holding :configure sees a key it may only read as read-only", %{
+      account: account,
+      with_keys: app
+    } do
+      defmodule ReadOnlyForConfigure do
+        use Bonfire.Common.Config
+        use Bonfire.Common.Settings
+        use Bonfire.Common.Localise
+
+        def probes do
+          Settings.declare_and_get(
+            [
+              name: l("Probe flag configurers may read"),
+              scopes: [:instance],
+              type: :boolean,
+              access: [edit: :mediate, read: :configure]
+            ],
+            [:ext_page_probe, :read_only],
+            false
+          )
+        end
+      end
+
+      plant(app, ReadOnlyForConfigure)
+
+      conn(user: Bonfire.Me.Fake.instance_role!(fake_user!(account), :configure), account: account)
+      |> visit("/settings/instance/#{app}")
+      |> wait_async()
+      |> assert_has(row([:ext_page_probe, :read_only]) <> " input[type=checkbox][disabled]")
+      |> assert_has(row(@no_category) <> " input[type=checkbox]:not([disabled])")
+    end
+
+    test "a role holding :configure doesn't see a key it may neither change nor read", %{
+      account: account,
+      with_keys: app
+    } do
+      defmodule HiddenFromConfigure do
+        use Bonfire.Common.Config
+        use Bonfire.Common.Settings
+        use Bonfire.Common.Localise
+
+        def probes do
+          Settings.declare_and_get(
+            [
+              name: l("Probe flag only mediators see"),
+              scopes: [:instance],
+              type: :boolean,
+              access: [edit: :mediate]
+            ],
+            [:ext_page_probe, :hidden],
+            false
+          )
+        end
+      end
+
+      plant(app, HiddenFromConfigure)
+
+      conn(user: Bonfire.Me.Fake.instance_role!(fake_user!(account), :configure), account: account)
+      |> visit("/settings/instance/#{app}")
+      |> wait_async()
+      |> assert_has(row(@no_category))
+      |> refute_has(row([:ext_page_probe, :hidden]))
+    end
+
     test "the nav links to each extension that has a key, and no other", %{
       account: account,
       with_keys: with_keys,
@@ -209,7 +313,7 @@ defmodule Bonfire.UI.Me.SettingsExtensionPageTest do
       conn(user: fake_admin!(account), account: account)
       |> visit("/settings/instance/search?q=#{URI.encode_www_form("Probe instance flag")}")
       |> assert_has(
-        "#settings_search_results a[href='/settings/instance/#{app}?highlight=#{row_id([:ext_page_probe, :instance_only])}#highlighted']"
+        "#settings_search_results a[href='/settings/instance/#{app}?highlight=#{setting_row_id([:ext_page_probe, :instance_only])}#highlighted']"
       )
     end
   end

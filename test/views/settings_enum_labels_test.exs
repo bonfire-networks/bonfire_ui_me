@@ -12,6 +12,9 @@ defmodule Bonfire.UI.Me.SettingsEnumLabelsTest do
     test "the identity page labels header layout, corners and sign-in layout", %{
       account: account
     } do
+      # "two_panels" is offered by the flavour that lists it (Jacobin's config)
+      Process.put([:bonfire, :ui, :auth_layouts], ["minimal", "two_panels"])
+
       session =
         conn(user: fake_admin!(account), account: account)
         |> visit("/settings/instance/identity")
@@ -30,9 +33,12 @@ defmodule Bonfire.UI.Me.SettingsEnumLabelsTest do
         conn(user: fake_user!(account), account: account)
         |> visit("/settings/user/appearance")
 
-      for label <- ["Blue", "Ember", "Dark"] do
+      for label <- ["Blue", "Ember"] do
         assert_has(session, "option", label, exact: true)
       end
+
+      # the theme row is the picker (`Bonfire.UI.Common.ChangeThemesLive`), which sets the mode with buttons
+      assert_has(session, "button", "Use dark")
 
       for raw <- ~w(blue ember system light dark custom) do
         refute_has(session, "option", raw, exact: true)

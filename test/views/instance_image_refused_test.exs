@@ -1,6 +1,6 @@
 defmodule Bonfire.UI.Me.InstanceImageRefusedTest do
   @moduledoc """
-  `Bonfire.Me.Profiles.LiveHandler.set_image_setting/5` for the instance's icon and banner (the site design Studio and the instance's config tab): when the uploaded image's address is refused by the key's declared `:image` type, the page shows the refusal and stays up, and nothing is stored.
+  `Bonfire.Me.Profiles.LiveHandler.set_image_setting/5` for the instance's icon and banner (the site design Studio and the instance's Identity page): when the uploaded image's address is refused by the key's declared `:image` type, the page shows the refusal and stays up, and nothing is stored.
   """
   use Bonfire.UI.Me.ConnCase, async: false
 

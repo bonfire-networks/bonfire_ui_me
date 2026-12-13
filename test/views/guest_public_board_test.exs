@@ -689,20 +689,20 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
         end
       end)
 
-      {:ok, view, _html} = live(conn(user: admin, account: account), "/settings/instance/about")
+      # its row on the generated Identity page
+      row =
+        "form[data-scope='#{Bonfire.UI.Common.DeclaredSettingLive.dom_id(Bonfire.Common.Config.keys_tree(keys))}']"
 
-      view
-      |> form("form[data-scope=instance_welcome_description]", %{
-        "ui" => %{
-          "theme" => %{
-            "instance_welcome" => %{
-              "description" =>
-                "## Start here\n\nRead [the guide](https://welcome.example.local/guide).\n\n![Our hall](https://welcome.example.local/hall.png)"
-            }
-          }
-        }
-      })
-      |> render_submit()
+      conn(user: admin, account: account)
+      |> visit("/settings/instance/identity")
+      |> within(row, fn session ->
+        session
+        |> fill_in("Welcome text",
+          with:
+            "## Start here\n\nRead [the guide](https://welcome.example.local/guide).\n\n![Our hall](https://welcome.example.local/hall.png)"
+        )
+        |> click_button("Save")
+      end)
 
       conn()
       |> get_conn_render("/")

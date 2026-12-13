@@ -1,5 +1,5 @@
 defmodule Bonfire.UI.Me.AuthLayoutLive do
-  @moduledoc "Shared shell for the auth views. `[:ui, :auth, :layout]` picks `:minimal` (the guest board, default) or `:two_panels`."
+  @moduledoc "Shared shell for the auth views. `[:ui, :auth, :layout]` picks one of the layouts the flavour lists in `[:ui, :auth_layouts]`: \"minimal\" (the guest board, default) or \"two_panels\"."
   use Bonfire.UI.Common.Web, :stateless_component
 
   @doc "DOM id of the sheet."
@@ -16,10 +16,10 @@ defmodule Bonfire.UI.Me.AuthLayoutLive do
 
   slot default
 
-  @doc "The sign-in pages' layout, `\"minimal\"` or `\"two_panels\"`."
+  @doc "The sign-in pages' layout, `\"minimal\"` or `\"two_panels\"`: the one stored if the flavour offers it (`layouts/0`), otherwise `\"minimal\"`."
   def layout do
     # as text: a value saved before the declaration is an atom
-    to_string(
+    stored =
       Config.declare_and_get(
         [
           category: :identity,
@@ -27,14 +27,29 @@ defmodule Bonfire.UI.Me.AuthLayoutLive do
           description: l("Choose the layout template used for the login and signup pages."),
           scopes: [:instance],
           access: [read: :edit],
-          type: {:enum, ~w(minimal two_panels)},
+          # the flavour lists the layouts it offers
+          type: {:enum_from, [:ui, :auth_layouts]},
           labels: %{"minimal" => l("Minimal"), "two_panels" => l("Two panels")}
         ],
         [:ui, :auth, :layout],
         :minimal
       )
-    )
+      |> to_string()
+
+    # a layout stored where the flavour offered it reads as the default once the flavour doesn't
+    if stored in layouts(), do: stored, else: "minimal"
   end
+
+  @doc "The layout setting's declaration, translated, for the Auth tab's hand-written select to take its options and its no-choice rule from (`Bonfire.UI.Common.DeclaredSettingLive.options/1` and `row_widget/1`)."
+  def layout_declaration do
+    [:ui, :auth, :layout]
+    |> Config.keys_tree()
+    |> Bonfire.Common.ConfigSettingsRegistry.declaration()
+    |> Bonfire.Common.ConfigSettingsRegistry.localise()
+  end
+
+  @doc "The sign-in page layouts this instance's flavour offers (`[:ui, :auth_layouts]`), as text."
+  def layouts, do: Config.get([:ui, :auth_layouts], ["minimal"]) |> List.wrap() |> Enum.map(&to_string/1)
 
   @doc "The wordmark shown in the two panels layout, if any."
   def branding_image,

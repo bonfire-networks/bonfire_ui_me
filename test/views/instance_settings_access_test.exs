@@ -120,6 +120,8 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
   describe "an instance moderator" do
     # its keys need `:configure`
     test "opens the branding tab, read-only", %{account: account} do
+      # a flavour offering two layouts, so the layout select is shown
+      Process.put([:bonfire, :ui, :auth_layouts], ["minimal", "two_panels"])
       moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))
 
       conn(user: moderator, account: account)
@@ -137,12 +139,14 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       conn(user: moderator, account: account)
       |> visit("/settings/instance/configuration")
       |> assert_path("/settings/instance/configuration")
-      |> assert_has("fieldset[disabled] textarea[name='ui[theme][instance_description]']")
+      |> assert_has("fieldset[disabled] [data-role=instance_config_categories]")
       |> refute_has("fieldset [phx-drop-target]")
     end
 
-    # Name, Icon, Banner and Headline let `:edit` in, but as text and images they have no row on a generated page yet
+    # Name, Headline, Description, Icon and Banner let `:edit` in, so a moderator edits those rows; the rest are read-only or left out
     test "opens the identity category, its rows read-only or left out", %{account: account} do
+      # a flavour offering two layouts, so the layout gets a row
+      Process.put([:bonfire, :ui, :auth_layouts], ["minimal", "two_panels"])
       moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))
       row = &"form[data-scope='#{Bonfire.UI.Common.DeclaredSettingLive.dom_id(&1)}']"
 
@@ -155,6 +159,9 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       )
       |> assert_has(row.([:bonfire, :ui, :auth, :layout]))
       |> refute_has(row.([:bonfire, :ui, :auth, :layout]) <> " select")
+      # `edit: {:any, [:configure, :edit]}`, as the name and headline
+      |> assert_has(row.([:bonfire, :ui, :theme, :instance_description]) <> " textarea")
+      |> refute_has(row.([:bonfire, :ui, :theme, :instance_description]) <> " textarea[disabled]")
       # no `access:`, so only `:configure` may read it
       |> refute_has(row.([:bonfire, :ui, :theme, :guest_corners]))
     end
@@ -191,7 +198,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       conn(user: Bonfire.Me.Fake.instance_role!(fake_user!(account), :mediate), account: account)
       |> visit("/settings/instance/about")
       |> assert_path("/settings/instance/about")
-      |> assert_has("fieldset[disabled] [data-id=feedback_settings]")
+      |> assert_has("fieldset[disabled] [data-role=homepage_widgets_link]")
 
       conn(user: fake_user!(account), account: account)
       |> visit("/settings/instance/about")
@@ -203,7 +210,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
 
       conn(user: fake_admin!(account), account: account)
       |> visit("/settings/instance/about")
-      |> assert_has("[data-id=feedback_settings]")
+      |> assert_has("[data-role=homepage_widgets_link]")
       |> refute_has("fieldset[disabled]")
     end
   end

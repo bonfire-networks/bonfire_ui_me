@@ -9,11 +9,20 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
 
   # each category's rows, by their last key, as frame decisions 1 and 6 placed them
   @categories %{
-    registration: [:invite_only, :max_per_account, :public_count, :show_moderators_to, :show_to],
+    restricted_content: [:modularity, :title, :message, :cta_label, :cta_url],
+    registration: [
+      :allowed_email_domains,
+      :invite_only,
+      :max_per_account,
+      :public_count,
+      :show_moderators_to,
+      :show_to
+    ],
     posting: [:max_length, :max_uploads],
     media: [
-      # remote media, the page's own row
+      # remote media, the page's own rows: the preset, and its values (the knobs block)
       :preset,
+      :values,
       # upload limits and image sizes, sections on the page
       :max_image_serving_size,
       :image_upload_ratio,
@@ -36,7 +45,7 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
       :size,
       :max_size
     ],
-    interface: [:disable_feeds_customization, :disable_collapsible, :pagination_hard_max_limit]
+    interface: [:disable_feeds_customization, :pagination_hard_max_limit, :section_divider]
   }
 
   setup do
@@ -44,13 +53,13 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
     {:ok, account: account}
   end
 
-  # the rows the category's page draws: its own and those of the sections on it, each with a control (a key whose type has no widget, eg. a map, gets no row)
+  # the rows the category's page draws: its own and those of the sections on it, each with a control, or its value where its type has none (eg. a map)
   defp keys_in(category) do
     # with no viewer an instance category lists no rows, so ask as one who may edit them all
     ConfigSettingsRegistry.in_page(category, :instance, skip_boundary_check: true)
     |> page_rows()
     |> Enum.filter(fn {_keys, declaration, _access} ->
-      DeclaredSettingLive.widget(declaration[:type]) != nil
+      DeclaredSettingLive.row_widget(declaration) != nil
     end)
     |> Enum.map(fn {keys, _declaration, _access} -> keys end)
   end
@@ -60,7 +69,8 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
 
   defp keys_ending(category, last), do: Enum.find(keys_in(category), &(List.last(&1) == last))
 
-  defp row(keys), do: "form[data-scope='#{DeclaredSettingLive.dom_id(keys)}']"
+  # a form, or for a list the div around its own add and remove forms
+  defp row(keys), do: "[data-scope='#{DeclaredSettingLive.dom_id(keys)}']"
 
   describe "the registry" do
     for {category, lasts} <- @categories do
@@ -72,6 +82,24 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
   end
 
   describe "an admin" do
+    # a text row saves with its own button
+    test "saves the restricted content screen's title from its generated page", %{
+      account: account
+    } do
+      keys = keys_ending(:restricted_content, :title)
+      restore_instance_on_exit([Bonfire.UI.Social.RestrictedContentLive, :title])
+
+      conn(user: fake_admin!(account), account: account)
+      |> visit("/settings/instance/restricted_content")
+      |> within(row(keys), fn session ->
+        session
+        |> fill_in("Title", with: "Members only")
+        |> click_button("Save")
+      end)
+
+      assert Bonfire.Social.RestrictedContent.setting(:title, nil) == "Members only"
+    end
+
     test "gets a link to each category from the Configuration tab", %{account: account} do
       session =
         conn(user: fake_admin!(account), account: account)
@@ -94,6 +122,18 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
         |> assert_path("/settings/instance/#{category}")
         |> assert_has(row(keys))
       end
+    end
+
+    # the keys end in `:values` under a `Calm` module, so the row is that module's knobs block (`DeclaredSettingLive.widget/2`), not the value of a map
+    test "sees remote media's values on the media page as a knob per entry", %{account: account} do
+      keys = keys_ending(:media, :values)
+      assert keys, "control: the values are a row of the media page"
+      [knob | _] = Bonfire.Files.RemoteMediaPresets.knobs()
+
+      conn(user: fake_admin!(account), account: account)
+      |> visit("/settings/instance/media")
+      |> assert_has("form" <> row(keys))
+      |> assert_has(row(keys) <> " [name='#{Enum.at(keys, -2)}[values][#{knob}]']")
     end
 
     test "sees the value the env set on a Files & media row, and the saved instance setting over it",
@@ -191,6 +231,151 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
     end)
 
     before
+  end
+
+  describe "the About tab's settings, on the Identity page" do
+    @feedback Bonfire.UI.Common.WidgetFeedbackLive
+    @about_keys [
+      [:ui, :theme, :instance_welcome, :title],
+      [:ui, :theme, :instance_welcome, :invite_contact_email],
+      [@feedback, :title],
+      [@feedback, :text],
+      [@feedback, :cta_label],
+      [@feedback, :url],
+      [@feedback, :context_id],
+      [@feedback, :template],
+      [Bonfire.Social.Feeds, :widget_origin],
+      [Bonfire.Web.Views.AboutLive, :include, :preferences]
+    ]
+
+    # instance settings are mirrored into the global Application env, which the sandbox doesn't roll back
+    defp restore_instance_on_exit(keys) do
+      [otp_app | keys] = Bonfire.Common.Config.keys_tree(keys)
+      before = Bonfire.Common.Config.__get__(keys, nil, otp_app)
+
+      on_exit(fn ->
+        if is_nil(before),
+          do: Bonfire.Common.Config.delete(keys, otp_app),
+          else: Bonfire.Common.Config.put(keys, before, otp_app)
+      end)
+    end
+
+    defp about_row(keys), do: keys |> Bonfire.Common.Config.keys_tree() |> row()
+
+    test "are rows of the Identity page" do
+      identity = keys_in(:identity)
+
+      for keys <- @about_keys do
+        assert Bonfire.Common.Config.keys_tree(keys) in identity, "#{inspect(keys)} has no row"
+      end
+    end
+
+    test "the feedback rows are a Feedback section of the page", %{account: account} do
+      conn(user: fake_admin!(account), account: account)
+      |> visit("/settings/instance/identity")
+      |> assert_has("section#feedback", text: "Form address")
+      |> refute_has("section#feedback", text: "Welcome title")
+    end
+
+    # the widget's own fallback, so an empty row shows what visitors get
+    test "an empty feedback title shows the widget's fallback as its placeholder", %{
+      account: account
+    } do
+      conn(user: fake_admin!(account), account: account)
+      |> visit("/settings/instance/identity")
+      |> assert_has(about_row([@feedback, :title]) <> " input[placeholder='Feedback']")
+    end
+
+    test "an admin saves the welcome title, a text", %{account: account} do
+      keys = [:ui, :theme, :instance_welcome, :title]
+      restore_instance_on_exit(keys)
+
+      conn(user: fake_admin!(account), account: account)
+      |> visit("/settings/instance/identity")
+      |> within(about_row(keys), fn session ->
+        session
+        |> fill_in("Welcome title", with: "Start here")
+        |> click_button("Save")
+      end)
+
+      assert Bonfire.Common.Settings.get(keys, nil, :instance) == "Start here"
+    end
+
+    test "an admin saves the feedback form address, and an unsafe one is refused", %{
+      account: account
+    } do
+      keys = [@feedback, :url]
+      restore_instance_on_exit(keys)
+
+      session =
+        conn(user: fake_admin!(account), account: account)
+        |> visit("/settings/instance/identity")
+        |> within(about_row(keys), fn session ->
+          session
+          |> fill_in("Form address", with: "https://forms.example.local/wishes")
+          |> click_button("Save")
+        end)
+
+      assert Bonfire.Common.Settings.get(keys, nil, :instance) ==
+               "https://forms.example.local/wishes"
+
+      session
+      |> within(about_row(keys), fn session ->
+        session
+        |> fill_in("Form address", with: "javascript:alert(1)")
+        |> click_button("Save")
+      end)
+
+      assert Bonfire.Common.Settings.get(keys, nil, :instance) ==
+               "https://forms.example.local/wishes"
+    end
+
+    # options worked out for the viewer: with no group or topic, only the choice of none
+    test "the feedback group or topic is a select of the viewer's options", %{account: account} do
+      conn(user: fake_admin!(account), account: account)
+      |> visit("/settings/instance/identity")
+      |> assert_has(about_row([@feedback, :context_id]) <> " select option", text: "None")
+    end
+
+    # radios, as an option's label is over 30 characters (`DeclaredSettingLive.enum_widget/1`)
+    test "an admin saves what widgets show, an enum", %{account: account} do
+      keys = [Bonfire.Social.Feeds, :widget_origin]
+      restore_instance_on_exit(keys)
+
+      conn(user: fake_admin!(account), account: account)
+      |> visit("/settings/instance/identity")
+      |> within(about_row(keys), fn session ->
+        choose(session, "Only content from this instance")
+      end)
+
+      assert Bonfire.Social.Feeds.widget_origin_local?()
+    end
+
+    test "an admin turns off the instance defaults on the About page, a toggle", %{
+      account: account
+    } do
+      keys = [Bonfire.Web.Views.AboutLive, :include, :preferences]
+      restore_instance_on_exit(keys)
+      assert Bonfire.Web.Components.AboutContentLive.show_defaults?()
+
+      conn(user: fake_admin!(account), account: account)
+      |> visit("/settings/instance/identity")
+      |> within(about_row(keys), fn session ->
+        # the label holds the description too
+        uncheck(session, "Show the instance defaults on the About page", exact: false)
+      end)
+
+      refute Bonfire.Web.Components.AboutContentLive.show_defaults?()
+    end
+
+    test "the About tab keeps only its links", %{account: account} do
+      conn(user: fake_admin!(account), account: account)
+      |> visit("/settings/instance/about")
+      |> assert_has("[data-role=about_settings_link][href='/settings/instance/identity']")
+      |> assert_has("[data-role=homepage_widgets_link]")
+      |> refute_has("[data-id=feedback_settings]")
+      |> refute_has("#instance_welcome_links_editor")
+    end
   end
 
   describe "limits refuse 0" do
@@ -332,7 +517,8 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
   describe "the auth background upload hints" do
     test "the branding page says the limit of the auth uploaders (0.5 MB), not the old image limit",
          %{account: account} do
-      # the branding image upload is only on the page with the two panels layout
+      # the branding image upload is only on the page with the two panels layout, which a flavour offers by listing it (Jacobin's config)
+      Process.put([:bonfire, :ui, :auth_layouts], ["minimal", "two_panels"])
       [otp_app | _] = tree = Bonfire.Common.Config.keys_tree([:ui, :auth, :layout])
       restore_on_exit(tree, otp_app)
 

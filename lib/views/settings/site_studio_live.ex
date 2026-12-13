@@ -118,7 +118,7 @@ defmodule Bonfire.UI.Me.SiteStudioLive do
         instance_setting(context, [:ui, :theme, :guest_announcement_on], true)
       ) != false
 
-  @doc "Saves an uploaded banner or icon as the instance's config tab does (`Bonfire.Me.Profiles.LiveHandler.set_image_setting/5`), then asks the preview to reload and marks the page unpublished: the upload components save on their own, so the page's reload hook doesn't see it."
+  @doc "Saves an uploaded banner or icon as the instance's Identity page does (`Bonfire.Common.Settings.LiveHandler.set_image_setting/5`), then asks the preview to reload and marks the page unpublished: the upload components save on their own, so the page's reload hook doesn't see it."
   def set_image_setting(type, scope, uploaded_media, settings_key, socket) do
     case Bonfire.Me.Profiles.LiveHandler.set_image_setting(
            type,
