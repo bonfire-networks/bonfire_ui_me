@@ -15,7 +15,10 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
       # remote media, the page's own row
       :preset,
       # upload limits and image sizes, sections on the page
-      :max_user_images_file_size,
+      :max_image_serving_size,
+      :image_upload_ratio,
+      :keep_image_metadata_except_location,
+      :strip_author_metadata,
       :max_upload_size,
       :max_user_video_file_size,
       :max_image_megapixels,
@@ -174,10 +177,17 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
   defp restore_on_exit(keys, otp_app) do
     before = Bonfire.Common.Config.get(keys, nil)
 
+    # `delete/2` and `put/3` take the keys below the app, so an app-first path would target a nested key that does not exist
+    path =
+      case keys do
+        [^otp_app | rest] when rest != [] -> rest
+        _ -> keys
+      end
+
     on_exit(fn ->
       if is_nil(before),
-        do: Bonfire.Common.Config.delete(keys, otp_app),
-        else: Bonfire.Common.Config.put(keys, before, otp_app)
+        do: Bonfire.Common.Config.delete(path, otp_app),
+        else: Bonfire.Common.Config.put(path, before, otp_app)
     end)
 
     before
@@ -271,6 +281,8 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
   end
 
   describe "the reuse factor of post images" do
+    # the upload is resized by an image tool, and its stored sizes read by one
+    @describetag :image_tool
     test "an admin sees it in the image sizes group of the media page, and setting it to 1 makes a 600 by 800 post image two files",
          %{account: account} do
       keys = [:bonfire_files, :max_reuse_pixel_factor]
@@ -300,9 +312,11 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
 
       assert Bonfire.Common.Config.get(keys, nil) == 1.0
 
-      path = Path.join(System.tmp_dir!(), "reuse_#{System.unique_integer([:positive])}.png")
-      on_exit(fn -> File.rm(path) end)
-      Image.new!(600, 800, color: [10, 120, 200]) |> Image.write!(path)
+      # the upload reads the factor with `Config.get`: primed for this process only
+      Process.put(keys, 1.0)
+
+      # the 600 by 800 fixture
+      path = Bonfire.Files.Simulation.image_file().path
 
       assert {:ok, _} =
                Bonfire.Files.upload(Bonfire.Files.ImageUploader, admin, %{
@@ -312,6 +326,25 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
 
       assert [_, _] =
                Path.wildcard("data/uploads/#{admin.id}/**/*") |> Enum.filter(&File.regular?/1)
+    end
+  end
+
+  describe "the auth background upload hints" do
+    test "the branding page says the limit of the auth uploaders (0.5 MB), not the old image limit",
+         %{account: account} do
+      # the branding image upload is only on the page with the two panels layout
+      [otp_app | _] = tree = Bonfire.Common.Config.keys_tree([:ui, :auth, :layout])
+      restore_on_exit(tree, otp_app)
+
+      assert {:ok, _} =
+               Bonfire.Common.Settings.put([:ui, :auth, :layout], :two_panels,
+                 scope: :instance,
+                 skip_boundary_check: true
+               )
+
+      conn(user: fake_admin!(account), account: account)
+      |> visit("/settings/instance/branding")
+      |> assert_has("[data-id=upload_auth_background]", text: "PNG up to 0.5 MB")
     end
   end
 

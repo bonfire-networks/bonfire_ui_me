@@ -433,6 +433,7 @@
               boundary_verb={:edit}
               src={Settings.get([:bonfire, :ui, :theme, :instance_image], "", :instance)}
               set_field={[:bonfire, :ui, :theme, :instance_image]}
+              upload_opts={%{metadata_check: :location}}
               set_fn={&Bonfire.UI.Me.SiteStudioLive.set_image_setting/5}
             />
             <StatefulComponent
@@ -445,6 +446,7 @@
               uploader={Bonfire.Files.InstanceIconUploader}
               src={Settings.get([:bonfire, :ui, :theme, :instance_icon], "", :instance)}
               set_field={[:bonfire, :ui, :theme, :instance_icon]}
+              upload_opts={%{metadata_check: :location}}
               set_fn={&Bonfire.UI.Me.SiteStudioLive.set_image_setting/5}
             />
             <p class="type-caption text-muted">{l("A square icon, at least 512×512 pixels. The preview shows a new image after it reloads.")}</p>

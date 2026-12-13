@@ -40,7 +40,7 @@
             <p class="block mt-2 text-xs text-center text-base-content">
               {@hint ||
                 l("PNG, JPG, GIF, WebP up to %{size} MB",
-                  size: Bonfire.Common.Config.get([:bonfire_files, :max_user_images_file_size], 5)
+                  size: Bonfire.UI.Me.AuthBackgroundUploader.max_file_size() / 1_000_000
                 )}
             </p>
           {/if}

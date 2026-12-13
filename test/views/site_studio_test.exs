@@ -650,4 +650,41 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       assert has_element?(view, "#instance_welcome_links_editor [data-role=add_link][disabled]")
     end
   end
+
+  describe "the banner and icon forms" do
+    # an image with EXIF and no location: under the default check (`:any`) any metadata sends an image to be re-encoded, but the instance's own banner and icon only refuse a location
+    @exif_image Path.expand("../../../bonfire_files/test/fixtures/tn_150.jpg", __DIR__)
+
+    for {form, name, field} <- [
+          {"[data-scope=upload_banner_form]", "banner", :banner},
+          {"[data-id=upload_icon]", "icon", :icon}
+        ] do
+      test "the #{name} keeps the EXIF of an image with no location", %{
+        admin_conn: admin_conn,
+        admin: admin
+      } do
+        on_exit(fn -> File.rm_rf!("data/uploads/#{admin.id}") end)
+
+        {:ok, view, _html} = live(admin_conn, @studio)
+
+        input =
+          file_input(view, unquote(form), unquote(field), [
+            %{
+              last_modified: 1_594_171_879_000,
+              name: "image.jpg",
+              content: File.read!(@exif_image),
+              type: "image/jpeg"
+            }
+          ])
+
+        render_upload(input, "image.jpg")
+
+        stored =
+          Path.wildcard("data/uploads/#{admin.id}/**/*") |> Enum.filter(&File.regular?/1)
+
+        assert stored != []
+        assert Enum.any?(stored, &String.contains?(File.read!(&1), "Exif\0\0"))
+      end
+    end
+  end
 end

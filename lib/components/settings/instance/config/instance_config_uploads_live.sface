@@ -6,6 +6,7 @@
       id={:upload_banner}
       object={:instance}
       boundary_verb={:edit}
+      upload_opts={%{metadata_check: :location}}
       src={Bonfire.Common.Settings.get(
         [:bonfire, :ui, :theme, :instance_image],
         "",
@@ -23,6 +24,7 @@
         object={:instance}
         boundary_verb={:edit}
         uploader={Bonfire.Files.InstanceIconUploader}
+        upload_opts={%{metadata_check: :location}}
         src={Bonfire.Common.Settings.get(
           [:bonfire, :ui, :theme, :instance_icon],
           "",

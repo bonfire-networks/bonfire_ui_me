@@ -65,7 +65,10 @@ defmodule Bonfire.UI.Me.RemoteMediaSettingsTest do
       |> assert_has(
         "#{@details} input[type=number][min='1'][step='1'][name='#{field(:max_size_image)}']"
       )
-      |> assert_has("#{@details} [title='max_size_video']", text: "Largest file (MB), videos")
+      |> assert_has("#{@details} [title='max_size_video']", text: "Largest file, videos")
+      |> refute_has("#{@details} [title='max_size_video']", text: "(MB)")
+      # the unit after the input, as on a declared number row
+      |> assert_has("#{@details} span.w-6", text: "MB")
       |> assert_has(select_of(:direct_image))
       |> assert_has(select_of(:fallback_image))
     end
@@ -111,7 +114,8 @@ defmodule Bonfire.UI.Me.RemoteMediaSettingsTest do
       conn
       |> visit(@path)
       |> wait_async()
-      |> assert_has("option[value=custom][selected]")
+      # radios, as its option labels are long (`DeclaredSettingLive.enum_widget/1`)
+      |> assert_has("input[type=radio][value=custom][checked]")
     end
   end
 
