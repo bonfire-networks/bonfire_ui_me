@@ -253,7 +253,10 @@ defmodule Bonfire.UI.Me.SettingsExtensionPageTest do
 
       plant(app, ReadOnlyForConfigure)
 
-      conn(user: Bonfire.Me.Fake.instance_role!(fake_user!(account), :configure), account: account)
+      conn(
+        user: Bonfire.Me.Fake.instance_role!(fake_user!(account), :configure),
+        account: account
+      )
       |> visit("/settings/instance/#{app}")
       |> wait_async()
       |> assert_has(row([:ext_page_probe, :read_only]) <> " input[type=checkbox][disabled]")
@@ -285,7 +288,10 @@ defmodule Bonfire.UI.Me.SettingsExtensionPageTest do
 
       plant(app, HiddenFromConfigure)
 
-      conn(user: Bonfire.Me.Fake.instance_role!(fake_user!(account), :configure), account: account)
+      conn(
+        user: Bonfire.Me.Fake.instance_role!(fake_user!(account), :configure),
+        account: account
+      )
       |> visit("/settings/instance/#{app}")
       |> wait_async()
       |> assert_has(row(@no_category))

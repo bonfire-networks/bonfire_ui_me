@@ -1407,9 +1407,10 @@ defmodule Bonfire.UI.Me.SettingsTest do
   describe "Instance signup email-domain allowlist" do
     @instance_config_path "/settings/instance/configuration"
     @domains_keys [Bonfire.Me.Accounts, :allowed_email_domains]
-      @domains_path "/settings/instance/registration"
+    @domains_path "/settings/instance/registration"
 
     defp domains_row, do: "##{setting_row_id(@domains_keys)}"
+
     @passwordless_locked_text "Always on while signups are limited to certain email domains or sign-in services"
 
     setup %{account: account} do

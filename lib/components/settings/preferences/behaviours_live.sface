@@ -13,7 +13,9 @@
       >
         <div class="flex flex-col gap-0.5">
           <div class="text-sm font-medium">{l("Appearance settings")}</div>
-          <div class="text-sm text-muted">{l("Theme, interface preset, font, icon style, wording, language, date format, autoplay of media and animal avatars")}</div>
+          <div class="text-sm text-muted">{l(
+              "Theme, interface preset, font, icon style, wording, language, date format, autoplay of media and animal avatars"
+            )}</div>
         </div>
         <#Icon iconify="ph:caret-right" class="size-4 text-muted shrink-0" />
       </LinkLive>
@@ -139,7 +141,9 @@
       >
         <div class="flex flex-col gap-0.5">
           <div class="text-sm font-medium">{l("Discussion settings")}</div>
-          <div class="text-sm text-muted">{l("Layout, nesting depth and sorting of discussions, how far back feeds go, and what shows above replies in feeds")}</div>
+          <div class="text-sm text-muted">{l(
+              "Layout, nesting depth and sorting of discussions, how far back feeds go, and what shows above replies in feeds"
+            )}</div>
         </div>
         <#Icon iconify="ph:caret-right" class="size-4 text-muted shrink-0" />
       </LinkLive>
