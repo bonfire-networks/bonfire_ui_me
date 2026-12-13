@@ -14,5 +14,6 @@ defmodule Bonfire.UI.Me.Test.ConnHelpers do
 
   @doc "The DOM id of a generated settings row, from the keys as written at the read site: the registry keeps them with the otp_app first (`Bonfire.Common.Config.keys_tree/1`)."
   def setting_row_id(keys),
-    do: keys |> Bonfire.Common.Config.keys_tree() |> Bonfire.UI.Common.DeclaredSettingLive.dom_id()
+    do:
+      keys |> Bonfire.Common.Config.keys_tree() |> Bonfire.UI.Common.DeclaredSettingLive.dom_id()
 end

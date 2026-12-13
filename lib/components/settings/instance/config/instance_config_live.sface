@@ -113,7 +113,6 @@
   </div>
 </div>
 
-
 {!-- Resource usage: upload size and resize dimensions come from `UPLOAD_LIMIT` and `IMAGE_MAX_W`/`IMAGE_MAX_H` at boot --}
 {!-- <div class="!mt-8 m-3 text-xs tracking-wide uppercase text-muted font-medium">{l("Advanced settings")}</div> --}
 

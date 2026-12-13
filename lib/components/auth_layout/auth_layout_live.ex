@@ -49,7 +49,8 @@ defmodule Bonfire.UI.Me.AuthLayoutLive do
   end
 
   @doc "The sign-in page layouts this instance's flavour offers (`[:ui, :auth_layouts]`), as text."
-  def layouts, do: Config.get([:ui, :auth_layouts], ["minimal"]) |> List.wrap() |> Enum.map(&to_string/1)
+  def layouts,
+    do: Config.get([:ui, :auth_layouts], ["minimal"]) |> List.wrap() |> Enum.map(&to_string/1)
 
   @doc "The wordmark shown in the two panels layout, if any."
   def branding_image,

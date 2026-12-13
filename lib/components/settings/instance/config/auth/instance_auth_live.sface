@@ -14,7 +14,9 @@
 
     {!-- only when the flavour offers more than one layout: a single option leaves nothing to choose, and the form then sends no layout to check --}
     <Bonfire.UI.Common.SettingsSelectLive
-      :if={Bonfire.UI.Common.DeclaredSettingLive.row_widget(Bonfire.UI.Me.AuthLayoutLive.layout_declaration())}
+      :if={Bonfire.UI.Common.DeclaredSettingLive.row_widget(
+        Bonfire.UI.Me.AuthLayoutLive.layout_declaration()
+      )}
       scope={:instance}
       id="auth_layout_select"
       input="ui[auth][layout]"
