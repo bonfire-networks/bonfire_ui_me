@@ -320,6 +320,6 @@ defmodule Bonfire.UI.Me.SettingsSearchLive do
 
   defp row?(keys) do
     declaration = Bonfire.Common.ConfigSettingsRegistry.declaration(keys) || []
-    Bonfire.UI.Common.DeclaredSettingLive.widget(declaration[:type]) != nil
+    Bonfire.UI.Common.DeclaredSettingLive.widget(keys, declaration[:type]) != nil
   end
 end
