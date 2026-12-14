@@ -1510,7 +1510,8 @@ defmodule Bonfire.UI.Me.SettingsTest do
     # the federation mode, signed requests and signature algorithms are on the federation extension's own instance settings page; signed requests are the generated row of their declared key
     test "the instance settings offer the federation settings only when the extension is enabled",
          %{conn: conn} do
-      reject_unsigned = "#" <> Bonfire.UI.Common.DeclaredSettingLive.dom_id([:activity_pub, :reject_unsigned])
+      reject_unsigned =
+        "#" <> Bonfire.UI.Common.DeclaredSettingLive.dom_id([:activity_pub, :reject_unsigned])
 
       conn
       |> visit("/settings/instance/bonfire_federate_activitypub")
