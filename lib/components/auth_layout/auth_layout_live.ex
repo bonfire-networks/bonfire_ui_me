@@ -3,7 +3,11 @@ defmodule Bonfire.UI.Me.AuthLayoutLive do
   use Bonfire.UI.Common.Web, :stateless_component
 
   # a group of the Identity page (see `Bonfire.UI.Common.GuestBoardLive`)
-  Bonfire.Common.Settings.declare_settings_category(:identity_auth, name: l("Sign-in & sign-up"), parent: :identity, order: 5)
+  Bonfire.Common.Settings.declare_settings_category(:identity_auth,
+    name: l("Sign-in & sign-up"),
+    parent: :identity,
+    order: 5
+  )
 
   @doc "DOM id of the sheet."
   prop id, :string, default: "auth"

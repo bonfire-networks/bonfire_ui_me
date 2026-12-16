@@ -23,6 +23,7 @@
         text={link.href}
         class={@class}
         metadata={link.metadata}
+        user_id={id(@user)}
         show_icon={false}
       />
     </dd>

@@ -42,7 +42,7 @@ defmodule Bonfire.UI.Me.ProfileLinksTest do
           object: %{
             media_type: "website",
             path: url,
-            metadata: %{"name" => "Research", "verified" => true}
+            metadata: %{"name" => "Research", "verified" => ["profile-a"]}
           }
         }
       }
@@ -50,7 +50,7 @@ defmodule Bonfire.UI.Me.ProfileLinksTest do
 
     html =
       render_component(&ProfileLinksLive.render/1,
-        user: %{profile: %{website: nil}},
+        user: %{id: "profile-a", profile: %{website: nil}},
         aliases: aliases
       )
 
@@ -60,6 +60,41 @@ defmodule Bonfire.UI.Me.ProfileLinksTest do
     refute html =~ "profile-also-on"
     refute html =~ "<details"
     refute html =~ "render_error"
+  end
+
+  test "a link is verified only on the profile of a user it is verified for" do
+    link = fn metadata ->
+      [
+        %{
+          edge: %{
+            object: %{
+              media_type: "website",
+              path: "https://example.org/shared",
+              metadata: metadata
+            }
+          }
+        }
+      ]
+    end
+
+    render = fn user_id, metadata ->
+      render_component(&ProfileLinksLive.render/1,
+        user: %{id: user_id, profile: %{website: nil}},
+        aliases: link.(metadata)
+      )
+    end
+
+    rel_me = %{"name" => "Shared", "rel_me" => %{"urls" => [], "verified" => ["profile-a"]}}
+    provider = %{"name" => "Shared", "verified" => ["profile-a"]}
+
+    for metadata <- [rel_me, provider] do
+      assert render.("profile-a", metadata) =~ "Verified link"
+      refute render.("profile-b", metadata) =~ "Verified link"
+    end
+
+    # a link verified before the list existed is verified for nobody
+    legacy = %{"name" => "Shared", "verified" => true, "rel_me" => %{"verified" => true}}
+    refute render.("profile-a", legacy) =~ "Verified link"
   end
 
   test "website and additional links share an always-visible list and retain verification" do
@@ -72,7 +107,7 @@ defmodule Bonfire.UI.Me.ProfileLinksTest do
           object: %{
             media_type: "website",
             path: url,
-            metadata: %{"name" => "Research", "verified" => true}
+            metadata: %{"name" => "Research", "verified" => ["profile"]}
           }
         }
       }

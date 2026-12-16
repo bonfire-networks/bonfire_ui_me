@@ -311,7 +311,11 @@ defmodule Bonfire.UI.Me.SettingsSearchLive do
   end
 
   defp category_path(%{keys: keys, category: category}, scope),
-    do: with_row("/settings/#{scope}/#{Bonfire.Common.ConfigSettingsRegistry.page_of(category) || category}", keys)
+    do:
+      with_row(
+        "/settings/#{scope}/#{Bonfire.Common.ConfigSettingsRegistry.page_of(category) || category}",
+        keys
+      )
 
   defp app_path(%{kind: :setting, keys: keys, app: app}, scope) when not is_nil(app),
     do: with_row("/settings/#{scope}/#{app}", keys)

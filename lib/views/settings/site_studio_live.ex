@@ -15,6 +15,7 @@ defmodule Bonfire.UI.Me.SiteStudioLive do
     scopes: [:instance],
     order: 2
   )
+
   alias Phoenix.LiveView.JS
 
   on_mount {LivePlugs,

@@ -18,7 +18,10 @@ defmodule Bonfire.UI.Me.DashboardSettingsLive do
     link: "/settings/instance/dashboard",
     scopes: [:instance],
     order: 4,
-    access: [edit: :configure, read: {:any, [:toggle, :grant, :assign, :invite, :mediate, :block]}]
+    access: [
+      edit: :configure,
+      read: {:any, [:toggle, :grant, :assign, :invite, :mediate, :block]}
+    ]
   )
 
   Settings.declare_instance_tab(:dashboard,

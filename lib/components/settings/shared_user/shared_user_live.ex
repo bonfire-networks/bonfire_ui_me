@@ -9,6 +9,7 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.SharedUserLive do
     order: 3,
     if: {Bonfire.UI.Me.SettingsNavConditions, :shared_user?}
   )
+
   prop selected_tab, :any
 
   # the org label (its team/org kind) is captured at creation, so step 2 hides this field; the settings tab shows it to allow relabelling

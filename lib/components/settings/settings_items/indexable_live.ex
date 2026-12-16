@@ -6,7 +6,8 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.IndexableLive do
     category: :safety_discovery,
     order: 3,
     name: l("Search indexing"),
-    description: l("Whether new content appears in search engines, in Bonfire, the fediverse, and the web."),
+    description:
+      l("Whether new content appears in search engines, in Bonfire, the fediverse, and the web."),
     scopes: [:user, :instance],
     component: __MODULE__
   )

@@ -6,7 +6,8 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.DiscoverableLive do
     category: :safety_discovery,
     order: 2,
     name: l("Discoverability"),
-    description: l("Whether profiles are easily discoverable in Bonfire, the fediverse, and search engines."),
+    description:
+      l("Whether profiles are easily discoverable in Bonfire, the fediverse, and search engines."),
     scopes: [:user, :instance],
     component: __MODULE__
   )

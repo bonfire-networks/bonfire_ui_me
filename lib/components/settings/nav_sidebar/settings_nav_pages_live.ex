@@ -37,7 +37,8 @@ defmodule Bonfire.UI.Me.SettingsNavPagesLive do
   def section_open?(section, selected_tab),
     do:
       Enum.any?(section.pages, fn page ->
-        active?(page, selected_tab) or Enum.any?(page[:sub_pages] || [], &active?(&1, selected_tab))
+        active?(page, selected_tab) or
+          Enum.any?(page[:sub_pages] || [], &active?(&1, selected_tab))
       end)
 
   @doc """

@@ -9,7 +9,8 @@ defmodule Bonfire.UI.Me.EditProfileFieldsTest do
     {:ok, conn: conn(user: me, account: account), me: me}
   end
 
-  defp profile(me), do: repo().preload(repo().get!(Bonfire.Data.Identity.User, me.id), :profile).profile
+  defp profile(me),
+    do: repo().preload(repo().get!(Bonfire.Data.Identity.User, me.id), :profile).profile
 
   test "saving the bio keeps the name, and stays on the page showing it", %{conn: conn, me: me} do
     name = profile(me).name

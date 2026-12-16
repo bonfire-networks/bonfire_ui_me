@@ -106,7 +106,8 @@ defmodule Bonfire.UI.Me.SettingsViewLive do
     path = URI.parse(url).path
 
     # untranslated, then the one found
-    Enum.find_value(Bonfire.Common.ConfigSettingsRegistry.declared_categories(), fn {slug, declaration} ->
+    Enum.find_value(Bonfire.Common.ConfigSettingsRegistry.declared_categories(), fn {slug,
+                                                                                     declaration} ->
       if declaration[:link] == path,
         do: Bonfire.Common.ConfigSettingsRegistry.category(slug)[:name]
     end)

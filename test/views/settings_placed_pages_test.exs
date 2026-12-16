@@ -90,7 +90,8 @@ defmodule Bonfire.UI.Me.SettingsPlacedPagesTest do
   end
 
   test "each feature has its own page under Features", %{account: account} do
-    session = conn(user: fake_admin!(account), account: account) |> visit("/settings/instance/events")
+    session =
+      conn(user: fake_admin!(account), account: account) |> visit("/settings/instance/events")
 
     for name <- ["Groups", "Pinned groups", "Events", "Location", "Weather", "Translation"] do
       assert_has(session, "[data-role=settings_pages_of_heading] a", text: name, exact: true)

@@ -176,7 +176,10 @@ defmodule Bonfire.UI.Me.SettingsNavLevelsTest do
     assert [] == Floki.find(document, link)
 
     assert [_] =
-             Floki.find(document, "details[data-section=nav_probe_single] button[data-in=nav_probe_only]")
+             Floki.find(
+               document,
+               "details[data-section=nav_probe_single] button[data-in=nav_probe_only]"
+             )
   end
 
   test "while searching, links narrow the results, and only pages with a result stay" do

@@ -3,7 +3,11 @@
     {#case Bonfire.Me.Accounts.account_has_password?(current_account(@__context__))}
       {#match true}
         <Bonfire.UI.Common.SettingsRowLive name={l("Password")}>
-          <LinkLive to={path(:change_password)} class="btn btn-soft btn-sm" opts={"aria-label": l("Change password")}>{l("Change")}</LinkLive>
+          <LinkLive
+            to={path(:change_password)}
+            class="btn btn-soft btn-sm"
+            opts={"aria-label": l("Change password")}
+          >{l("Change")}</LinkLive>
         </Bonfire.UI.Common.SettingsRowLive>
       {#match _}
         <Bonfire.UI.Common.SettingsRowLive
@@ -13,7 +17,11 @@
             "You sign in with a link sent to your email. Add a password if you'd also like to sign in with one."
           )}
         >
-          <LinkLive to={path(:change_password)} class="btn btn-soft btn-sm" opts={"aria-label": l("Set a password")}>{l("Set")}</LinkLive>
+          <LinkLive
+            to={path(:change_password)}
+            class="btn btn-soft btn-sm"
+            opts={"aria-label": l("Set a password")}
+          >{l("Set")}</LinkLive>
         </Bonfire.UI.Common.SettingsRowLive>
     {/case}
     <Bonfire.UI.Common.SettingsRowLive name={l("Email address")}>

@@ -8,6 +8,7 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.EditProfileLive do
     scopes: [:user],
     order: 1
   )
+
   # import Bonfire.Common.Media
 
   prop selected_tab, :any
