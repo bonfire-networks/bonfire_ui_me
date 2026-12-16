@@ -1,0 +1,41 @@
+<details
+  id={"profile_#{@field}_drill"}
+  :hook={"PersistDetails", from: Bonfire.UI.Common.Settings.Calm.AdvancedKnobsLive}
+  data-fold-on-save
+  class="group/drill"
+>
+  <Bonfire.UI.Common.SettingsDrillSummaryLive
+    name={@name}
+    value={if @value in [nil, ""], do: l("Not set"), else: @value}
+  />
+  <form
+    id={"profile_#{@field}_form"}
+    class="flex flex-col gap-2 px-4 pb-4 pt-1"
+    phx-submit="Bonfire.Me.Profiles:save"
+  >
+    <label for={@id} class="sr-only">{@name}</label>
+    <p :if={@description} id={"#{@id}-description"} class="text-sm text-muted">{@description}</p>
+    {#if @multiline}
+      <textarea
+        id={@id}
+        name={"profile[#{@field}]"}
+        rows="5"
+        aria-describedby={if @description, do: "#{@id}-description"}
+        class="textarea w-full"
+      >{@value}</textarea>
+    {#else}
+      <input
+        id={@id}
+        name={"profile[#{@field}]"}
+        value={@value}
+        aria-describedby={if @description, do: "#{@id}-description"}
+        class="input w-full"
+        {...@input_opts}
+      />
+    {/if}
+    <div class="flex justify-end gap-2">
+      <Bonfire.UI.Common.SettingsDrillCancelLive drill={"profile_#{@field}_drill"} />
+      <button type="submit" class="btn btn-sm btn-primary">{l("Save")}</button>
+    </div>
+  </form>
+</details>

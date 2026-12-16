@@ -1,123 +1,89 @@
-<div class="">
-  <div class="">
-    <div class="relative">
-      <StatefulComponent
-        module={maybe_component(Bonfire.Files.Web.UploadBannerLive, @__context__)}
-        id={:upload_banner}
-        object={current_user(@__context__)}
-        set_field={:current_user}
-        set_fn={&Bonfire.Me.Profiles.LiveHandler.set_profile_image/5}
-      />
-      {#if e(current_user(@__context__), :profile, :image_id, nil)}
-        <button
-          type="button"
-          id="remove_banner"
-          class="btn btn-sm btn-error absolute top-2 right-2"
-          phx-click="Bonfire.Me.Profiles:delete_profile_image"
-          phx-value-kind="banner"
-          data-confirm={l("Remove background image?")}
-        >
-          {l("Remove")}
-        </button>
-      {/if}
-    </div>
-    <div class="flex mx-4 items-center gap-3">
-      <!-- <div class="flex items-center gap-3 p-3"> -->
+<div>
+  <Bonfire.UI.Common.SettingsGroupLive id="profile-images" title={l("Images")}>
+    <Bonfire.UI.Common.SettingsRowLive name={l("Photo")}>
       <StatefulComponent
         module={maybe_component(Bonfire.Files.Web.UploadIconLive, @__context__)}
         id={:upload_icon}
         src={Bonfire.Common.Media.avatar_url(current_user(@__context__))}
-        container_class="relative bg-base-100 flex-shrink-0 block size-32 -mt-16 overflow-hidden rounded-full ring-4 ring-base-300"
-        class="inline-block size-32"
+        wrapper_class="flex items-center gap-2"
+        container_class="relative block size-10 shrink-0 overflow-hidden rounded-full"
+        class="inline-block size-10"
+        label_on_hover={false}
+        button_label={l("Replace")}
+        label={l("Photo")}
         object={current_user(@__context__)}
         set_field={:current_user}
         set_fn={&Bonfire.Me.Profiles.LiveHandler.set_profile_image/5}
       />
-      {#if e(current_user(@__context__), :profile, :icon_id, nil)}
-        <button
-          type="button"
-          id="remove_avatar"
-          class="btn btn-sm btn-outline"
-          phx-click="Bonfire.Me.Profiles:delete_profile_image"
-          phx-value-kind="icon"
-          data-confirm={l("Remove avatar?")}
-        >
-          {l("Remove avatar")}
-        </button>
-      {/if}
-    </div>
+      <button
+        :if={e(current_user(@__context__), :profile, :icon_id, nil)}
+        type="button"
+        id="remove_avatar"
+        class="btn btn-sm btn-ghost btn-square"
+        aria-label={l("Remove avatar")}
+        phx-click="Bonfire.Me.Profiles:delete_profile_image"
+        phx-value-kind="icon"
+        data-confirm={l("Remove avatar?")}
+      >
+        <#Icon iconify="ph:trash" class="size-4" />
+      </button>
+    </Bonfire.UI.Common.SettingsRowLive>
+    <Bonfire.UI.Common.SettingsRowLive
+      name={l("Background")}
+      description={l("PNG, JPG or GIF, up to %{size} MB.",
+        size: div(Bonfire.Files.BannerUploader.max_file_size(), 1_000_000)
+      )}
+    >
+      <StatefulComponent
+        module={maybe_component(Bonfire.Files.Web.UploadBannerLive, @__context__)}
+        id={:upload_banner}
+        compact
+        object={current_user(@__context__)}
+        set_field={:current_user}
+        set_fn={&Bonfire.Me.Profiles.LiveHandler.set_profile_image/5}
+      />
+      <button
+        :if={e(current_user(@__context__), :profile, :image_id, nil)}
+        type="button"
+        id="remove_banner"
+        class="btn btn-sm btn-ghost btn-square"
+        aria-label={l("Remove background image")}
+        phx-click="Bonfire.Me.Profiles:delete_profile_image"
+        phx-value-kind="banner"
+        data-confirm={l("Remove background image?")}
+      >
+        <#Icon iconify="ph:trash" class="size-4" />
+      </button>
+    </Bonfire.UI.Common.SettingsRowLive>
+  </Bonfire.UI.Common.SettingsGroupLive>
 
-    <!-- phx-change="Bonfire.Me.Profiles:validate" -->
-    <form id="edit_profile_form" phx-submit="Bonfire.Me.Profiles:save" method="POST">
-      <div class="">
-        <fieldset class="fieldset w-full">
-          <legend class="fieldset-legend">{l("Full name")}</legend>
-          <input
-            name="profile[name]"
-            id="name"
-            autocomplete="name"
-            type="text"
-            class="w-full input"
-            value={e(current_user(@__context__), :profile, :name, "")}
-            placeholder={l("Type here")}
-          />
-        </fieldset>
-
-        <fieldset class="fieldset w-full">
-          <legend class="fieldset-legend">{l("Bio")}</legend>
-          <textarea id="about" name="profile[summary]" rows="3" class="h-24 textarea w-full">{e(current_user(@__context__), :profile, :summary, "")}</textarea>
-          <div class="fieldset-label">{l("You can use markdown formatting.")}</div>
-        </fieldset>
-
-        <fieldset class="fieldset w-full">
-          <legend class="fieldset-legend">{l("Website")}</legend>
-          <label class="input w-full validator">
-            <svg class="h-[1em] opacity-50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g
-                stroke-linejoin="round"
-                stroke-linecap="round"
-                stroke-width="2.5"
-                fill="none"
-                stroke="currentColor"
-              ><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></g></svg>
-            <input
-              type="url"
-              placeholder="https://"
-              name="profile[website]"
-              id="website"
-              class="w-full"
-              autocomplete="website"
-              pattern="^(https?://)?([a-zA-Z0-9]([a-zA-Z0-9\-].*[a-zA-Z0-9])?\.)+[a-zA-Z].*$"
-              value={e(current_user(@__context__), :profile, :website, "")}
-            />
-          </label>
-        </fieldset>
-      </div>
-
-      <div class="mt-4">
-        <.button type="submit" variant="primary" full_width loading_text={l("Saving...")}>
-          {l("Save")}
-        </.button>
-      </div>
-    </form>
-  </div>
+  <Bonfire.UI.Common.SettingsGroupLive id="profile-about" title={l("About you")}>
+    <Bonfire.UI.Me.SettingsViewsLive.EditProfileFieldLive
+      id="name"
+      field={:name}
+      name={l("Full name")}
+      value={e(current_user(@__context__), :profile, :name, "")}
+      input_opts={%{type: "text", autocomplete: "name"}}
+    />
+    <Bonfire.UI.Me.SettingsViewsLive.EditProfileFieldLive
+      id="about"
+      field={:summary}
+      name={l("Bio")}
+      description={l("You can use markdown formatting.")}
+      value={e(current_user(@__context__), :profile, :summary, "")}
+      multiline
+    />
+    <Bonfire.UI.Me.SettingsViewsLive.EditProfileFieldLive
+      id="website"
+      field={:website}
+      name={l("Website")}
+      value={e(current_user(@__context__), :profile, :website, "")}
+      input_opts={%{
+        type: "url",
+        placeholder: "https://",
+        autocomplete: "url",
+        pattern: "^(https?://)?([a-zA-Z0-9]([a-zA-Z0-9\\-].*[a-zA-Z0-9])?\\.)+[a-zA-Z].*$"
+      }}
+    />
+  </Bonfire.UI.Common.SettingsGroupLive>
 </div>
-<!-- <div class="border-t border-divider">
-  <form data-scope="set_background" phx-change="Bonfire.Common.Settings:set">
-    <Bonfire.UI.Common.SettingsToggleLive
-      name="Background"
-      description={l("Show the background image on profile")}
-      keys={[Bonfire.UI.Me.ProfileHeroFullLive, :background]}
-      scope={:user}
-    />
-  </form>
-</div> -->
-<!-- <div class="border-t border-b border-divider">
-  <form data-scope="set-weather" phx-change="Bonfire.Common.Settings:set">
-    <Bonfire.UI.Common.SettingsToggleLive
-      name="Weather"
-      description={l("Show the Weather widget on user profile")}
-      keys={[Bonfire.Geolocate, :weather]}
-      scope={:user}
-    />
-  </form>
-</div> -->

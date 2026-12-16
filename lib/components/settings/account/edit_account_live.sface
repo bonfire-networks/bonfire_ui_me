@@ -1,98 +1,56 @@
-<div class="divide-hair divide-divider">
-  <div class="p-4">
+<div>
+  <Bonfire.UI.Common.SettingsGroupLive id="account-sign-in" title={l("Sign-in")}>
     {#case Bonfire.Me.Accounts.account_has_password?(current_account(@__context__))}
       {#match true}
-        <div class="flex items-center justify-between">
-          <div class="flex flex-col gap-1">
-            <div class="text-sm font-medium">{l("Change password")}</div>
-            {!-- <div class="text-sm font-normal text-muted">The details used to identify your publication around the web</div> --}
-          </div>
-          <LinkLive to={path(:change_password)} class="btn-soft btn-secondary btn btn-sm">{l("Change")}</LinkLive>
-        </div>
+        <Bonfire.UI.Common.SettingsRowLive name={l("Password")}>
+          <LinkLive to={path(:change_password)} class="btn btn-soft btn-sm" opts={"aria-label": l("Change password")}>{l("Change")}</LinkLive>
+        </Bonfire.UI.Common.SettingsRowLive>
       {#match _}
-        <div class="flex items-center justify-between" data-role="set_password">
-          <div class="flex flex-col gap-1">
-            <div class="text-sm font-medium">{l("Set a password")}</div>
-            <div class="text-sm text-muted">{l(
-                "You sign in with a link sent to your email. Add a password if you'd also like to sign in with one."
-              )}</div>
-          </div>
-          <LinkLive to={path(:change_password)} class="btn-soft btn-secondary btn btn-sm">{l("Set")}</LinkLive>
-        </div>
+        <Bonfire.UI.Common.SettingsRowLive
+          role="set_password"
+          name={l("Password")}
+          description={l(
+            "You sign in with a link sent to your email. Add a password if you'd also like to sign in with one."
+          )}
+        >
+          <LinkLive to={path(:change_password)} class="btn btn-soft btn-sm" opts={"aria-label": l("Set a password")}>{l("Set")}</LinkLive>
+        </Bonfire.UI.Common.SettingsRowLive>
     {/case}
-  </div>
-  <div class="p-4">
-    <div class="flex items-center justify-between">
-      <div class="flex flex-col gap-1">
-        <div class="text-sm font-medium">{l("Change my email address")}</div>
-        {!-- <div class="text-sm font-normal text-muted">The details used to identify your publication around the web</div> --}
-      </div>
-      <LinkLive to={path(:change_email)} class="btn-soft btn-secondary btn btn-sm">{l("Change")}</LinkLive>
-    </div>
-  </div>
-  {!-- <div x-data="{open: false}" class="p-4">
-    <div x-on:click="open = !open" class="flex items-center justify-between cursor-pointer">
-      <div class="flex flex-col gap-1">
-        <div class="text-sm font-medium">{l("Theme")}</div>
-        <div class="text-sm font-normal text-muted">{l("Customise the look and feel")}</div>
-      </div>
-      <button type="button" x-cloak class="btn btn-square btn-sm btn-ghost" x-show="open">
-        <#Icon iconify="carbon:chevron-down" class="size-4 text-muted" />
-      </button>
-      <button type="button" class="btn btn-square btn-sm btn-ghost" x-show="!open">
-        <#Icon iconify="carbon:chevron-up" class="size-4 text-muted" />
-      </button>
-    </div>
-    <div x-show="open" x-cloak x-collapse>
-      <form name="settings" phx-change="Bonfire.Common.Settings:set">
-        <input name="scope" value={:account} type="hidden">
-        <Bonfire.UI.Common.ChangeThemesLive
-          scope={:account}
-          
-        />
-      </form>
-    </div>
-  </div> --}
+    <Bonfire.UI.Common.SettingsRowLive name={l("Email address")}>
+      <LinkLive
+        to={path(:change_email)}
+        class="btn btn-soft btn-sm"
+        opts={"aria-label": l("Change my email address")}
+      >{l("Change")}</LinkLive>
+    </Bonfire.UI.Common.SettingsRowLive>
+  </Bonfire.UI.Common.SettingsGroupLive>
 
-  <details id="delete-account-details" class="p-4">
-    <summary class="min-h-11 cursor-pointer py-3">
-      <span class="text-sm text-error font-bold">{l("Delete Account, All Users & Data")}</span>
-      <span class="mt-1 block text-sm font-normal text-muted">{l("Delete all the data associated with your account")}</span>
-    </summary>
-    <div>
-      <div class="p-4 mt-4 mb-0 rounded-box bg-info/10">
-        <div class="flex">
-          <div class="flex-shrink-0">
-            <#Icon solid="InformationCircle" class="size-5 text-info" />
-          </div>
-          <div class="flex-1 ml-3 md:flex md:justify-between">
-            <div class="prose prose-sm text-info">
-              <p>{l(
-                  "Deleting your account will delete all your user profiles, and remove all your data from this server. This includes all your posts, comments, and any other data associated with your account."
-                )}</p>
-              <p class="aside">
-                {rich(
-                  l(
-                    "Note: You can also delete [a single user profile](/settings/user/profile) and its associated data instead."
-                  )
-                )}</p>
-              <p>{l("This action cannot be undone.")}</p>
-              <p>{l(
-                  "If you are sure you want to delete your account, please continue to verify your identity and review the final confirmation."
-                )}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="mt-3">
+  <Bonfire.UI.Common.SettingsGroupLive id="account-delete" title={l("Delete account")}>
+    <details
+      id="delete-account-details"
+      :hook={"PersistDetails", from: Bonfire.UI.Common.Settings.Calm.AdvancedKnobsLive}
+      class="group/drill"
+    >
+      <Bonfire.UI.Common.SettingsDrillSummaryLive
+        danger
+        name={l("Delete the account and all its profiles")}
+      />
+      <div class="flex flex-col gap-3 px-4 pb-4 pt-1">
+        <p class="text-sm text-muted">{l(
+            "Removes every profile of this account with its posts, comments and other data. This cannot be undone."
+          )}</p>
+        <div class="text-sm text-muted [&_a]:link">{rich(
+            l(
+              "Note: You can also delete [a single user profile](/settings/user/profile) and its associated data instead."
+            )
+          )}</div>
+        <p class="text-sm text-muted">{l("You will verify your identity first.")}</p>
         <a
           id="verify-delete-account"
           href="/account/confirm?action=Bonfire.Me.SensitiveActions.DeleteAccount"
-          class="btn btn-error mt-3 w-full"
-        >
-          {l("Continue to delete account")}
-        </a>
+          class="btn btn-sm btn-error self-end"
+        >{l("Continue to delete account")}</a>
       </div>
-    </div>
-  </details>
+    </details>
+  </Bonfire.UI.Common.SettingsGroupLive>
 </div>
