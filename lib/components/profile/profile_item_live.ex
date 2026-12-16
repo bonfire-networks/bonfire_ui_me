@@ -13,8 +13,13 @@ defmodule Bonfire.UI.Me.ProfileItemLive do
   prop character, :any
   prop show_controls, :list, default: [:follow]
   prop activity_id, :any, default: nil
+
+  @doc "Name and handle on one line. In a `:widget_row` only where there is room, stacked on a phone."
   prop inline, :boolean, default: false
+
+  @doc "Also show the bio. In a `:widget_row` as one line of plain text, left out on a phone."
   prop show_summary, :boolean, default: false
+
   prop with_popover, :boolean, default: false
   prop avatar_class, :css_class, default: nil
   prop fallback_class, :css_class, default: nil

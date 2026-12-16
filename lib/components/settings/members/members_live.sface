@@ -3,9 +3,10 @@
   <thead>
     <tr>
       <th>{l("Name")}</th>
-      <th>{l("Role")}</th>
-      <th>{l("Status")}</th>
-      <th>{l("Signed up")}</th>
+      {!-- on a phone the role and status show under the name (`MemberLive`), so the menu stays in reach --}
+      <th class="hidden sm:table-cell">{l("Role")}</th>
+      <th class="hidden sm:table-cell">{l("Status")}</th>
+      <th class="hidden sm:table-cell">{l("Signed up")}</th>
       <th> </th>
     </tr>
   </thead>

@@ -4,7 +4,6 @@
   selected_tab={@selected_tab}
   id="suggested_profiles_circle"
   scope={@scope}
-  description={l("A curated list of profiles that new users of this instance may want to follow.")}
   show_add={maybe_apply(Bonfire.Me.Accounts, :is_admin?, [@__context__], fallback_return: nil) == true or
     maybe_apply(Bonfire.Boundaries, :can?, [@__context__, :mediate, :instance],
       fallback_return: nil

@@ -95,15 +95,29 @@
         is_remote={@is_remote}
       />
     </LinkLive>
-    <LinkLive
-      parent_id={deterministic_dom_id(__MODULE__, id(@profile), "pi_l", @parent_id)}
-      to={profile_href(@character)}
-      class="block min-w-0 flex-1"
-      opts={@link_opts}
-    >
-      <div data-id="profile_name" class="widget-row-title">{e(@profile, :name, nil)}</div>
-      <div class="widget-row-meta">{Bonfire.Me.Characters.display_username(e(@character, :username, nil), true)}</div>
-    </LinkLive>
+    <div class="min-w-0 flex-1">
+      <LinkLive
+        parent_id={deterministic_dom_id(__MODULE__, id(@profile), "pi_l", @parent_id)}
+        to={profile_href(@character)}
+        class={
+          "block min-w-0": !@inline,
+          "group flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2": @inline
+        }
+        opts={@link_opts}
+      >
+        <div
+          data-id="profile_name"
+          class={"widget-row-title", "group-hover:underline": @inline}
+        >{e(@profile, :name, nil) || e(@character, :username, nil)}</div>
+        <div class="widget-row-meta">{Bonfire.Me.Characters.display_username(e(@character, :username, nil), true)}</div>
+      </LinkLive>
+      {#if @show_summary}
+        {#case Text.text_only(e(@profile, :summary, nil))}
+          {#match bio}
+            <p :if={!Text.blank?(bio)} class="hidden sm:block widget-row-meta">{bio}</p>
+        {/case}
+      {/if}
+    </div>
   </div>
 {#else}
   <div>

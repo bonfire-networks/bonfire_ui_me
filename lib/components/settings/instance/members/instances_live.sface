@@ -171,6 +171,7 @@
     live_handler={__MODULE__}
     target={@myself}
     page_info={@page_info}
+    hide_if_no_more
     hide_guest_fallback
   />
 </div>

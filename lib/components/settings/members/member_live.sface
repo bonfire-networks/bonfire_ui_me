@@ -19,32 +19,22 @@
           parent_id={deterministic_dom_id(__MODULE__, id(@user), "member_link", nil)}
         >{e(@user, :profile, :name, "Anonymous")}</LinkLive>
         <div class="text-xs opacity-50">@{e(@user, :character, :username, "")}</div>
+        {!-- the columns a phone has no room for --}
+        <div class="mt-1 flex flex-wrap gap-1 sm:hidden">
+          <span class={"badge badge-xs", role_class(role(@user))}>{role_name(role(@user), @is_local_user)}</span>
+          <span class={"badge badge-xs", status_class(status(@user))}>{status_name(status(@user))}</span>
+        </div>
       </div>
     </div>
   </td>
-  <td class="flex-1">
-    {#if maybe_apply(Bonfire.Me.Accounts, :is_admin?, [@user], fallback_return: nil) == true}
-      <span class="badge badge-sm badge-success">{l("Admin")}</span>
-      {!-- TODO: Moderator badge --}
-    {#else}
-      <span class="badge badge-sm badge-outline">{if @is_local_user, do: l("Member"), else: l("Remote user")}</span>
-    {/if}
+  <td class="hidden sm:table-cell">
+    <span class={"badge badge-sm", role_class(role(@user))}>{role_name(role(@user), @is_local_user)}</span>
+    {!-- TODO: Moderator badge --}
   </td>
-  <td class="flex-1">
-    {#case {e(@user, :ghosted_instance_wide?, nil), e(@user, :silenced_instance_wide?, nil)}}
-      {#match {nil, nil}}
-        <span class="btn btn-sm  normal-case loading btn-disabled">{l("loading")}</span>
-      {#match {true, true}}
-        <span class="badge badge-sm badge-error">{l("Blocked")}</span>
-      {#match {true, _}}
-        <span class="badge badge-sm badge-warning">{l("Ghosted")}</span>
-      {#match {_, true}}
-        <span class="badge badge-sm badge-warning">{l("Silenced")}</span>
-      {#match {_, _}}
-        <span class="badge badge-sm badge-info">{l("Active")}</span>
-    {/case}
+  <td class="hidden sm:table-cell">
+    <span class={"badge badge-sm", status_class(status(@user))}>{status_name(status(@user))}</span>
   </td>
-  <td class="flex-1">
+  <td class="hidden sm:table-cell">
     <span class="text-xs">{DatesTimes.date_from_now(id(@user))}</span>
   </td>
 
