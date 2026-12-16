@@ -9,8 +9,6 @@ defmodule Bonfire.UI.Me.InstanceSettings do
   A verb is anything `Bonfire.Boundaries.can?/3` takes: a verb, a list (all of them) or `{:any, verbs}`. A tab nobody declared opens with `[edit: :configure]`.
 
   The page, both navs and the user menu read this. The writes check their own verbs too: `Bonfire.Common.Settings` each key's `access:` `edit:` verb (`:configure` for a key without one), and each component's handler its own.
-
-  See `team-docs/plans/instance-settings-access.md`.
   """
   use Bonfire.Common.Utils
 
@@ -26,10 +24,6 @@ defmodule Bonfire.UI.Me.InstanceSettings do
     |> page_access()
     |> access_with(context)
   end
-
-  @doc "`access/2` for a tab nobody declared, e.g. an extension's own settings page."
-  def default_access(context),
-    do: @fallback_access |> alternatives() |> access_with(context)
 
   @doc """
   Whether `context` may open any instance settings tab, for the links that lead to them.
@@ -55,7 +49,7 @@ defmodule Bonfire.UI.Me.InstanceSettings do
     end
   end
 
-  # asked as a declared key's write is (`ensure_admin_check: true`), so a page and its save agree (decided 5 December 2026)
+  # asked as a declared key's write is (`ensure_admin_check: true`), so a page and its save agree
   defp granted?(context, alternatives),
     do: Enum.any?(alternatives, &Bonfire.Common.Settings.instance_granted?(context, &1))
 
@@ -81,7 +75,7 @@ defmodule Bonfire.UI.Me.InstanceSettings do
 
   defp category_access(_), do: nil
 
-  # a missing `edit:` is `:configure`, as for a key, so admins can still edit a tab declared with only `read:` (decided 6 December 2026)
+  # a missing `edit:` is `:configure`, as for a key, so admins can still edit a tab declared with only `read:`
   defp declared_tab_access(slug) when is_atom(slug) and not is_nil(slug) do
     case Bonfire.Common.ConfigSettingsRegistry.instance_tab_access(slug) do
       access when is_list(access) -> Keyword.put_new(access, :edit, :configure)
@@ -103,7 +97,7 @@ defmodule Bonfire.UI.Me.InstanceSettings do
     do:
       [nil] ++
         Bonfire.Common.ConfigSettingsRegistry.instance_tabs() ++
-        Map.keys(Bonfire.Common.ConfigSettingsRegistry.categories())
+        Map.keys(Bonfire.Common.ConfigSettingsRegistry.declared_categories())
 
   # the verbs that would grant something, for a single `{:any, _}` check
   defp any_verbs({:any, verbs}), do: List.wrap(verbs)

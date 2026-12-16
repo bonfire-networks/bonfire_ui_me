@@ -1,97 +1,45 @@
-{!-- declared settings are edited on their generated pages, linked below; this tab keeps what can't be a generated row --}
-<div
-  class="divide-hair divide-divider border-b border-divider"
-  data-role="instance_config_categories"
->
-  {#for slug <- [:registration, :posting, :media, :interface, :restricted_content]}
-    <div class="p-4">
-      <LinkLive to={"/settings/instance/#{slug}"} class="flex items-center justify-between gap-4">
-        <div class="flex flex-col gap-0.5">
-          <div class="text-sm font-medium">{Bonfire.Common.ConfigSettingsRegistry.category(slug)[:name]}</div>
-          <div class="text-sm text-muted">{Bonfire.Common.ConfigSettingsRegistry.category(slug)[:description]}</div>
-        </div>
-        <#Icon iconify="ph:caret-right" class="size-4 text-muted shrink-0" />
-      </LinkLive>
-    </div>
-  {/for}
-</div>
-<div class="">
-  <div class="p-4 type-title flex items-center gap-4 border-b border-divider text-primary">
-    <#Icon iconify="eos-icons:network" class="size-6 text-primary" />
-    <span>{l("Federation & Privacy")}</span>
-  </div>
-
+{!-- declared settings, sign-up included, are edited on their generated pages, which the sidebar links to; this tab keeps what can't be a generated row --}
+<div data-role="instance_config">
   <Bonfire.UI.Me.SettingsViewsLive.ObanThroughputLive scope={:instance} />
 
   {!-- the federation mode, authentication and signature algorithms are on the federation extension's settings page --}
-</div>
 
-<div class="divide-hair divide-divider border-t border-divider">
-  {#case maybe_apply(Bonfire.OpenID.Client, :providers_for, [:signup], fallback_return: [])}
-    {#match providers when is_list(providers) and providers != []}
-      <form
-        id="trusted_signup_providers_form"
-        class="p-4 flex flex-col gap-3"
-        phx-change="Bonfire.Common.Settings:set"
-      >
-        <div class="flex flex-col gap-0.5">
-          <div class="text-sm font-medium text-base-content">{l("Trusted sign-in services for new accounts")}</div>
-          <div class="text-sm text-muted">{l(
-              "People can create an account through the services you check here, even if their email isn't on an allowed domain. If no domains are set, only these services can be used to sign up (invites still work). Every service can still be used to log in to an existing account."
-            )}</div>
-        </div>
-        {#for {provider, provider_config} <- providers}
-          <Bonfire.UI.Common.SettingsToggleLive
-            id={"trusted_signup_provider_#{provider}"}
-            name={provider_config[:display_name] || to_string(provider)}
-            keys={[Bonfire.Me.Accounts, :trusted_signup_providers, provider]}
-            scope={:instance}
-          />
-        {/for}
-      </form>
-    {#match _}
-  {/case}
-  <div class="p-4">
-    {#if Bonfire.Me.Accounts.signup_credentials_active?()}
-      <label class="flex items-center justify-between opacity-70 cursor-not-allowed">
-        <div class="flex flex-col gap-0.5 mr-2">
-          <div class="text-sm font-medium text-base-content">{l("Passwordless signup (magic link)")}</div>
-          <div class="text-sm text-muted">{l(
-              "Always on while signups are limited to certain email domains or sign-in services, so nobody can get around the limit by signing up with a password. People you invite can still join with any email."
-            )}</div>
-        </div>
-        <input type="checkbox" checked disabled class="toggle toggle-sm toggle-primary">
-      </label>
-    {#else}
-      <form phx-change="Bonfire.Common.Settings:set">
-        <Bonfire.UI.Common.SettingsToggleLive
-          name={l("Passwordless signup (magic link)")}
-          description={l("New members sign in with an email link instead of a password (they can set a password later).")}
-          keys={[:bonfire_ui_me, :login, :passwordless_only]}
-          scope={:instance}
-        />
-      </form>
-    {/if}
-  </div>
-</div>
+  <Bonfire.UI.Me.SettingsViewsLive.InstanceTuningLive scope={:instance} />
 
-<Bonfire.UI.Me.SettingsViewsLive.InstanceTuningLive scope={:instance} />
+  <Bonfire.UI.Common.SettingsGroupLive
+    :if={Bonfire.Common.Settings.can_configure_instance?(@__context__)}
+    id="performance-reset"
+    title={l("Reset")}
+  >
+    <Bonfire.UI.Common.SettingsRowLive
+      :for={{role, name, module, confirm} <- resets()}
+      role={role}
+      name={name}
+    >
+      <button
+        type="button"
+        class="btn btn-sm btn-soft"
+        data-role="calm_reset"
+        phx-click="Bonfire.Common.Settings:calm_reset"
+        phx-value-module={module}
+        data-confirm={confirm}
+      >{l("Reset to defaults")}</button>
+    </Bonfire.UI.Common.SettingsRowLive>
+  </Bonfire.UI.Common.SettingsGroupLive>
+</div>
 
 {!-- only the divider image is left in this section, so it shows with it --}
-<div
-  class=""
+<Bonfire.UI.Common.SettingsGroupLive
   :if={Bonfire.Common.Settings.get(
     [:ui, :sidebar, :section_divider],
     "none",
     @__context__[:instance_settings] || :instance
   )
   |> to_string() == "custom"}
+  id="sidebar-divider"
+  title={l("Sidebar divider")}
 >
-  <div class="p-4 type-title flex items-center gap-4 border-b border-divider text-primary">
-    <#Icon iconify="ph:gear-six-duotone" class="size-6 text-primary" />
-    <span>{l("General Settings")}</span>
-  </div>
-  <div class="p-4 border-b border-divider">
+  <div class="px-4 py-3">
     <StatefulComponent
       module={maybe_component(Bonfire.Files.Web.UploadIconLive, @__context__)}
       id={:upload_sidebar_divider}
@@ -111,7 +59,7 @@
       set_fn={&Bonfire.Me.Profiles.LiveHandler.set_image_setting/5}
     />
   </div>
-</div>
+</Bonfire.UI.Common.SettingsGroupLive>
 
 {!-- Resource usage: upload size and resize dimensions come from `UPLOAD_LIMIT` and `IMAGE_MAX_W`/`IMAGE_MAX_H` at boot --}
 {!-- <div class="!mt-8 m-3 text-xs tracking-wide uppercase text-muted font-medium">{l("Advanced settings")}</div> --}

@@ -3,11 +3,12 @@
     id={to_string(section.slug)}
     aria-labelledby={to_string(section.slug) <> "-heading"}
     data-role="settings_section"
+    class="pt-6 first:pt-4 [.page-panel_&]:first:pt-0"
   >
     <Phoenix.Component.dynamic_tag
       tag_name={heading_tag(@level)}
       id={to_string(section.slug) <> "-heading"}
-      class="px-4 pt-6 pb-1 text-base font-bold text-base-content"
+      class="px-4 pb-1 text-base font-bold text-base-content"
     >
       {section.name}
     </Phoenix.Component.dynamic_tag>
@@ -19,7 +20,7 @@
         class="btn btn-sm btn-outline"
       />
     </div>
-    <div :if={section[:rows] not in [nil, []]} class="divide-hair divide-divider">
+    <div :if={section[:rows] not in [nil, []]} class="mx-4 settings-group">
       {#for {keys, declaration, access} <- section.rows}
         <Bonfire.UI.Common.DeclaredSettingLive
           keys={keys}

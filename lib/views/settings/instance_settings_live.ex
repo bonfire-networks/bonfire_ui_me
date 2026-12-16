@@ -17,7 +17,6 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
        id: nil,
        section: nil,
        page: "instance_settings",
-       trigger_submit: false,
        scope: :instance,
        # for the homepage's "Refresh for visitors" button
        can_configure_instance: Bonfire.Common.Settings.can_configure_instance?(socket),
@@ -50,7 +49,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
     end
   end
 
-  # search results are filtered per viewer by `search/3`, so the page opens as the bare page does (decided 7 December 2026)
+  # search results are filtered per viewer by `search/3`, so the page opens as the bare page does
   defp page_access(%{"tab" => "search"}, socket), do: page_access(%{}, socket)
 
   defp page_access(%{"tab" => _} = params, socket),
@@ -116,14 +115,16 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
      )}
   end
 
-  def handle_params(%{"tab" => "bonfire_" <> extension_shortname = tab}, _url, socket) do
+  def handle_params(%{"tab" => "bonfire_" <> extension_shortname = tab}, url, socket) do
     extension = Bonfire.Common.ExtensionModule.extension(tab)
 
     {:noreply,
      assign(
        socket,
        back: true,
-       page_title: e(extension, :name, nil) || String.capitalize(extension_shortname),
+       page_title:
+         Bonfire.UI.Me.SettingsViewLive.link_title(url) || e(extension, :name, nil) ||
+           String.capitalize(extension_shortname),
        selected_tab: tab,
        page_header_aside: [
          {Bonfire.UI.Me.SettingsLive.PreferencesHeaderAsideLive,
@@ -140,7 +141,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
      assign(
        socket,
        back: true,
-       page_title: l("Local Members"),
+       page_title: l("Members"),
        selected_tab: "members",
        page_header_aside: nil
      )}
@@ -151,7 +152,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
      assign(
        socket,
        back: true,
-       page_title: l("Remote Users"),
+       page_title: l("Known remote users"),
        selected_tab: "remote_users",
        page_header_aside: nil
      )}
@@ -162,7 +163,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
      assign(
        socket,
        back: true,
-       page_title: l("Remote Instances"),
+       page_title: l("Known remote instances"),
        selected_tab: "remote_instances",
        page_header_aside: nil
      )}
@@ -202,7 +203,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
      assign(
        socket,
        back: true,
-       page_title: l("Federation Status"),
+       page_title: l("Federation status"),
        selected_tab: "federation_status",
        page_header_aside: nil
      )}
@@ -223,7 +224,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
      |> Bonfire.UI.Me.SettingsSearchLive.assign_results(params["q"], :instance)}
   end
 
-  def handle_params(%{"tab" => tab} = params, _url, socket) do
+  def handle_params(%{"tab" => tab} = params, url, socket) do
     extension = Bonfire.Common.ExtensionModule.extension(tab)
 
     {:noreply,
@@ -231,8 +232,8 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
        socket,
        back: true,
        page_title:
-         e(extension, :name, nil) || Bonfire.UI.Me.SettingsViewLive.get_title(tab) ||
-           String.capitalize(tab),
+         Bonfire.UI.Me.SettingsViewLive.link_title(url) || e(extension, :name, nil) ||
+           Bonfire.UI.Me.SettingsViewLive.get_title(tab) || String.capitalize(tab),
        selected_tab: tab,
        id: params["id"],
        section: params["section"],

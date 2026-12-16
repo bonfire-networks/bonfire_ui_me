@@ -17,8 +17,7 @@ defmodule Bonfire.UI.Me.SettingsLive do
        selected_tab: nil,
        id: nil,
        section: nil,
-       page: "settings",
-       trigger_submit: false
+       page: "settings"
      )
      # the Dashboard tab shows its own sidebar list, so the layout's sidebar is hidden there and back on for any other tab
      |> Phoenix.LiveView.attach_hook(:dashboard_tab_layout, :handle_params, fn params,
@@ -78,7 +77,7 @@ defmodule Bonfire.UI.Me.SettingsLive do
      assign(
        socket,
        back: true,
-       page_title: l("Team profile"),
+       page_title: l("Team Profile"),
        selected_tab: tab,
        page_header_aside: nil
      )}
@@ -89,20 +88,22 @@ defmodule Bonfire.UI.Me.SettingsLive do
      assign(
        socket,
        back: true,
-       page_title: l("Edit profile"),
+       page_title: l("Profile"),
        selected_tab: tab,
        page_header_aside: nil
      )}
   end
 
-  def handle_params(%{"tab" => "bonfire_" <> extension_shortname = tab}, _url, socket) do
+  def handle_params(%{"tab" => "bonfire_" <> extension_shortname = tab}, url, socket) do
     extension = Bonfire.Common.ExtensionModule.extension(tab)
 
     {:noreply,
      assign(
        socket,
        back: true,
-       page_title: e(extension, :name, nil) || String.capitalize(extension_shortname),
+       page_title:
+         Bonfire.UI.Me.SettingsViewLive.link_title(url) || e(extension, :name, nil) ||
+           String.capitalize(extension_shortname),
        selected_tab: tab,
        page_header_aside: [
          {Bonfire.UI.Me.SettingsLive.PreferencesHeaderAsideLive,
@@ -114,7 +115,7 @@ defmodule Bonfire.UI.Me.SettingsLive do
      )}
   end
 
-  # account settings have no search (decided 7 December 2026), so the account URL goes to the user's search with the same term rather than a titled empty page
+  # account settings have no search, so the account URL goes to the user's search with the same term rather than a titled empty page
   def handle_params(%{"tab" => "search"} = params, _url, %{assigns: %{scope: :account}} = socket) do
     {:noreply,
      params["q"]
@@ -137,7 +138,7 @@ defmodule Bonfire.UI.Me.SettingsLive do
      |> Bonfire.UI.Me.SettingsSearchLive.assign_results(params["q"], :user)}
   end
 
-  def handle_params(%{"tab" => tab} = params, _url, socket) do
+  def handle_params(%{"tab" => tab} = params, url, socket) do
     extension = Bonfire.Common.ExtensionModule.extension(tab)
 
     {:noreply,
@@ -145,8 +146,8 @@ defmodule Bonfire.UI.Me.SettingsLive do
        socket,
        back: true,
        page_title:
-         e(extension, :name, nil) || Bonfire.UI.Me.SettingsViewLive.get_title(tab) ||
-           String.capitalize(tab),
+         Bonfire.UI.Me.SettingsViewLive.link_title(url) || e(extension, :name, nil) ||
+           Bonfire.UI.Me.SettingsViewLive.get_title(tab) || String.capitalize(tab),
        selected_tab: tab,
        id: params["id"],
        section: params["section"],
@@ -162,7 +163,8 @@ defmodule Bonfire.UI.Me.SettingsLive do
 
   def handle_params(_, url, socket) when is_binary(url) do
     if String.contains?(url, "/settings/account") do
-      {:noreply, assign(socket, selected_tab: "account", page_header_aside: nil)}
+      {:noreply,
+       assign(socket, page_title: l("Account"), selected_tab: "account", page_header_aside: nil)}
     else
       {:noreply, assign(socket, page_header_aside: nil)}
     end

@@ -19,15 +19,29 @@ defmodule Bonfire.UI.Me.CreateUserViewLive do
       )
 
   @doc """
-  Resolves the single `[:terms, :extra_consent]` instance setting to the checkbox label to show during signup, or `nil` when the extra consent is disabled:
-  - `nil` / `false` / `""` → `nil` (disabled)
-  - `true` → the `default_extra_consent_text/0`
-  - any other non-empty string → that custom text
+  The checkbox label to show during signup, or `nil` when the extra consent is disabled.
+
+  The switch is `[:terms, :extra_consent_enabled]`, apart from the text in `[:terms, :extra_consent]`, so that switching it off doesn't lose a custom text. An instance that never used the switch has only the second one, which then says both: `nil`, `false` or `""` is disabled, `true` the `default_extra_consent_text/0`, and any other string a custom text.
   """
   def extra_consent_text do
+    case Config.get([:terms, :extra_consent_enabled], nil) do
+      off when off in [false, "false"] -> nil
+      on when on in [true, "true"] -> custom_or_default_consent_text()
+      _ -> if stored_extra_consent(), do: custom_or_default_consent_text()
+    end
+  end
+
+  defp custom_or_default_consent_text do
+    case extra_consent_custom_text() do
+      "" -> default_extra_consent_text()
+      text -> text
+    end
+  end
+
+  defp stored_extra_consent do
     case Config.get([:terms, :extra_consent], nil) do
       value when value in [nil, "nil", false, "false", ""] -> nil
-      value when value in [true, "true"] -> default_extra_consent_text()
+      value when value in [true, "true"] -> true
       text when is_binary(text) -> text
       _ -> nil
     end
@@ -39,10 +53,10 @@ defmodule Bonfire.UI.Me.CreateUserViewLive do
   @doc "Same as `extra_consent_enabled?/0` but reuses an already-resolved `extra_consent_text/0` value to avoid re-reading the setting."
   def extra_consent_enabled?(resolved_text), do: not is_nil(resolved_text)
 
-  @doc "The instance's CUSTOM extra-consent override text, or `\"\"` when disabled or using the default text (stored as `true`). Used to pre-fill the Terms editor without echoing the default placeholder text (and without losing a stored override on save)."
+  @doc "The instance's own extra-consent text, also while the checkbox is off, or `\"\"` when it uses the default one. Pre-fills the Terms editor, so the default text isn't echoed there."
   def extra_consent_custom_text do
-    case Config.get([:terms, :extra_consent], nil) do
-      text when is_binary(text) and text not in ["", "true", "false"] -> text
+    case stored_extra_consent() do
+      text when is_binary(text) -> text
       _ -> ""
     end
   end

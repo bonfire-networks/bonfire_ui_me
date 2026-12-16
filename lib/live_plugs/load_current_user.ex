@@ -35,18 +35,7 @@ defmodule Bonfire.UI.Me.LivePlugs.LoadCurrentUser do
       #       {:ok, socket}
       #   end
 
-      with {:ok, socket} <-
-             Bonfire.Common.Settings.get(
-               [Bonfire.UI.Boundaries.MyCirclesLive, :show_circles_nav_open],
-               true,
-               current_user: user
-             ) &&
-               Bonfire.UI.Me.LivePlugs.LoadCurrentUserCircles.mount(nil, %{}, socket) do
-        {:ok, socket}
-      else
-        _ ->
-          {:ok, socket}
-      end
+      Bonfire.UI.Me.LivePlugs.LoadCurrentUserCircles.mount(nil, %{}, socket)
     end
   end
 

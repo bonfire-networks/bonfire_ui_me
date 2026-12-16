@@ -14,7 +14,11 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.InstanceTuningLive do
   @doc "Currently-effective preset, as a string for seeding the `checked` radio."
   def current_preset, do: to_string(InstanceTuning.current_preset())
 
-  @doc "The preset cards (name, icon, description) in the configured order."
+  @doc "The name of the preset in force."
+  def current_preset_name,
+    do: Enum.find_value(preset_cards(), &if(&1.value == current_preset(), do: &1.name))
+
+  @doc "The preset cards (name, description) in the configured order."
   def preset_cards do
     cards = InstanceTuning.cards()
 
@@ -24,7 +28,6 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.InstanceTuningLive do
       %{
         value: to_string(name),
         name: Keyword.get(meta, :name) || Phoenix.Naming.humanize(name),
-        icon: Keyword.get(meta, :icon, "ph:gauge-duotone"),
         description: Keyword.get(meta, :description, "")
       }
     end)

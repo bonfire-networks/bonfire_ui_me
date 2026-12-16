@@ -35,6 +35,8 @@ defmodule Bonfire.UI.Me.SettingsSearchLive do
 
     Bonfire.Common.Settings.declare_and_get(
       [
+        category: :interface,
+        order: 4,
         name: l("Settings shown in search results"),
         description:
           l(
@@ -239,7 +241,7 @@ defmodule Bonfire.UI.Me.SettingsSearchLive do
     end
   end
 
-  # the empty state's way on, only for a viewer the registry page would let in (decided 7 December 2026)
+  # the empty state's way on, only for a viewer the registry page would let in
   defp registry_link?(:instance, socket),
     do: Bonfire.UI.Me.InstanceSettings.access(socket, "config_settings_registry") != nil
 
@@ -291,7 +293,7 @@ defmodule Bonfire.UI.Me.SettingsSearchLive do
       iex> result_path(%{kind: :setting, keys: [:bonfire_common, :x], category: nil}, :instance)
       nil
   """
-  # only a declared category has a generated page (decided 7 December 2026, after review); a setting without one is on the page of the extension that declares it
+  # only a declared category has a generated page; a setting without one is on the page of the extension that declares it
   def result_path(%{category: category} = result, scope) do
     if Bonfire.UI.Me.SettingsViewLive.category?(category),
       do: category_path(result, scope),
@@ -300,18 +302,23 @@ defmodule Bonfire.UI.Me.SettingsSearchLive do
 
   def result_path(_result, _scope), do: nil
 
-  defp category_path(%{kind: :category, category: category}, scope),
-    do: "/settings/#{scope}/#{category}"
+  # a group shows on its page, as a section with its slug as id (`Bonfire.Common.ConfigSettingsRegistry.page_of/3`)
+  defp category_path(%{kind: :category, category: category}, scope) do
+    case Bonfire.Common.ConfigSettingsRegistry.page_of(category) do
+      page when page in [nil, category] -> "/settings/#{scope}/#{category}"
+      page -> "/settings/#{scope}/#{page}##{category}"
+    end
+  end
 
   defp category_path(%{keys: keys, category: category}, scope),
-    do: with_row("/settings/#{scope}/#{category}", keys)
+    do: with_row("/settings/#{scope}/#{Bonfire.Common.ConfigSettingsRegistry.page_of(category) || category}", keys)
 
   defp app_path(%{kind: :setting, keys: keys, app: app}, scope) when not is_nil(app),
     do: with_row("/settings/#{scope}/#{app}", keys)
 
   defp app_path(_result, _scope), do: nil
 
-  # a setting with no row on its page (one the registry doesn't declare, or an image edited by hand) links to the page alone (decided 8 December 2026)
+  # a setting with no row on its page (one the registry doesn't declare, or an image edited by hand) links to the page alone
   defp with_row(path, keys) do
     if row?(keys),
       do: "#{path}?highlight=#{Bonfire.UI.Common.DeclaredSettingLive.dom_id(keys)}#highlighted",

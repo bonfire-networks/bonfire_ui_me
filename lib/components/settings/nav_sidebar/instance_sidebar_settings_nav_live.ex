@@ -13,10 +13,6 @@ defmodule Bonfire.UI.Me.InstanceSidebarSettingsNavLive do
 
   def render(assigns) do
     assigns
-    |> update(:id, fn
-      nil -> assigns[:__context__][:current_params]["id"]
-      id -> id
-    end)
     # only the pages `InstanceSettings` would open for this viewer, so a link never leads to a refusal
     |> assign(Bonfire.UI.Me.SettingsSearchLive.nav_assigns(assigns[:__context__]))
     |> assign(

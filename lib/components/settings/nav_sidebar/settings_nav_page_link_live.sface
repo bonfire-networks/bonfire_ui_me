@@ -1,0 +1,44 @@
+{#case {Bonfire.UI.Me.SettingsNavPagesLive.active?(@page, @selected_tab), sub_pages(@page, @selected_tab)}}
+  {#match {active, subs}}
+    {#if @searching}
+      <button
+        type="button"
+        class={row_class(false)}
+        data-in={@page.slug}
+        phx-click="narrow"
+        phx-value-in={@page.slug}
+        phx-target="#settings_search"
+      >{@page.name}</button>
+    {#else}
+      <LinkLive
+        to={Bonfire.UI.Me.SettingsNavPagesLive.nav_path(@page, @scope)}
+        class={row_class(active)}
+        opts={if active, do: ["aria-current": "page"], else: []}
+      >{@page.name}</LinkLive>
+    {/if}
+    {!-- sub-pages show while their page or one of them is open, as `Bonfire.UI.Common.SidebarChildLinks` folded them --}
+    <ul
+      :if={subs != [] and (@searching or active or Enum.any?(subs, & &1.active?))}
+      class="ml-2.5 flex flex-col border-l border-divider pl-2.5"
+      data-role="settings_sub_pages"
+    >
+      <li :for={sub <- subs} class="w-full">
+        {#if @searching}
+          <button
+            type="button"
+            class={row_class(false)}
+            data-in={sub.slug}
+            phx-click="narrow"
+            phx-value-in={sub.slug}
+            phx-target="#settings_search"
+          >{sub.name}</button>
+        {#else}
+          <LinkLive
+            to={Bonfire.UI.Me.SettingsNavPagesLive.nav_path(sub, @scope)}
+            class={row_class(sub.active?)}
+            opts={if sub.active?, do: ["aria-current": "page"], else: []}
+          >{sub.name}</LinkLive>
+        {/if}
+      </li>
+    </ul>
+{/case}

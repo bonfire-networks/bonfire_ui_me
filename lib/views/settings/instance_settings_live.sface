@@ -1,4 +1,5 @@
-<section class="bonfire-wrapper">
+{!-- no top padding: each page brings its own 16px under the header --}
+<section class="bonfire-wrapper !pt-0">
   <label
     for="sidebar-drawer"
     class="lg:hidden flex items-center gap-3 px-4 py-3 border-b border-divider cursor-pointer select-none transition-colors duration-150 hover:bg-fill active:bg-fill"
@@ -42,7 +43,6 @@
         </div>
         {#if @place == "home"}
           <div class="flex flex-col gap-4 py-4">
-            <p class="text-sm px-4 leading-relaxed text-muted">{l("What visitors see before signing in.")}</p>
             <Bonfire.UI.Common.SettingsWidgetsLive
               place={Bonfire.Web.Views.HomeLive}
               widgets={@widgets_editing}
@@ -95,8 +95,6 @@
         />
       {#match "extensions"}
         <Bonfire.UI.Common.ExtensionsLive id="extensions" scope={:instance} />
-      {#match "safety"}
-        <Bonfire.UI.Me.SettingsViewsLive.SafetyLive selected_tab={@selected_tab} scope={:instance} />
       {#match "flags"}
         <StatefulComponent
           module={maybe_component(Bonfire.UI.Moderation.FlagsLive, @__context__)}
@@ -163,7 +161,7 @@
       {#match "remote_instances"}
         <Bonfire.UI.Me.SettingsViewsLive.InstancesLive
           id="remote_instances"
-          title={l("Remote Instances")}
+          title={l("Known remote instances")}
         />
 
         {!-- TODO: move boundaries cases to ui_boundaries --}
@@ -193,7 +191,6 @@
           module={maybe_component(Bonfire.Files.Web.UploadEmojiLive, @__context__)}
           id="custom_emojis"
           scope={:instance}
-          description={l("You can define custom emoji for all users on this instance.")}
         />
       {#match "federation_status"}
         <StatefulComponent

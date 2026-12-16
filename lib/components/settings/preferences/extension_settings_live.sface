@@ -1,7 +1,11 @@
 <div class="">
   <div class="flex flex-col flex-1">
     <div class="flex flex-col gap-4">
-      <div class="flex items-start justify-between gap-4">
+      {!-- a page the sidebar links to is titled in the page header already; the extension's name, version and source are on Configure extensions --}
+      <div
+        :if={!Bonfire.UI.Me.SettingsViewLive.link_title(e(@__context__, :current_url, nil))}
+        class="flex items-start justify-between gap-4"
+      >
         <div class="flex flex-col gap-1.5">
           <div class="flex items-center gap-3">
             <h2 class="type-title">{e(@dep, :extra, :name, nil) || e(@dep, :app, "Unknown")}</h2>

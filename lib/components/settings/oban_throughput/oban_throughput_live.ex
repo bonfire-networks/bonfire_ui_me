@@ -14,7 +14,11 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.ObanThroughputLive do
   @doc "Currently-effective preset, as a string for seeding the `checked` radio."
   def current_preset, do: to_string(ObanPresets.current_preset())
 
-  @doc "The preset cards (name, icon, description) in the configured order — metadata from config `:cards`."
+  @doc "The name of the preset in force."
+  def current_preset_name,
+    do: Enum.find_value(preset_cards(), &if(&1.value == current_preset(), do: &1.name))
+
+  @doc "The preset cards (name, description) in the configured order — metadata from config `:cards`."
   def preset_cards do
     cards = ObanPresets.cards()
 
@@ -24,7 +28,6 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.ObanThroughputLive do
       %{
         value: to_string(name),
         name: Keyword.get(meta, :name) || Phoenix.Naming.humanize(name),
-        icon: Keyword.get(meta, :icon, "ph:gauge-duotone"),
         description: Keyword.get(meta, :description, "")
       }
     end)
@@ -64,7 +67,10 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.ObanThroughputLive do
     Enum.map(ObanPresets.queue_groups(), fn {group, meta} ->
       %{
         key: group,
-        name: Keyword.get(meta, :name) || Phoenix.Naming.humanize(group),
+        name:
+          l("%{activities} first",
+            activities: Keyword.get(meta, :name) || Phoenix.Naming.humanize(group)
+          ),
         description: Keyword.get(meta, :description, ""),
         on: Map.get(priorities, group, false)
       }

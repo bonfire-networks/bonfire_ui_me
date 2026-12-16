@@ -13,7 +13,6 @@ defmodule Bonfire.UI.Me.SettingsViewLive do
 
   # set by `update/2`, with `assign` (not `assign_new`), so the data defaults don't stop it
   data computed_for, :any, default: nil
-  data category_declaration, :list, default: []
   data rows, :list, default: []
   data sections, :list, default: []
 
@@ -31,7 +30,6 @@ defmodule Bonfire.UI.Me.SettingsViewLive do
       {:ok,
        assign(socket,
          computed_for: key,
-         category_declaration: Bonfire.Common.ConfigSettingsRegistry.category(category),
          rows: page.rows,
          sections: page.sections
        )}
@@ -46,9 +44,11 @@ defmodule Bonfire.UI.Me.SettingsViewLive do
     end
   end
 
-  @doc "Whether a tab slug names a declared settings category that has a page (so the dispatchers render this page for it): not one in a parent cycle, whose keys show on their extension's page only."
+  @doc "Whether a tab slug names a declared settings category that has a page (so the dispatchers render this page for it): not a link page, which links to a hand-written tab, nor one in a parent cycle, whose keys show on their extension's page only."
   def category?(slug) when is_atom(slug) and not is_nil(slug) do
-    Map.has_key?(Bonfire.Common.ConfigSettingsRegistry.categories(), slug) and
+    # untranslated: `InstanceSettings.any_access?/1` asks this for each of them, on every page with a user menu
+    Map.has_key?(Bonfire.Common.ConfigSettingsRegistry.declared_categories(), slug) and
+      not Bonfire.Common.ConfigSettingsRegistry.link_page?(slug) and
       not Bonfire.Common.ConfigSettingsRegistry.category_in_cycle?(
         slug,
         Bonfire.Common.ConfigSettingsRegistry.category_tree()
@@ -58,22 +58,7 @@ defmodule Bonfire.UI.Me.SettingsViewLive do
   def category?(_), do: false
 
   @doc """
-  The declared categories with at least one setting a `scope` may store, as `{slug, name}` sorted by translated name, for the settings sidebars to link to their pages: a category with none would open an empty page.
-
-      categories_at(:user)
-      #=> [{:appearance, "Appearance"}, {:discussions, "Discussions"}, ...]
-  """
-  def categories_at(scope) do
-    Bonfire.Common.ConfigSettingsRegistry.categories()
-    |> Enum.filter(fn {slug, _declaration} ->
-      Bonfire.Common.ConfigSettingsRegistry.category_has_rows?(slug, scope)
-    end)
-    |> Enum.map(fn {slug, declaration} -> {slug, declaration[:name]} end)
-    |> Enum.sort_by(fn {_slug, name} -> to_string(name) end)
-  end
-
-  @doc """
-  What the settings sidebars show of the declared categories at a `scope`: `Bonfire.Common.ConfigSettingsRegistry.nav_categories/2`, kept to the pages `access` (a function of the slug) lets the viewer open and, while a term is searched, to those holding a result (`Bonfire.UI.Me.SettingsSearchLive.filter_nav/2`, which also decides whether one is on), a heading left with no page dropped.
+  What the settings sidebars show of the declared categories at a `scope`: `Bonfire.Common.ConfigSettingsRegistry.nav_categories/2`, kept to the pages `access` (a function of the slug) lets the viewer open, the link pages whose `if:` holds for them and, while a term is searched, to those holding a result (`Bonfire.UI.Me.SettingsSearchLive.filter_nav/2`, which also decides whether one is on), a heading left with no page dropped.
   """
   def nav_items(scope, context, access \\ fn _slug -> true end) do
     tree = Bonfire.Common.ConfigSettingsRegistry.category_tree()
@@ -91,7 +76,7 @@ defmodule Bonfire.UI.Me.SettingsViewLive do
     end
 
     show_page = fn page ->
-      if shown?.(page.slug),
+      if shown?.(page.slug) and link_shown?(page, context),
         do: %{page | sub_pages: Enum.filter(page.sub_pages, &shown?.(&1.slug))}
     end
 
@@ -107,6 +92,27 @@ defmodule Bonfire.UI.Me.SettingsViewLive do
         List.wrap(show_page.(page))
     end)
   end
+
+  # a link page shows only while the module declaring it is enabled, as the hand-written links checked their extension, and when its `if:` holds
+  defp link_shown?(%{link: "" <> _} = page, context),
+    do:
+      Bonfire.Common.Extend.module_enabled?(page[:declared_in], context) and
+        Bonfire.Common.ConfigSettingsRegistry.shown_to?(page[:if], context)
+
+  defp link_shown?(_page, _context), do: true
+
+  @doc "The name, translated, of the link page whose `link:` is the path of `url`, so a hand-written tab is titled as the sidebar names it; `nil` when none links there."
+  def link_title(url) when is_binary(url) do
+    path = URI.parse(url).path
+
+    # untranslated, then the one found
+    Enum.find_value(Bonfire.Common.ConfigSettingsRegistry.declared_categories(), fn {slug, declaration} ->
+      if declaration[:link] == path,
+        do: Bonfire.Common.ConfigSettingsRegistry.category(slug)[:name]
+    end)
+  end
+
+  def link_title(_), do: nil
 
   @doc "A declared category's name, translated, for a tab slug, to title its page; `nil` when the slug names no declared category."
   def get_title(slug) do
