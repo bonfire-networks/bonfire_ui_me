@@ -1,6 +1,6 @@
 defmodule Bonfire.UI.Me.ProfileHoverCardLive do
   @moduledoc """
-  The one profile hover card per page, mounted in the layout for logged-in viewers. It shows who someone is at once, then loads the counts, "Followed by" and "follows you" in the background. No cache, so follow state is never stale. See plans/profile-hover-card.md in team-docs.
+  The one profile hover card per page, mounted in the layout for logged-in viewers. It shows who someone is at once, then loads the counts, "Followed by" and "follows you" in the background. No cache, so follow state is never stale.
   """
   use Bonfire.UI.Common.Web, :stateful_component
 

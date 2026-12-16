@@ -7,7 +7,8 @@ defmodule Bonfire.UI.Me.InviteRequestLive do
     do:
       Config.declare_and_get(
         [
-          category: :identity,
+          category: :identity_auth,
+          order: 4,
           name: l("Contact email for invite requests"),
           description:
             l(

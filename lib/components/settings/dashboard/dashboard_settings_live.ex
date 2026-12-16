@@ -4,6 +4,23 @@ defmodule Bonfire.UI.Me.DashboardSettingsLive do
   """
   use Bonfire.UI.Common.Web, :stateless_component
 
+  Bonfire.Common.Settings.declare_settings_category(:content_dashboard,
+    name: l("Dashboard"),
+    parent: :content,
+    link: "/settings/user/dashboard",
+    scopes: [:user],
+    order: 3
+  )
+
+  Bonfire.Common.Settings.declare_settings_category(:look_widgets,
+    name: l("Widgets"),
+    parent: :look,
+    link: "/settings/instance/dashboard",
+    scopes: [:instance],
+    order: 4,
+    access: [edit: :configure, read: {:any, [:toggle, :grant, :assign, :invite, :mediate, :block]}]
+  )
+
   Settings.declare_instance_tab(:dashboard,
     access: [
       edit: :configure,

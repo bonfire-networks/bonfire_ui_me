@@ -7,6 +7,14 @@ defmodule Bonfire.UI.Me.SiteStudioLive do
   For people who can configure the instance (`Bonfire.UI.Me.Plugs.InstanceConfigureRequired`).
   """
   use Bonfire.UI.Common.Web, :surface_live_view
+
+  Bonfire.Common.Settings.declare_settings_category(:look_site_design,
+    name: l("Site design"),
+    parent: :look,
+    link: "/settings/instance/site",
+    scopes: [:instance],
+    order: 2
+  )
   alias Phoenix.LiveView.JS
 
   on_mount {LivePlugs,

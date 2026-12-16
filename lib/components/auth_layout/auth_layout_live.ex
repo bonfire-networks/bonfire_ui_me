@@ -2,6 +2,9 @@ defmodule Bonfire.UI.Me.AuthLayoutLive do
   @moduledoc "Shared shell for the auth views. `[:ui, :auth, :layout]` picks one of the layouts the flavour lists in `[:ui, :auth_layouts]`: \"minimal\" (the guest board, default) or \"two_panels\"."
   use Bonfire.UI.Common.Web, :stateless_component
 
+  # a group of the Identity page (see `Bonfire.UI.Common.GuestBoardLive`)
+  Bonfire.Common.Settings.declare_settings_category(:identity_auth, name: l("Sign-in & sign-up"), parent: :identity, order: 5)
+
   @doc "DOM id of the sheet."
   prop id, :string, default: "auth"
 
@@ -22,7 +25,8 @@ defmodule Bonfire.UI.Me.AuthLayoutLive do
     stored =
       Config.declare_and_get(
         [
-          category: :identity,
+          category: :identity_auth,
+          order: 1,
           name: l("Login / Signup page layout"),
           description: l("Choose the layout template used for the login and signup pages."),
           scopes: [:instance],
@@ -57,7 +61,8 @@ defmodule Bonfire.UI.Me.AuthLayoutLive do
     do:
       Config.declare_and_get(
         [
-          category: :identity,
+          category: :identity_auth,
+          order: 3,
           name: l("Project branding image"),
           description: l("A PNG wordmark or project name image for the login and signup pages."),
           scopes: [:instance],
@@ -73,7 +78,8 @@ defmodule Bonfire.UI.Me.AuthLayoutLive do
     do:
       Config.declare_and_get(
         [
-          category: :identity,
+          category: :identity_auth,
+          order: 2,
           name: l("Auth page logo"),
           description: l("A logo for the login and signup pages, in place of the instance icon."),
           scopes: [:instance],

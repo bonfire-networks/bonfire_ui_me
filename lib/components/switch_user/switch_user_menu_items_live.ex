@@ -4,6 +4,20 @@ defmodule Bonfire.UI.Me.SwitchUserMenuItemsLive do
   """
   use Bonfire.UI.Common.Web, :stateful_component
 
+  # a row of the Safety page
+  Bonfire.Common.Settings.declare_key([Bonfire.Me.Users, :show_switch_users_inline],
+    category: :safety_wellbeing,
+    order: 7,
+    name: l("Make it easier to switch between profiles"),
+    description:
+      l(
+        "Show list of profiles directly in the main dropdown menu instead of a separate page. Also includes notifications badges for each profile."
+      ),
+    scopes: [:user, :instance],
+    type: :boolean,
+    default: false
+  )
+
   alias Bonfire.Me.Users
 
   # nil until the menu is first opened

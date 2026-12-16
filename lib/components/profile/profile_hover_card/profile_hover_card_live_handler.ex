@@ -14,7 +14,7 @@ defmodule Bonfire.UI.Me.ProfileHoverCardLive.LiveHandler do
     {:noreply, socket}
   end
 
-  # by its `activity` assign: `live_handler_via_module` never reaches delegated handlers (plans/profile-hover-card.md, phase 2, blocker 1)
+  # a post is recognised by its `activity` assign
   defp post_user(%{activity: _} = assigns, id) do
     maybe_apply(Bonfire.UI.Social.ActivityLive, :hovercard_user, [assigns, id],
       fallback_return: nil

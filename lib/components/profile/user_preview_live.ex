@@ -1,5 +1,5 @@
 defmodule Bonfire.UI.Me.UserPreviewLive do
-  @moduledoc "Someone as a card (banner, avatar, name, handle, bio, website) or, with `variant={:portrait}`, as an avatar tile. Used by the account switcher, OAuth consent and the circle embed; see team-docs plans/circle-embed-cards.md for the design choices."
+  @moduledoc "Someone as a card (banner, avatar, name, handle, bio, website) or, with `variant={:portrait}`, as an avatar tile. Used by the account switcher, OAuth consent and the circle embed."
   use Bonfire.UI.Common.Web, :stateless_component
 
   prop user, :map

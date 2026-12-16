@@ -298,7 +298,7 @@
             />
             {!-- the instance's own colours are the custom palette, which applies when Appearance is "Custom" (set there) --}
             <LinkLive
-              to={~p"/settings/instance/preferences"}
+              to={~p"/settings/instance/appearance"}
               class="inline-flex items-center gap-1 mt-3 type-caption text-muted hover:text-base-content"
             >
               {l("Custom colours")}

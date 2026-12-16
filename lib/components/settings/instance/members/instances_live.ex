@@ -1,5 +1,14 @@
 defmodule Bonfire.UI.Me.SettingsViewsLive.InstancesLive do
   use Bonfire.UI.Common.Web, :stateful_component
+
+  Bonfire.Common.Settings.declare_settings_category(:federation_remote_instances,
+    name: l("Known remote instances"),
+    parent: :federation,
+    link: "/settings/instance/remote_instances",
+    scopes: [:instance],
+    order: 4,
+    access: [edit: {:any, [:mediate, :block]}]
+  )
   alias Bonfire.Federate.ActivityPub.Instances
 
   Settings.declare_instance_tab(:remote_instances, access: [edit: {:any, [:mediate, :block]}])

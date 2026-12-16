@@ -1,5 +1,14 @@
 defmodule Bonfire.UI.Me.SettingsViewsLive.SharedUserLive do
   use Bonfire.UI.Common.Web, :stateless_component
+
+  Bonfire.Common.Settings.declare_settings_category(:you_team_profile,
+    name: l("Team Profile"),
+    parent: :you,
+    link: "/settings/user/shared_user",
+    scopes: [:user],
+    order: 3,
+    if: {Bonfire.UI.Me.SettingsNavConditions, :shared_user?}
+  )
   prop selected_tab, :any
 
   # the org label (its team/org kind) is captured at creation, so step 2 hides this field; the settings tab shows it to allow relabelling
