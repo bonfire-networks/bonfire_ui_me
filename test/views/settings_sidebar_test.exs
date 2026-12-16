@@ -42,29 +42,10 @@ defmodule Bonfire.UI.Me.SettingsSidebarTest do
       conn(user: fake_admin!(account), account: account)
       |> visit("/settings/instance")
       |> assert_has("[data-role=settings_pages] a[href='/settings/instance/registration']")
-      # `media` has keys of its own (remote media), so it is one page under the "Other" heading, and its two subcategories are sections on it
+      # `media` has keys of its own (remote media), so it is one page under the "Feeds & content" heading, and its two subcategories are sections on it
       |> assert_has("[data-role=settings_pages] a[href='/settings/instance/media']")
       |> refute_has("[data-role=settings_pages] a[href='/settings/instance/upload_limits']")
       |> refute_has("[data-role=settings_pages] a[href='/settings/instance/image_sizes']")
-    end
-
-    test "Files & media is a link under the \"Other\" heading, not among the top-level items", %{
-      account: account
-    } do
-      document =
-        visit(conn(user: fake_admin!(account), account: account), "/settings/instance").view
-        |> Phoenix.LiveViewTest.render()
-        |> Floki.parse_document!()
-
-      groups = Floki.find(document, "[data-role=settings_pages] > li > details")
-
-      assert other = Enum.find(groups, &(Floki.text(Floki.find(&1, "summary")) =~ "Other")),
-             "no Other heading in the sidebar"
-
-      assert "/settings/instance/media" in Floki.attribute(other, "a", "href")
-
-      top_level = Floki.attribute(document, "[data-role=settings_pages] > li > a", "href")
-      refute "/settings/instance/media" in top_level
     end
 
     test "an admin's Files & media page has remote media, and upload limits and image sizes as sections",

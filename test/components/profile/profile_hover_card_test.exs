@@ -1,6 +1,6 @@
 defmodule Bonfire.UI.Me.ProfileHoverCardLiveTest do
   @moduledoc """
-  What the profile hover card shows for one user: `ProfileHoverCardLive.load_identity/2` (who they are, shown at once) and `load_extras/2` (whether they follow me, "Followed by", and counts only when the viewer turned on Vanity Metrics, loaded after). It's the same lookup as the profile page, so it hides nothing the profile wouldn't (see plans/profile-hover-card.md, A-BB1).
+  What the profile hover card shows for one user: `ProfileHoverCardLive.load_identity/2` (who they are, shown at once) and `load_extras/2` (whether they follow me, "Followed by", and counts only when the viewer turned on Vanity Metrics, loaded after). It's the same lookup as the profile page, so it hides nothing the profile wouldn't.
   """
   # one describe changes Application env, so this module can't run alongside async ones
   use Bonfire.UI.Me.DataCase, async: false

@@ -10,6 +10,8 @@ defmodule Bonfire.UI.Me.SettingsNavLevelsTest do
   alias Bonfire.Common.ConfigSettingsRegistry
   alias Bonfire.UI.Me.SidebarSettingsNavLive
 
+  doctest Bonfire.UI.Me.SettingsNavPagesLive, import: true
+
   defmodule Probe do
     use Bonfire.Common.Settings
     use Bonfire.Common.Localise
@@ -32,6 +34,13 @@ defmodule Bonfire.UI.Me.SettingsNavLevelsTest do
       page: true
     )
 
+    Settings.declare_settings_category(:nav_probe_single, name: l("Nav probe single"))
+
+    Settings.declare_settings_category(:nav_probe_only,
+      name: l("Nav probe only page"),
+      parent: :nav_probe_single
+    )
+
     Settings.declare_settings_category(:nav_probe_keyed, name: l("Nav probe keyed root"))
 
     def probes do
@@ -44,6 +53,12 @@ defmodule Bonfire.UI.Me.SettingsNavLevelsTest do
       Settings.declare_and_get(
         [category: :nav_probe_other, name: l("Other row"), scopes: [:user], type: :integer],
         [:nav_probe, :other],
+        nil
+      )
+
+      Settings.declare_and_get(
+        [category: :nav_probe_only, name: l("Only row"), scopes: [:user], type: :integer],
+        [:nav_probe, :only],
         nil
       )
 
@@ -94,7 +109,7 @@ defmodule Bonfire.UI.Me.SettingsNavLevelsTest do
     }
   end
 
-  test "a root without keys is a heading, over its pages, with a sub-link under the page that has one" do
+  test "a root without keys is a heading, over its pages, with a page's sub-pages left out until it is open" do
     document = nav()
 
     # the declared categories have headings too
@@ -113,13 +128,7 @@ defmodule Bonfire.UI.Me.SettingsNavLevelsTest do
                "[data-role=settings_pages] details a[href='/settings/user/nav_probe_other']"
              )
 
-    assert [_] =
-             Floki.find(
-               document,
-               "#settings-nav-nav_probe_page [data-role=settings_sub_pages] a[href='/settings/user/nav_probe_sub']"
-             )
-
-    assert [] == Floki.find(document, "#settings-nav-nav_probe_page[open]")
+    assert [] == Floki.find(document, "a[href='/settings/user/nav_probe_sub']")
   end
 
   test "a root with keys of its own is a link under the \"Other\" heading, not at the top" do
@@ -136,8 +145,38 @@ defmodule Bonfire.UI.Me.SettingsNavLevelsTest do
              )
   end
 
-  test "the page of the current sub-page is open" do
-    assert [_] = Floki.find(nav(%{}, "nav_probe_sub"), "#settings-nav-nav_probe_page[open]")
+  # the folded nav (15 December 2026): sub-pages show while their page or one of them is open
+  test "a page's sub-pages show while it or one of them is open, with its section unfolded" do
+    for open <- ["nav_probe_page", "nav_probe_sub"] do
+      document = nav(%{}, open)
+
+      assert [_] =
+               Floki.find(
+                 document,
+                 "[data-section=nav_probe_area][open] [data-role=settings_sub_pages] a[href='/settings/user/nav_probe_sub']"
+               )
+
+      assert ["/settings/user/#{open}"] ==
+               Floki.attribute(document, "a[aria-current=page]", "href")
+    end
+  end
+
+  test "a section of one page is a link to it, and folds over it while searching" do
+    link = "[data-role=settings_section_link][data-section=nav_probe_single]"
+
+    assert [found] = Floki.find(nav(), link)
+    assert Floki.attribute(found, "href") == ["/settings/user/nav_probe_only"]
+    assert Floki.text(found) =~ "Nav probe single"
+    assert Floki.attribute(found, "aria-current") == []
+    assert [] == Floki.find(nav(), "details[data-section=nav_probe_single]")
+
+    assert ["page"] == Floki.attribute(nav(%{}, "nav_probe_only"), link, "aria-current")
+
+    document = nav(searching([:nav_probe_only]))
+    assert [] == Floki.find(document, link)
+
+    assert [_] =
+             Floki.find(document, "details[data-section=nav_probe_single] button[data-in=nav_probe_only]")
   end
 
   test "while searching, links narrow the results, and only pages with a result stay" do

@@ -1,5 +1,5 @@
 defmodule Bonfire.UI.Me.InstanceSettingsAdminChecksTest do
-  @moduledoc "The scope switcher and an extension's instance settings page answer who may see the instance as the settings pages do (`Bonfire.UI.Me.InstanceSettings`, asked with `ensure_admin_check`), not with a bare `can?(:configure, :instance)`. See `team-docs/plans/settings-bug-batch-1.md` (R2.6)."
+  @moduledoc "The scope switcher and an extension's instance settings page answer who may see the instance as the settings pages do (`Bonfire.UI.Me.InstanceSettings`, asked with `ensure_admin_check`), not with a bare `can?(:configure, :instance)`."
   use Bonfire.UI.Me.ConnCase, async: false
   @moduletag :ui
 

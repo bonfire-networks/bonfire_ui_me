@@ -33,13 +33,29 @@ defmodule Bonfire.UI.Me.SettingsCategoryTitleTest do
     |> assert_has("[data-role=page_title]", text: "Discussioni")
   end
 
-  # `import` has its own page but is no declared category, so nothing gives it a `name:`
-  test "a settings page that isn't a declared category is titled with its capitalised slug" do
+  # its address is a link page's, so it has the name the sidebar gives it, not its slug ("Blocks_import")
+  test "a hand-written settings page is titled with the name of its link" do
     account = fake_account!()
-    me = fake_user!(account)
 
-    conn(user: me, account: account)
-    |> visit("/settings/user/import")
-    |> assert_has("[data-role=page_title]", text: "Import")
+    for {user, path, title} <- [
+          {fake_user!(account), "/settings/user/blocks_import", "Import block lists"},
+          {fake_user!(account), "/settings/user/bonfire_ui_boundaries", "Default boundary"},
+          {fake_admin!(account), "/settings/instance/boundaries/acls", "Boundary presets"},
+          {fake_admin!(account), "/settings/instance/bonfire_federate_activitypub",
+           "Federation settings"}
+        ] do
+      conn(user: user, account: account)
+      |> visit(path)
+      |> assert_has("[data-role=page_title]", text: title)
+    end
+  end
+
+  # `about` has its own page but no link and no declared category, so nothing gives it a `name:`
+  test "a settings page that is neither linked nor a declared category is titled with its capitalised slug" do
+    account = fake_account!()
+
+    conn(user: fake_admin!(account), account: account)
+    |> visit("/settings/instance/about")
+    |> assert_has("[data-role=page_title]", text: "About")
   end
 end

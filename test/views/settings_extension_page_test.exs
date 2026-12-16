@@ -1,5 +1,5 @@
 defmodule Bonfire.UI.Me.SettingsExtensionPageTest do
-  @moduledoc "The settings page of an extension (`/settings/<scope>/<extension>`) lists every key the extension declares, with or without a `category:`, and the settings nav links to it, as does the settings search."
+  @moduledoc "The settings page of an extension (`/settings/<scope>/<extension>`) lists every key the extension declares, with or without a `category:`, and the settings search links to it."
   # not async: the tests plant registry data in the global `:persistent_term`, and a test's restore would wipe another's plant
   use Bonfire.UI.Me.ConnCase, async: false
   @moduletag :ui
@@ -53,18 +53,18 @@ defmodule Bonfire.UI.Me.SettingsExtensionPageTest do
   setup do
     account = fake_account!()
 
-    # three enabled extensions that declare no settings component or nav: two get planted keys, the third none
+    # two enabled extensions that declare no settings component or nav: each gets planted keys
     apps = bare_extensions()
 
-    assert length(apps) >= 3,
-           "these tests need three enabled extensions with no settings component, nav or declared keys (see bare_extensions/0), found #{length(apps)}: #{inspect(apps)}"
+    assert length(apps) >= 2,
+           "these tests need two enabled extensions with no settings component, nav or declared keys (see bare_extensions/0), found #{length(apps)}: #{inspect(apps)}"
 
-    [with_keys, instance_only, no_keys] = Enum.take(apps, 3)
+    [with_keys, instance_only] = Enum.take(apps, 2)
 
     plant(with_keys, WithKeys)
     plant(instance_only, InstanceOnly)
 
-    {:ok, account: account, with_keys: with_keys, instance_only: instance_only, no_keys: no_keys}
+    {:ok, account: account, with_keys: with_keys, instance_only: instance_only}
   end
 
   defp bare_extensions do
@@ -136,18 +136,13 @@ defmodule Bonfire.UI.Me.SettingsExtensionPageTest do
       |> refute_has(row([:ext_page_probe, :instance_only]))
     end
 
-    test "the nav links to an extension that has a key for the scope, and no other", %{
-      account: account,
-      with_keys: with_keys,
-      instance_only: instance_only,
-      no_keys: no_keys
-    } do
+    # extension pages left the nav: the search and Configure Extensions link to them
+    test "the nav links to no extension's page", %{account: account, with_keys: with_keys} do
       conn(user: fake_user!(account), account: account)
       |> visit("/settings")
       |> wait_async()
-      |> assert_has("a[href='/settings/user/#{with_keys}']")
-      |> refute_has("a[href='/settings/user/#{instance_only}']")
-      |> refute_has("a[href='/settings/user/#{no_keys}']")
+      |> assert_has("[data-role=settings_pages] a[href='/settings/user/extensions']")
+      |> refute_has("a[href='/settings/user/#{with_keys}']")
     end
 
     test "the search links a key with no category to its extension's page", %{
@@ -298,18 +293,12 @@ defmodule Bonfire.UI.Me.SettingsExtensionPageTest do
       |> refute_has(row([:ext_page_probe, :hidden]))
     end
 
-    test "the nav links to each extension that has a key, and no other", %{
-      account: account,
-      with_keys: with_keys,
-      instance_only: instance_only,
-      no_keys: no_keys
-    } do
+    test "the nav links to no extension's page", %{account: account, with_keys: with_keys} do
       conn(user: fake_admin!(account), account: account)
-      |> visit("/settings/instance/#{with_keys}")
+      |> visit("/settings/instance")
       |> wait_async()
-      |> assert_has("a[href='/settings/instance/#{with_keys}']")
-      |> assert_has("a[href='/settings/instance/#{instance_only}']")
-      |> refute_has("a[href='/settings/instance/#{no_keys}']")
+      |> assert_has("[data-role=settings_pages] a[href='/settings/instance/extensions']")
+      |> refute_has("a[href='/settings/instance/#{with_keys}']")
     end
 
     test "the search links a key with no category to its extension's page", %{

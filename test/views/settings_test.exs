@@ -428,7 +428,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
     test "a member with no value of their own sees the toggle on when the instance turned it on",
          %{conn: conn} do
       # the only declared `:boolean` with `scopes: [:user, :instance]`; its default is also `true`, so the instance value is put explicitly to make it inherited
-      keys = appearance_keys(:animal_avatars)
+      keys = Config.keys_tree([Bonfire.UI.Common.AvatarLive, :animal_avatars])
 
       original = Bonfire.Common.Settings.get(keys, nil, :instance)
       on_exit(fn -> Config.put(keys, original) end)
@@ -452,7 +452,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
     test "the Appearance page shows the hour cycle choice, on the locale's own by default", %{
       conn: conn
     } do
-      row_id = Bonfire.UI.Common.DeclaredSettingLive.dom_id(appearance_keys(:hour_cycle))
+      row_id = setting_row_id([:ui, :hour_cycle])
 
       {:ok, view, _html} = live(conn, "/settings/user/appearance")
 
@@ -462,7 +462,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
     end
 
     test "choosing 24 hours saves it", %{conn: conn, alice: alice} do
-      keys = appearance_keys(:hour_cycle)
+      keys = Config.keys_tree([:ui, :hour_cycle])
       row_id = Bonfire.UI.Common.DeclaredSettingLive.dom_id(keys)
       {:ok, view, _html} = live(conn, "/settings/user/appearance")
 
@@ -493,7 +493,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
     test "with no accent stored, the accent row shows the theme's own colour as chosen", %{
       conn: conn
     } do
-      row_id = Bonfire.UI.Common.DeclaredSettingLive.dom_id(appearance_keys(:accent))
+      row_id = setting_row_id([:ui, :theme, :accent])
 
       {:ok, view, _html} = live(conn, "/settings/user/appearance")
 
@@ -799,7 +799,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
 
       conn(user: admin, account: account)
       |> visit("/settings/instance/zzqx_names_nothing")
-      |> assert_has("[data-role=instance_config_categories]")
+      |> assert_has("[data-role=instance_config]")
     end
 
     # the uploads save through `Settings.put` and its per-key check (`Bonfire.Common.Settings.LiveHandler.set_image_setting/5`), so the keys' `access:` must let in the `:edit` the upload is shown for
@@ -862,29 +862,16 @@ defmodule Bonfire.UI.Me.SettingsTest do
 
       conn(user: admin, account: account)
       |> visit("/settings/instance/configuration")
-      |> assert_has("[data-role=instance_config_categories]")
+      |> assert_has("[data-role=instance_config]")
       |> refute_has("input[name*=mail_key]")
       |> refute_has("*", text: "Email Configuration")
     end
   end
 
   # the font row is generated from its declaration on the Appearance page (moved from Behaviours), so its form id and input name come from the keys the registry holds
-  defp font_keys do
-    Bonfire.Common.ConfigSettingsRegistry.in_category(:appearance, :user)
-    |> Enum.find_value(fn {keys, _declaration, _access} ->
-      if List.last(keys) == :font_family, do: keys
-    end)
-  end
+  defp font_keys, do: Config.keys_tree([:ui, :font_family])
 
   defp font_row_id, do: Bonfire.UI.Common.DeclaredSettingLive.dom_id(font_keys())
-
-  # the keys of a row on the generated Appearance page, as the registry holds them, by their last segment
-  defp appearance_keys(last_key) do
-    Bonfire.Common.ConfigSettingsRegistry.in_category(:appearance, :user)
-    |> Enum.find_value(fn {keys, _declaration, _access} ->
-      if List.last(keys) == last_key, do: keys
-    end)
-  end
 
   defp font_params(font) do
     font_keys()
@@ -1405,7 +1392,6 @@ defmodule Bonfire.UI.Me.SettingsTest do
   end
 
   describe "Instance signup email-domain allowlist" do
-    @instance_config_path "/settings/instance/configuration"
     @domains_keys [Bonfire.Me.Accounts, :allowed_email_domains]
     @domains_path "/settings/instance/registration"
 
@@ -1440,6 +1426,23 @@ defmodule Bonfire.UI.Me.SettingsTest do
       |> assert_has(domains_row(), text: "myorg.com")
     end
 
+    # the page draws the folded row, the list inside it is a component of its own
+    test "the folded row shows the domains as they are added and removed", %{conn: conn} do
+      folded = "#{domains_row()}_drill > summary"
+
+      conn
+      |> visit(@domains_path)
+      |> refute_has(folded, text: "myorg.com")
+      |> within(domains_row(), fn session ->
+        session
+        |> fill_in("Restrict signups to email domains", with: "myorg.com")
+        |> click_button("Add")
+      end)
+      |> assert_has(folded, text: "myorg.com")
+      |> within(domains_row(), fn session -> click_button(session, "Remove: myorg.com") end)
+      |> refute_has(folded, text: "myorg.com")
+    end
+
     test "removing the last domain turns the gate back off", %{conn: conn} do
       conn
       |> visit(@domains_path)
@@ -1470,7 +1473,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
       refute "github" in Bonfire.Me.Accounts.trusted_signup_providers()
 
       conn
-      |> visit(@instance_config_path)
+      |> visit(@domains_path)
       |> check("GitHub")
 
       assert "github" in Bonfire.Me.Accounts.trusted_signup_providers()
@@ -1485,7 +1488,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
       )
 
       conn
-      |> visit(@instance_config_path)
+      |> visit(@domains_path)
       |> assert_has("div", text: @passwordless_locked_text)
     end
 
@@ -1495,7 +1498,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
       refute Bonfire.Me.Accounts.signup_domain_gate_active?()
 
       conn
-      |> visit(@instance_config_path)
+      |> visit(@domains_path)
       |> assert_has("div", text: @passwordless_locked_text)
     end
   end
@@ -1542,7 +1545,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
       conn
       |> visit("/settings/user/safety")
       |> wait_async()
-      |> assert_has("*", text: "Privacy & Safety")
+      |> assert_has("[data-role=generated_settings][data-category=safety]")
       |> refute_has("[id^=federation_mode_options_]")
       |> refute_has("*", text: "Enable federation?")
     end

@@ -285,7 +285,6 @@ defmodule Bonfire.UI.Me.DashboardEditModeTest do
     )
   end
 
-  # case pending Ivan's confirmation
   test "changing the Spotlight's layout from its settings in edit mode saves without a flash",
        %{conn: conn} do
     Process.put(@keys, main: [:instance_pinned], sidebar: [:community_rules])

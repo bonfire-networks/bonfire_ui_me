@@ -1,5 +1,5 @@
 defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
-  @moduledoc "Who may open each instance settings tab (`Bonfire.UI.Me.InstanceSettings`), from the page and its nav. See `team-docs/plans/instance-settings-access.md`."
+  @moduledoc "Who may open each instance settings tab (`Bonfire.UI.Me.InstanceSettings`), from the page and its nav."
   # not async: some tests plant registry data in the global `:persistent_term`, and a test's restore would wipe another's plant
   use Bonfire.UI.Me.ConnCase, async: false
   @moduletag :ui
@@ -118,6 +118,16 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
   end
 
   describe "an instance moderator" do
+    # a category with the tab's own slug would open it by the category's keys instead
+    test "can act on members, not only look at them", %{account: account} do
+      moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))
+
+      conn(user: moderator, account: account)
+      |> visit("/settings/instance/members")
+      |> assert_path("/settings/instance/members")
+      |> refute_has("fieldset[disabled]")
+    end
+
     # its keys need `:configure`
     test "opens the branding tab, read-only", %{account: account} do
       # a flavour offering two layouts, so the layout select is shown
@@ -132,14 +142,14 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       |> refute_has("fieldset [phx-drop-target]")
     end
 
-    # most keys on the tab need `:configure`, so a moderator's save of any form there was refused; they change name, tagline, banner and icon in the Studio (A3, `team-docs/plans/settings-bugs-a3-a6.md`)
+    # most keys on the tab need `:configure`, so a moderator's save of any form there was refused; they change name, tagline, banner and icon in the Studio
     test "opens the configuration tab, read-only", %{account: account} do
       moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))
 
       conn(user: moderator, account: account)
       |> visit("/settings/instance/configuration")
       |> assert_path("/settings/instance/configuration")
-      |> assert_has("fieldset[disabled] [data-role=instance_config_categories]")
+      |> assert_has("fieldset[disabled] [data-role=instance_config]")
       |> refute_has("fieldset [phx-drop-target]")
     end
 

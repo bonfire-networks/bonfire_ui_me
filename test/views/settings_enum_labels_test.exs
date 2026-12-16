@@ -1,5 +1,5 @@
 defmodule Bonfire.UI.Me.SettingsEnumLabelsTest do
-  @moduledoc "Generated settings pages speak the reader's language: an enum's options show translated labels, never their stored values, and a row's name doesn't repeat the page it is on. See `team-docs/plans/settings-bug-batch-2.md` (E1, E2)."
+  @moduledoc "Generated settings pages speak the reader's language: an enum's options show translated labels, never their stored values, and a row's name doesn't repeat the page it is on."
   use Bonfire.UI.Me.ConnCase, async: true
   @moduletag :ui
 

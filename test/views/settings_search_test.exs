@@ -1,5 +1,5 @@
 defmodule Bonfire.UI.Me.SettingsSearchTest do
-  @moduledoc "The settings search results page, `/settings/<scope>/search?q=` (`Bonfire.UI.Me.SettingsSearchLive`). See `team-docs/plans/settings-search-results-page.md`."
+  @moduledoc "The settings search results page, `/settings/<scope>/search?q=` (`Bonfire.UI.Me.SettingsSearchLive`)."
   use Bonfire.UI.Me.ConnCase, async: true
   @moduletag :ui
 
@@ -75,8 +75,8 @@ defmodule Bonfire.UI.Me.SettingsSearchTest do
     |> assert_path("/error/unauthorized")
   end
 
-  # account settings have no search (frame decision 1, `team-docs/plans/local plans/settings-search-results-page/frame.md`), so its URL must not open a titled page with nothing under it (A10, `team-docs/plans/settings-bug-batch-2.md`)
-  # sent to the user's search with the same term (frame decision 5A)
+  # account settings have no search, so its URL must not open a titled page with nothing under it
+  # sent to the user's search with the same term
   test "the account scope has no titled empty search page", %{account: account} do
     conn(user: fake_user!(account), account: account)
     |> visit("/settings/account/search?q=nest")

@@ -1,5 +1,5 @@
 defmodule Bonfire.UI.Me.SettingsHeaderAsideTest do
-  @moduledoc "Each settings tab sets or clears the header's scope switcher, so a live patch from a tab that has one doesn't leave it on a tab that doesn't; and the switcher's links have no trailing `/`. See `team-docs/plans/settings-bug-batch-1.md` (A4, R2.23)."
+  @moduledoc "Each settings tab sets or clears the header's scope switcher, so a live patch from a tab that has one doesn't leave it on a tab that doesn't; and the switcher's links have no trailing `/`."
   use Bonfire.UI.Me.ConnCase, async: false
   @moduletag :ui
 

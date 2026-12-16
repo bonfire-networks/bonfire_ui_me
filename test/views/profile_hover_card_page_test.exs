@@ -1,6 +1,6 @@
 defmodule Bonfire.UI.Me.ProfileHoverCardPageTest do
   @moduledoc """
-  The hover card's container is mounted once in the layout for logged-in viewers only. The hook asks for a card through the hovered link, so the post that link sits in hands over the user it already loaded; the counts and "Followed by" load after the card shows (plans/profile-hover-card.md, "Data reuse").
+  The hover card's container is mounted once in the layout for logged-in viewers only. The hook asks for a card through the hovered link, so the post that link sits in hands over the user it already loaded; the counts and "Followed by" load after the card shows.
   """
   use Bonfire.UI.Me.ConnCase, async: System.get_env("TEST_UI_ASYNC") != "no"
 

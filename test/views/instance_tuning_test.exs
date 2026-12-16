@@ -161,7 +161,7 @@ defmodule Bonfire.UI.Me.InstanceTuningTest do
     conn
     |> visit(@path)
     |> wait_async()
-    |> within("[data-role=instance_tuning]", fn session ->
+    |> within("[data-role=instance_tuning_reset]", fn session ->
       click_button(session, "[data-role=calm_reset]", "Reset to defaults")
     end)
 

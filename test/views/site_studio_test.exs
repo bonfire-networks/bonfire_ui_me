@@ -105,7 +105,7 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
 
     test "is linked from the instance settings", %{admin_conn: admin_conn} do
       {:ok, view, _html} = live(admin_conn, "/settings/instance")
-      assert has_element?(view, "[data-role=site_studio_link][href='#{@studio}']")
+      assert has_element?(view, "[data-role=settings_nav_section] a[href='#{@studio}']")
     end
 
     # the bare page is the intro

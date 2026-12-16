@@ -1,5 +1,5 @@
 defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
-  @moduledoc "The instance Configuration rows declared at their read sites and shown on generated category pages. See `team-docs/plans/instance-config-generated-pages.md`."
+  @moduledoc "The instance Configuration rows declared at their read sites and shown on generated category pages."
   # not async: a save mirrors the instance setting into the global Application env
   use Bonfire.UI.Me.ConnCase, async: false
   @moduletag :ui
@@ -7,13 +7,14 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
   alias Bonfire.Common.ConfigSettingsRegistry
   alias Bonfire.UI.Common.DeclaredSettingLive
 
-  # each category's rows, by their last key, as frame decisions 1 and 6 placed them
+  # each category's rows, by their last key
   @categories %{
     restricted_content: [:modularity, :title, :message, :cta_label, :cta_url],
     registration: [
       :allowed_email_domains,
       :invite_only,
       :max_per_account,
+      :passwordless_only,
       :public_count,
       :show_moderators_to,
       :show_to
@@ -45,7 +46,7 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
       :size,
       :max_size
     ],
-    interface: [:disable_feeds_customization, :pagination_hard_max_limit, :section_divider]
+    interface: [:disable_feeds_customization, :pagination_hard_max_limit, :section_divider, :show_forms]
   }
 
   setup do
@@ -100,16 +101,17 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
       assert Bonfire.Social.RestrictedContent.setting(:title, nil) == "Members only"
     end
 
-    test "gets a link to each category from the Configuration tab", %{account: account} do
+    # the sidebar links to each category, so the tab doesn't repeat them
+    test "gets a link to each category from the sidebar", %{account: account} do
       session =
         conn(user: fake_admin!(account), account: account)
         |> visit("/settings/instance/configuration")
+        |> assert_has("[data-role=instance_config]")
 
       for category <- Map.keys(@categories) do
-        assert_has(
-          session,
-          "[data-role=instance_config_categories] a[href='/settings/instance/#{category}']"
-        )
+        session
+        |> assert_has("a[href='/settings/instance/#{category}']")
+        |> refute_has("[data-role=instance_config] a[href='/settings/instance/#{category}']")
       end
     end
 
@@ -440,7 +442,7 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
   end
 
   describe "an instance moderator" do
-    # frame decision 3: the gate and its "sorry" line went, the keys say `read: :edit`
+    # the gate and its "sorry" line went, the keys say `read: :edit`
     test "no longer gets the permission line on the Configuration tab", %{account: account} do
       moderator = Bonfire.Me.Fake.instance_moderator!(fake_user!(account))
 
@@ -448,7 +450,7 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
       |> visit("/settings/instance/configuration")
       |> assert_path("/settings/instance/configuration")
       |> refute_has("*", text: "You don't have permission to configure the instance")
-      |> assert_has("[data-role=instance_config_categories]")
+      |> assert_has("[data-role=instance_config]")
     end
 
     test "sees the Registration rows read-only", %{account: account} do
@@ -534,7 +536,7 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
     end
   end
 
-  # frame decision 4: hidden until the secrets vault (secrets-vault.md, Q21 a), since some put env secrets in the field's value
+  # hidden until there is a secrets vault, since some put env secrets in the field's value
   test "the Configuration tab has no Search, File storage or Telemetry input", %{account: account} do
     session =
       conn(user: fake_admin!(account), account: account)
