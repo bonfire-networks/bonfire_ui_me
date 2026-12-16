@@ -91,6 +91,7 @@
               is_local_user={false}
               label={display_hostname}
               open_btn_label={l("Unghost")}
+              only_admin
               with_icon
               class="btn btn-sm btn-soft btn-warning gap-1"
             />
@@ -118,6 +119,7 @@
               is_local_user={false}
               label={display_hostname}
               open_btn_label={l("Unsilence")}
+              only_admin
               with_icon
               class="btn btn-sm btn-soft btn-warning gap-1"
             />
@@ -145,6 +147,7 @@
               is_local_user={false}
               label={display_hostname}
               open_btn_label={l("Unblock")}
+              only_admin
               with_icon
               class="btn btn-sm btn-error gap-1"
             />

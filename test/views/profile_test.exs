@@ -31,6 +31,21 @@ defmodule Bonfire.UI.Me.ProfileTest do
     |> refute_has("[data-id='hero_more_actions-profile_hero']")
   end
 
+  test "the username is shown without the instance when the instance does not federate" do
+    user = fake_user!(fake_account!())
+    username = "[data-id=profile_hero] [data-role=label][phx-hook=Copy]"
+
+    conn()
+    |> get_conn_render("/@#{user.character.username}")
+    |> assert_has(username, text: Bonfire.Me.Characters.display_username(user, true))
+
+    Process.put(:federating, false)
+
+    conn()
+    |> get_conn_render("/@#{user.character.username}")
+    |> assert_has(username, text: "@#{user.character.username}", exact: true)
+  end
+
   # a real TLD: bare URLs are linked by the formatter when the bio is saved, which checks the TLD in tests too and leaves a `.local` host as text
   test "a user's bio shows its bare URLs and markdown links as links on their profile" do
     account = fake_account!()

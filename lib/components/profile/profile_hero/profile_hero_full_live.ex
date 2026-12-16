@@ -33,6 +33,14 @@ defmodule Bonfire.UI.Me.ProfileHeroFullLive do
   prop following_count, :any, default: nil
   prop familiar_followers, :list, default: []
 
+  @doc "The username under the name, without this instance's domain when it doesn't federate, since the domain is for finding them from other instances. Manual mode (`nil`) still federates."
+  def shown_username(user) do
+    federating? =
+      maybe_apply(Bonfire.Federate.ActivityPub, :federating?, [], fallback_return: false) != false
+
+    Bonfire.Me.Characters.display_username(user, federating?)
+  end
+
   # NOTE: the update functions are not used in user profile page because it is currently used statelessles
   def update(%{skip_preload: true} = assigns, socket) do
     {:ok,

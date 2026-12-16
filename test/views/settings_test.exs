@@ -50,14 +50,14 @@ defmodule Bonfire.UI.Me.SettingsTest do
 
       conn
       |> visit(next)
-      |> assert_has("#theme-settings-user-dark-button .badge", text: "Active")
+      |> assert_has("#theme-settings-user-dark-button[aria-pressed=true]")
       |> click_button("#theme-settings-user-follow-button", "Follow instance theme")
 
       # re-visit for fresh server state: her override is gone, following is the default
       conn
       |> visit(next)
-      |> assert_has("#theme-settings-user-follow-button .badge", text: "Active")
-      |> refute_has("#theme-settings-user-dark-button .badge")
+      |> assert_has("#theme-settings-user-follow-button[aria-pressed=true]")
+      |> refute_has("#theme-settings-user-dark-button[aria-pressed=true]")
     end
 
     test "As a new user I follow the instance theme by default" do
@@ -67,8 +67,8 @@ defmodule Bonfire.UI.Me.SettingsTest do
 
       conn
       |> visit("/settings/user/appearance")
-      |> assert_has("#theme-settings-user-follow-button .badge", text: "Active")
-      |> refute_has("#theme-settings-user-system-button .badge")
+      |> assert_has("#theme-settings-user-follow-button[aria-pressed=true]")
+      |> refute_has("#theme-settings-user-system-button[aria-pressed=true]")
     end
 
     test "As a user I can choose the system theme, even when the instance's dark theme is a stale name" do
@@ -95,8 +95,8 @@ defmodule Bonfire.UI.Me.SettingsTest do
 
       conn
       |> visit(next)
-      |> assert_has("#theme-settings-user-light-button .badge", text: "Active")
-      |> click_button("#theme-settings-user-system-button", "Use system")
+      |> assert_has("#theme-settings-user-light-button[aria-pressed=true]")
+      |> click_button("#theme-settings-user-system-button", "Automatic")
       |> unwrap(fn view ->
         # the page switches to following the device, with two existing themes to switch between
         assert_push_event(view, "set_theme", %{theme: "system", light: light, dark: dark})
@@ -108,8 +108,8 @@ defmodule Bonfire.UI.Me.SettingsTest do
       # re-visit for fresh server state: system is now her saved choice
       conn
       |> visit(next)
-      |> assert_has("#theme-settings-user-system-button .badge", text: "Active")
-      |> refute_has("#theme-settings-user-light-button .badge")
+      |> assert_has("#theme-settings-user-system-button[aria-pressed=true]")
+      |> refute_has("#theme-settings-user-light-button[aria-pressed=true]")
 
       # and the page is rendered in system mode, with two existing themes to switch between
       html = conn |> get(next) |> html_response(200)
@@ -151,21 +151,20 @@ defmodule Bonfire.UI.Me.SettingsTest do
         view
         |> render()
         |> Floki.parse_fragment!()
-        |> Floki.find("#theme-settings-user-custom-themes [data-color]")
+        |> Floki.find("#theme-settings-user-custom-themes button:has([data-color])")
 
       assert length(swatches) == 20
 
-      inherited_labels =
-        view
-        |> render()
-        |> Floki.parse_fragment!()
-        |> Floki.find("#theme-settings-user-custom-themes span.font-mono.uppercase")
+      for swatch <- swatches do
+        assert [label] = Floki.attribute(swatch, "aria-label")
+        assert label =~ "Inherited"
+      end
 
-      assert length(inherited_labels) == 20
-      assert Enum.all?(inherited_labels, &(Floki.text(&1) |> String.trim() == "Inherited"))
+      refute has_element?(view, "[data-role=colour_changed]")
+      refute has_element?(view, "[data-color-key]")
 
       view
-      |> element("#theme-settings-user-key-primary button[data-role=open_modal]")
+      |> element("#theme-settings-user-swatch-primary")
       |> render_click()
 
       document =
@@ -174,21 +173,63 @@ defmodule Bonfire.UI.Me.SettingsTest do
         |> Floki.parse_fragment!()
 
       [editor] = Floki.find(document, "[data-color-key=color-primary]")
-      [base_theme] = Floki.attribute(document, "#theme-settings-user-custom-themes", "data-theme")
+
+      [base_theme] =
+        Floki.attribute(document, "#theme-settings-user-custom-preview", "data-theme")
 
       assert Floki.attribute(editor, "phx-hook") ==
                ["Bonfire.UI.Common.CustomThemeColourLive#ColourPicker"]
 
-      assert Floki.attribute(editor, "data-saved-color") in [[], [""]]
-      assert Floki.attribute(editor, "data-theme") == [base_theme]
       assert Floki.attribute(editor, "label", "for") == ["theme-settings-user-input-primary"]
 
       assert Floki.attribute(editor, "hex-input input", "id") == [
                "theme-settings-user-input-primary"
              ]
 
+      # its hook fills it, so a patch must not blank it
+      assert Floki.attribute(editor, "hex-input", "phx-update") == ["ignore"]
+
       assert Floki.text(editor) =~ "Inherited from #{base_theme}"
-      refute view |> has_element?("[data-color-key=color-primary] button[id$='-reset-primary']")
+      refute has_element?(view, "#theme-settings-user-reset-primary")
+    end
+
+    test "one colour is edited at a time, and its swatch closes it again", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/settings/user/appearance")
+      view |> element("#theme-settings-user-custom-button") |> render_click()
+
+      view |> element("#theme-settings-user-swatch-primary") |> render_click()
+      assert has_element?(view, "#theme-settings-user-swatch-primary[aria-expanded=true]")
+
+      view |> element("#theme-settings-user-swatch-base-content") |> render_click()
+      assert has_element?(view, "[data-color-key=color-base-content]")
+      refute has_element?(view, "[data-color-key=color-primary]")
+
+      view |> element("#theme-settings-user-swatch-base-content") |> render_click()
+      refute has_element?(view, "[data-color-key]")
+    end
+
+    test "saved custom colours are kept, and not applied, when I follow the instance again", %{
+      conn: conn
+    } do
+      {:ok, view, _html} = live(conn, "/settings/user/appearance")
+      view |> element("#theme-settings-user-custom-button") |> render_click()
+
+      # what the picker's Save sends
+      render_hook(view, "Bonfire.Common.Settings:put_custom_theme_token", %{
+        "token" => "color-primary",
+        "value" => "#123456",
+        "scope" => "user"
+      })
+
+      assert_push_event(view, "set_custom_theme", %{style: "--color-primary: #123456;"})
+      assert has_element?(view, "[data-role=colour_changed]")
+
+      view |> element("#theme-settings-user-follow-button") |> render_click()
+      assert_push_event(view, "set_custom_theme", %{style: ""})
+      refute has_element?(view, "#theme-settings-user-custom-themes")
+
+      view |> element("#theme-settings-user-custom-button") |> render_click()
+      assert has_element?(view, "#theme-settings-user-swatch-primary[aria-label$='#123456']")
     end
 
     test "a stored custom colour exposes its individual reset control", %{
@@ -211,14 +252,38 @@ defmodule Bonfire.UI.Me.SettingsTest do
 
       {:ok, view, _html} = live(conn, "/settings/user/appearance")
 
+      assert has_element?(view, "#theme-settings-user-swatch-primary[aria-label$='#123456']")
+
       view
-      |> element("#theme-settings-user-key-primary button[data-role=open_modal]")
+      |> element("#theme-settings-user-swatch-primary")
       |> render_click()
 
-      assert view
-             |> has_element?(
-               "[data-color-key=color-primary][data-saved-color='#123456'] #theme-settings-user-reset-primary"
-             )
+      view
+      |> element("[data-color-key=color-primary] #theme-settings-user-reset-primary")
+      |> render_click()
+
+      assert_push_event(view, "set_custom_theme", %{style: ""})
+      assert has_element?(view, "#theme-settings-user-swatch-primary[aria-label$='Inherited']")
+    end
+
+    test "the instance's picker has nothing to follow, and warns that its colours are everyone's" do
+      original = Config.get([:ui, :theme, :preferred])
+      Config.put([:ui, :theme, :preferred], :custom)
+      on_exit(fn -> Config.put([:ui, :theme, :preferred], original) end)
+
+      account = fake_account!()
+      admin = fake_admin!(account)
+
+      conn(user: admin, account: account)
+      |> visit("/settings/instance/appearance")
+      |> assert_has("#theme-settings-instance-custom-button[aria-pressed=true]")
+      |> assert_has("#theme-settings-instance-custom-themes", text: "Everyone following the instance")
+      |> refute_has("#theme-settings-instance-follow-button")
+
+      # and a member who follows it sees what that is
+      conn(user: fake_user!(account), account: account)
+      |> visit("/settings/user/appearance")
+      |> assert_has("#theme-settings-user-follow-button[aria-pressed=true]", text: "Now: Custom")
     end
 
     test "custom radius changes apply immediately and can return to the base theme", %{conn: conn} do
@@ -1005,6 +1070,25 @@ defmodule Bonfire.UI.Me.SettingsTest do
 
       assert view |> has_element?("input[name='activity_pub[user_federating]'][value=manual]")
       assert view |> has_element?("input[name='activity_pub[user_federating]'][value=false]")
+    end
+
+    test "instance off → no federation setting is offered, and the others stay", %{conn: conn} do
+      conn
+      |> visit("/settings/user/safety")
+      |> assert_has("*", text: "Enable federation?")
+      |> assert_has("*", text: "Forward flags to remote instances by default")
+
+      Bonfire.Federate.ActivityPub.set_federating(:instance, false)
+
+      conn
+      |> visit("/settings/user/safety")
+      |> refute_has("*", text: "Enable federation?")
+      |> refute_has("*", text: "Forward flags to remote instances by default")
+      |> assert_has("*", text: "Discoverability")
+      |> assert_has("*", text: "Hide notifications and messages from")
+
+      # admins still set the instance's default
+      assert Bonfire.UI.Me.SafetyFederationLive.relevant?(%{settings_scope: :instance})
     end
 
     test "instance manual → only manual and disabled are offered", %{conn: conn} do

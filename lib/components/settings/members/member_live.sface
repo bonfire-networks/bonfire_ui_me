@@ -60,6 +60,7 @@
             is_local_user={@is_local_user}
             parent_id="members"
             type={:block}
+            only_admin={e(@user, :ghosted_instance_wide?, nil) == true and e(@user, :silenced_instance_wide?, nil) == true}
             hide_icon
             open_btn_wrapper_class="w-full text-left"
             label={e(@user, :profile, :name, l("this user"))}

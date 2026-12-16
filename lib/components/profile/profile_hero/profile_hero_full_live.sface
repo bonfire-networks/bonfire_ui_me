@@ -56,7 +56,8 @@
                     onerror="if(window.liveSocket&&this.dataset.onError)liveSocket.execJS(this,this.dataset.onError)"
                   />
                 {/if}
-                <div class="absolute right-3 bottom-3 flex gap-2">
+                {!-- clear of the avatar, which rises over the start of the banner. The two wrap where they don't fit side by side, the blocked bar above. --}
+                <div class="absolute inset-x-3 bottom-3 flex flex-wrap-reverse items-end justify-end gap-2 ps-26">
                   <StatelessComponent
                     module={maybe_component(Bonfire.UI.Social.Graph.ProfileFollowIndicator, @__context__)}
                     user={@user}
@@ -178,13 +179,13 @@
                               <span
                                 data-role="label"
                                 phx-hook="Copy"
-                                id={Bonfire.Me.Characters.display_username(@user, true)}
-                                data-clipboard-text={Bonfire.Me.Characters.display_username(@user, true)}
+                                id={shown_username(@user)}
+                                data-clipboard-text={shown_username(@user)}
                                 title={l("Click to copy username")}
                                 class="font-normal cursor-pointer tooltip tooltip-right inline-flex items-center gap-1.5 min-w-0 text-base text-base-content"
                               >
                                 {!-- with the copy icon a group's address has, and a normal pointer. Was: class="font-normal cursor-copy tooltip tooltip-right truncate text-base text-base-content", the username as its only content --}
-                                <span class="truncate">{Bonfire.Me.Characters.display_username(@user, true)}</span>
+                                <span class="truncate">{shown_username(@user)}</span>
                                 <#Icon iconify="ph:copy-duotone" class="size-4 shrink-0 text-muted" />
                               </span>
                               {!-- TODO: add widgets from config instead of hardcoded --}

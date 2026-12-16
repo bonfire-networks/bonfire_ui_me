@@ -3,7 +3,7 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.DiscoverableLive do
 
   # this toggle is a row of the Safety page; its scope picks the wording
   Bonfire.Common.Settings.declare_key([Bonfire.Me.Users, :undiscoverable],
-    category: :safety_federation,
+    category: :safety_discovery,
     order: 2,
     name: l("Discoverability"),
     description: l("Whether profiles are easily discoverable in Bonfire, the fediverse, and search engines."),

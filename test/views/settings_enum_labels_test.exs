@@ -38,7 +38,7 @@ defmodule Bonfire.UI.Me.SettingsEnumLabelsTest do
       end
 
       # the theme row is the picker (`Bonfire.UI.Common.ChangeThemesLive`), which sets the mode with buttons
-      assert_has(session, "button", "Use dark")
+      assert_has(session, "button", "Dark")
 
       for raw <- ~w(blue ember system light dark custom) do
         refute_has(session, "option", raw, exact: true)

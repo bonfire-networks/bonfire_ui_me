@@ -12,20 +12,27 @@ defmodule Bonfire.UI.Me.SafetyFederationLive do
   )
 
   Settings.declare_settings_category(:safety_federation,
-    name: l("Federation & discovery"),
+    name: l("Federation"),
     parent: :safety,
     order: 1
   )
 
-  Settings.declare_settings_category(:safety_flags, name: l("Flags"), parent: :safety, order: 2)
+  # apart from federation, so that heading goes when the instance doesn't federate, while these still matter
+  Settings.declare_settings_category(:safety_discovery,
+    name: l("Discovery"),
+    parent: :safety,
+    order: 2
+  )
+
+  Settings.declare_settings_category(:safety_flags, name: l("Flags"), parent: :safety, order: 3)
 
   Settings.declare_settings_category(:safety_wellbeing,
     name: l("Wellbeing"),
     parent: :safety,
-    order: 3
+    order: 4
   )
 
-  Settings.declare_settings_category(:safety_filters, name: l("Filters"), parent: :safety, order: 4)
+  Settings.declare_settings_category(:safety_filters, name: l("Filters"), parent: :safety, order: 5)
 
   Settings.declare_key([:activity_pub, :user_federating],
     category: :safety_federation,
@@ -43,4 +50,8 @@ defmodule Bonfire.UI.Me.SafetyFederationLive do
     do:
       module_enabled?(Bonfire.Federate.ActivityPub, context) == true and
         ActivityPub.Config.federating?() != false
+
+  @doc "Whether to show a setting that only matters while federating: always to admins at instance scope, and to members only when the instance federates."
+  def relevant?(%{settings_scope: :instance}), do: true
+  def relevant?(context), do: federation_on?(context)
 end

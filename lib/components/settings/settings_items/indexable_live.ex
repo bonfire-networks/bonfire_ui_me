@@ -3,7 +3,7 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.IndexableLive do
 
   # this toggle is a row of the Safety page; its scope picks the wording
   Bonfire.Common.Settings.declare_key([Bonfire.Search.Indexer, :modularity],
-    category: :safety_federation,
+    category: :safety_discovery,
     order: 3,
     name: l("Search indexing"),
     description: l("Whether new content appears in search engines, in Bonfire, the fediverse, and the web."),

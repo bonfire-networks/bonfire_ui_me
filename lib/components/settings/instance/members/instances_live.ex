@@ -66,18 +66,29 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.InstancesLive do
     last_activities =
       maybe_apply(Instances, :last_activity_by_peer_ids, [peer_ids], fallback_return: %{})
 
+    # an instance is on block lists as its circle, not as its `Peer`
+    circles =
+      maybe_apply(
+        Instances,
+        :get_instance_circles,
+        [Enum.map(instances, & &1.display_hostname)],
+        fallback_return: %{}
+      )
+
     # TODO: implement `Bonfire.Boundaries.Blocks.LiveHandler.update_many` so we don't do n+1 on these!
     # For now, keep the existing block status computation
     instances =
       Enum.map(instances, fn instance ->
+        circle = circles[instance.display_hostname] || instance
+
         instance
         |> Map.put(
           :ghosted_instance_wide?,
-          Bonfire.Boundaries.Blocks.is_blocked?(instance, :ghost, :instance_wide)
+          Bonfire.Boundaries.Blocks.is_blocked?(circle, :ghost, :instance_wide)
         )
         |> Map.put(
           :silenced_instance_wide?,
-          Bonfire.Boundaries.Blocks.is_blocked?(instance, :silence, :instance_wide)
+          Bonfire.Boundaries.Blocks.is_blocked?(circle, :silence, :instance_wide)
         )
       end)
       |> debug("instances")
