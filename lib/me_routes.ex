@@ -7,12 +7,29 @@ defmodule Bonfire.UI.Me.Routes do
         plug PlugEarlyHints, paths: Bonfire.UI.Common.Routes.early_hints_authed()
       end
 
-      pipeline :account_verification do
+      # loads the current user if there is one in the session, and lets a guest through: the conn counterpart of the `Bonfire.UI.Me.LivePlugs.LoadCurrentUser` on_mount, for controller routes whose answer follows what the viewer may read
+      pipeline :load_current_user do
         plug(Bonfire.UI.Me.Plugs.LoadCurrentUser)
       end
 
+      # for the feeds (Atom, RSS, ics...), which readers fetch without a cookie: the user from a valid `?token=` for the route's feed name and, when its URL has one, its subject (`:param`), else from the session (never both), and the response private when there is a user. Two pipelines rather than one, since a pipeline's plug options are fixed
+      pipeline :load_current_user_or_uri_token do
+        plug(Bonfire.UI.Me.Plugs.LoadCurrentUserFromURIAuthToken, scope_param: "param")
+        plug(Bonfire.UI.Common.CacheControlPlug)
+      end
+
+      # the same for the Markdown downloads: one name, `markdown`, to rotate, and each token only works on the object (`:id`) it was signed for
+      pipeline :load_current_user_or_markdown_uri_token do
+        plug(Bonfire.UI.Me.Plugs.LoadCurrentUserFromURIAuthToken,
+          feed: "markdown",
+          scope_param: "id"
+        )
+
+        plug(Bonfire.UI.Common.CacheControlPlug)
+      end
+
       scope "/account", Bonfire.UI.Me do
-        pipe_through([:throttle_forms, :browser, :account_verification])
+        pipe_through([:throttle_forms, :browser, :load_current_user])
         get "/verify", AccountVerificationController, :verify, as: :sudo_verify
 
         post "/verify/password", AccountVerificationController, :password,
