@@ -42,7 +42,7 @@
       </div>
     {/for}
 
-    {#if length(@current_account_users || []) < @max_users_per_account}
+    {#if length(@current_account_users || []) < @max_users_per_account or @can_exceed_max_users?}
       <a
         href={path(:create_user)}
         aria-label={l("Create new personal profile")}

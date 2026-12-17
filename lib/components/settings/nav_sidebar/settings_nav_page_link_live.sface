@@ -1,4 +1,5 @@
-{#case {Bonfire.UI.Me.SettingsNavPagesLive.active?(@page, @selected_tab), sub_pages(@page, @selected_tab)}}
+{#case {Bonfire.UI.Me.SettingsNavPagesLive.active?(@page, @selected_tab),
+   sub_pages(@page, @selected_tab)}}
   {#match {active, subs}}
     {#if @searching}
       <button

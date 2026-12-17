@@ -46,7 +46,12 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
       :size,
       :max_size
     ],
-    interface: [:disable_feeds_customization, :pagination_hard_max_limit, :section_divider, :show_forms]
+    interface: [
+      :disable_feeds_customization,
+      :pagination_hard_max_limit,
+      :section_divider,
+      :show_forms
+    ]
   }
 
   setup do

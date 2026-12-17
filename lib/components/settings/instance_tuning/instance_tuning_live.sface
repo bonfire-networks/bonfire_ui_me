@@ -65,7 +65,10 @@
     {#case pending_restart()}
       {#match []}
       {#match pending}
-        <div class="flex items-center gap-2 px-4 py-3 text-sm text-warning" data-role="tuning_pending_restart">
+        <div
+          class="flex items-center gap-2 px-4 py-3 text-sm text-warning"
+          data-role="tuning_pending_restart"
+        >
           <Iconify.iconify icon="ph:warning-duotone" class="size-4" />
           {l("Waiting for a database restart to apply: %{settings}", settings: Enum.join(pending, ", "))}
         </div>

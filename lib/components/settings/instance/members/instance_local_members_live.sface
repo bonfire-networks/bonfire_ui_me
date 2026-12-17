@@ -1,4 +1,1 @@
-<Bonfire.UI.Me.SettingsViewsLive.InstanceMembersLive
-  id="instance_members"
-  title={l("Members")}
-/>
+<Bonfire.UI.Me.SettingsViewsLive.InstanceMembersLive id="instance_members" title={l("Members")} />

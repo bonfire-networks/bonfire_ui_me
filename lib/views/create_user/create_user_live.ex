@@ -35,7 +35,12 @@ defmodule Bonfire.UI.Me.CreateUserLive do
      |> assign(:profile_label, profile_label)
      |> assign(:account_users, account_users)
      |> assign(:suggested_name, suggested_name || "")
-     |> assign_new(:form, fn -> user_form(prefill_params(suggested_name), account) end)
+     |> assign_new(:form, fn ->
+       user_form(prefill_params(suggested_name), %{
+         current_account: account,
+         current_user: current_user(socket)
+       })
+     end)
      #  |> assign_new(:current_account_users, fn -> nil end)
      |> assign(
        without_sidebar: true,
@@ -64,6 +69,7 @@ defmodule Bonfire.UI.Me.CreateUserLive do
   defp prefill_params(""), do: %{}
   defp prefill_params(name) when is_binary(name), do: %{profile: %{name: name}}
 
-  defp user_form(params, account),
-    do: Users.changeset(:create, params, account)
+  # `context` has the account and the signed-in profile, which may lift the account's profile cap
+  defp user_form(params, context),
+    do: Users.changeset(:create, params, context)
 end

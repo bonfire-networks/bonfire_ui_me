@@ -31,6 +31,7 @@
       go={@go}
       current_account_users={@current_account_users}
       max_users_per_account={@max_users_per_account}
+      can_exceed_max_users?={@can_exceed_max_users?}
       active_user_id={@active_user_id}
     />
 

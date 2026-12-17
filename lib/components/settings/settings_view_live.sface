@@ -10,10 +10,7 @@
     </div>
   {#else}
     {!-- the instance pages have no `page-panel` to set the first group apart from the header --}
-    <div
-      :if={@rows != []}
-      class={"mx-4 settings-group", "mt-4": @scope == :instance}
-    >
+    <div :if={@rows != []} class={"mx-4 settings-group", "mt-4": @scope == :instance}>
       {#for {keys, declaration, access} <- @rows}
         <Bonfire.UI.Common.DeclaredSettingLive
           keys={keys}

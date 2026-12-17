@@ -277,7 +277,9 @@ defmodule Bonfire.UI.Me.SettingsTest do
       conn(user: admin, account: account)
       |> visit("/settings/instance/appearance")
       |> assert_has("#theme-settings-instance-custom-button[aria-pressed=true]")
-      |> assert_has("#theme-settings-instance-custom-themes", text: "Everyone following the instance")
+      |> assert_has("#theme-settings-instance-custom-themes",
+        text: "Everyone following the instance"
+      )
       |> refute_has("#theme-settings-instance-follow-button")
 
       # and a member who follows it sees what that is

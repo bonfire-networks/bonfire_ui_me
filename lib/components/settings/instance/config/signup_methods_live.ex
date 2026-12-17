@@ -11,7 +11,9 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.SignupMethodsLive do
     category: :registration,
     name: l("Passwordless signup (magic link)"),
     description:
-      l("New members sign in with an email link instead of a password (they can set a password later)."),
+      l(
+        "New members sign in with an email link instead of a password (they can set a password later)."
+      ),
     scopes: [:instance],
     # moderators see the configuration rows they can't change
     access: [read: :edit],

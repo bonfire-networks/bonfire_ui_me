@@ -75,7 +75,9 @@ defmodule Bonfire.UI.Me.TermsSettingsTest do
     assert CreateUserViewLive.extra_consent_text() == "I agree to our own terms."
   end
 
-  test "a blank consent text goes back to the default one, and the checkbox stays on", %{conn: conn} do
+  test "a blank consent text goes back to the default one, and the checkbox stays on", %{
+    conn: conn
+  } do
     Config.put([:terms, :extra_consent], "I agree to our own terms.")
 
     conn
