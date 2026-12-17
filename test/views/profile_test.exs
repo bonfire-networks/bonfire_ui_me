@@ -44,6 +44,13 @@ defmodule Bonfire.UI.Me.ProfileTest do
     conn()
     |> get_conn_render("/@#{user.character.username}")
     |> assert_has(username, text: "@#{user.character.username}", exact: true)
+
+    # manual mode still federates
+    Process.put(:federating, :manual)
+
+    conn()
+    |> get_conn_render("/@#{user.character.username}")
+    |> assert_has(username, text: Bonfire.Me.Characters.display_username(user, true))
   end
 
   # a real TLD: bare URLs are linked by the formatter when the bio is saved, which checks the TLD in tests too and leaves a `.local` host as text
