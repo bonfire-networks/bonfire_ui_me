@@ -20,7 +20,7 @@ defmodule Bonfire.UI.Me.DeleteProfileTest do
     sibling = fake_user!(account)
 
     conn(user: alice, account: account)
-    |> visit("/settings/user/profile")
+    |> visit("/settings/user/delete_profile")
     |> wait_async()
     |> click_link("#verify-delete-profile", "Continue to delete profile")
     |> assert_has("#sudo-password-form")

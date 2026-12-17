@@ -63,6 +63,17 @@
           selected_tab={@selected_tab}
         />
       </div>
+    {#match "delete_data"}
+      <div class="bonfire-wrapper page-panel mt-1">
+        <Bonfire.UI.Me.SettingsViewsLive.DeleteDataLive selected_tab={@selected_tab} />
+      </div>
+    {#match "delete_profile"}
+      <div class="bonfire-wrapper page-panel mt-1">
+        <Bonfire.UI.Me.SettingsViewsLive.DeleteProfileLive
+          :if={current_user_id(@__context__)}
+          selected_tab={@selected_tab}
+        />
+      </div>
     {#match "federation_status"}
       <div class="bonfire-wrapper page-panel mt-1">
         <StatefulComponent

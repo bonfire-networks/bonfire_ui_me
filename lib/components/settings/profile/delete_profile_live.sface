@@ -1,0 +1,32 @@
+<div>
+  <Bonfire.UI.Common.SettingsGroupLive id="profile-delete" title={l("Delete profile")}>
+    <details
+      id="delete-profile-details"
+      :hook={"PersistDetails", from: Bonfire.UI.Common.Settings.Calm.AdvancedKnobsLive}
+      class="group/drill"
+    >
+      <Bonfire.UI.Common.SettingsDrillSummaryLive danger name={l("Delete this profile and its data")} />
+      <div class="flex flex-col gap-3 px-4 pb-4 pt-1">
+        <p class="text-sm text-muted">{l(
+            "Removes its posts, comments and other data from this server, and asks other fediverse servers to delete theirs. This cannot be undone."
+          )}</p>
+        <div class="text-sm text-muted [&_a]:link">{rich(
+            l(
+              "Note: You can also delete [your entire account](/settings/account) and all associated users instead."
+            )
+          )}</div>
+        <p class="text-sm text-muted">{l("You will verify your identity and confirm which profile to delete.")}</p>
+        <LinkLive
+          opts={id: "verify-delete-profile"}
+          to={path(:sudo_confirm) <>
+            "?" <>
+            URI.encode_query(
+              action: "Bonfire.Me.SensitiveActions.DeleteUser",
+              target: current_user_id(@__context__)
+            )}
+          class="btn btn-sm btn-error self-end"
+        >{l("Continue to delete profile")}</LinkLive>
+      </div>
+    </details>
+  </Bonfire.UI.Common.SettingsGroupLive>
+</div>

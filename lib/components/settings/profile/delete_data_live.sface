@@ -1,0 +1,16 @@
+<div>
+  {!-- delete a selection of one's data (eg. old posts or events) and keep the profile --}
+  <Bonfire.UI.Common.SettingsGroupLive
+    :if={current_user_id(@__context__)}
+    id="delete-data"
+    title={l("Delete some of my data")}
+  >
+    <div class="flex flex-col gap-3 px-4 pb-4 pt-1">
+      <StatefulComponent
+        module={maybe_component(Bonfire.UI.Social.BulkDeleteLive, @__context__)}
+        id="bulk-delete"
+        scope={:own}
+      />
+    </div>
+  </Bonfire.UI.Common.SettingsGroupLive>
+</div>

@@ -169,6 +169,17 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
      )}
   end
 
+  def handle_params(%{"tab" => "prune_remote"}, _url, socket) do
+    {:noreply,
+     assign(
+       socket,
+       back: true,
+       page_title: l("Prune remote content"),
+       selected_tab: "prune_remote",
+       page_header_aside: nil
+     )}
+  end
+
   # the instance's widgets, one place per tab: members' dashboard (default) or the homepage for visitors (`?place=home`)
   def handle_params(%{"tab" => "dashboard"} = params, _url, socket) do
     place = if(params["place"] == "home", do: "home", else: "dashboard")

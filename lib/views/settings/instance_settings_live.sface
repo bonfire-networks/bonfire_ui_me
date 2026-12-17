@@ -163,6 +163,8 @@
           id="remote_instances"
           title={l("Known remote instances")}
         />
+      {#match "prune_remote"}
+        <StatefulComponent module={Bonfire.UI.Me.SettingsViewsLive.PruneRemoteLive} id="prune_remote" />
 
         {!-- TODO: move boundaries cases to ui_boundaries --}
       {#match "circles"}

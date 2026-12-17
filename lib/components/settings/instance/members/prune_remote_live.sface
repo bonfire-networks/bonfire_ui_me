@@ -1,0 +1,7 @@
+<div id={@id} class="flex flex-col gap-3 p-4">
+  <StatefulComponent
+    module={maybe_component(Bonfire.UI.Social.BulkDeleteLive, @__context__)}
+    id="bulk-delete"
+    scope={:remote}
+  />
+</div>

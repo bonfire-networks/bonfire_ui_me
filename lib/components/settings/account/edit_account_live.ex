@@ -9,5 +9,13 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.EditAccountLive do
     order: 2
   )
 
+  Bonfire.Common.Settings.declare_settings_category(:data_delete_account,
+    name: l("Delete account"),
+    parent: :your_data,
+    link: "/settings/account#account-delete",
+    scopes: [:user],
+    order: 6
+  )
+
   prop selected_tab, :any
 end

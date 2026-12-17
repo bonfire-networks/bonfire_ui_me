@@ -49,7 +49,7 @@
           )}</p>
         <div class="text-sm text-muted [&_a]:link">{rich(
             l(
-              "Note: You can also delete [a single user profile](/settings/user/profile) and its associated data instead."
+              "Note: You can also delete [a single user profile](/settings/user/delete_profile) and its associated data instead."
             )
           )}</div>
         <p class="text-sm text-muted">{l("You will verify your identity first.")}</p>
