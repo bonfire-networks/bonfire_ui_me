@@ -30,6 +30,43 @@ defmodule Bonfire.UI.Me.SwitchUserController.Test do
     end
   end
 
+  describe "index at max_per_account" do
+    setup do
+      Process.put([:bonfire_me, Bonfire.Me.Users, :max_per_account], 1)
+      on_exit(fn -> Process.delete([:bonfire_me, Bonfire.Me.Users, :max_per_account]) end)
+      account = fake_account!()
+      {:ok, account: account, user: fake_user!(account)}
+    end
+
+    test "an admin sees the count and can still create profiles", %{account: account, user: user} do
+      {:ok, _} = Bonfire.Me.Users.make_admin(user, skip_boundary_check: true)
+
+      doc = get(conn(account: account), "/switch-user") |> floki_response()
+
+      assert Floki.text(doc) =~ "1 of 1 profile"
+      assert [_ | _] = Floki.find(doc, "a[href='/create-user']")
+    end
+
+    test "a signed-in moderator sees the count and can still create profiles", %{
+      account: account,
+      user: user
+    } do
+      Bonfire.Me.Fake.instance_moderator!(user)
+
+      doc = get(conn(account: account, user: user), "/switch-user") |> floki_response()
+
+      assert Floki.text(doc) =~ "1 of 1 profile"
+      assert [_ | _] = Floki.find(doc, "a[href='/create-user']")
+    end
+
+    test "anyone else sees the count but no create tiles", %{account: account, user: user} do
+      doc = get(conn(account: account, user: user), "/switch-user") |> floki_response()
+
+      assert Floki.text(doc) =~ "1 of 1 profile"
+      assert [] = Floki.find(doc, "a[href='/create-user']")
+    end
+  end
+
   describe "show" do
     test "not logged in" do
       conn = conn()

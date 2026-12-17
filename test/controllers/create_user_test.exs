@@ -305,6 +305,29 @@ defmodule Bonfire.UI.Me.CreateUserController.Test do
     assert {:ok, _user} = Bonfire.Me.Users.by_username(username)
   end
 
+  test "a signed-in moderator can create a profile past max_per_account" do
+    Process.put([:bonfire_me, Bonfire.Me.Users, :max_per_account], 1)
+    on_exit(fn -> Process.delete([:bonfire_me, Bonfire.Me.Users, :max_per_account]) end)
+
+    alice = fake_account!()
+    mod = fake_user!(alice) |> Bonfire.Me.Fake.instance_moderator!()
+    conn = conn(account: alice, user: mod)
+    username = username()
+
+    params =
+      %{
+        "user" => %{
+          "profile" => %{"summary" => summary(), "name" => name()},
+          "character" => %{"username" => username}
+        }
+      }
+      |> with_acknowledgements()
+
+    conn = post(conn, "/create-user", params)
+    assert redirected_to(conn) == "/"
+    assert {:ok, _user} = Bonfire.Me.Users.by_username(username)
+  end
+
   test "creating an organisation profile makes it a shared user (with the given label) and links the creating account" do
     alice = fake_account!()
     conn = conn(account: alice)

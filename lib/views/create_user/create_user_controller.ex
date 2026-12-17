@@ -9,7 +9,7 @@ defmodule Bonfire.UI.Me.CreateUserController do
     conn = fetch_query_params(conn)
     params = Map.take(conn.query_params, [:go, "go"])
 
-    case Users.changeset(:create, params, current_account(conn.assigns)) do
+    case Users.changeset(:create, params, conn.assigns) do
       {:error, _reason} ->
         conn
         |> assign_flash(:error, l("You need to log in first."))
@@ -25,7 +25,7 @@ defmodule Bonfire.UI.Me.CreateUserController do
 
     form = Map.get(params, "user", %{})
 
-    case Users.changeset(:create, form, current_account(conn.assigns)) do
+    case Users.changeset(:create, form, conn.assigns) do
       {:error, _reason} ->
         conn
         |> assign_flash(:error, l("You need to log in first."))

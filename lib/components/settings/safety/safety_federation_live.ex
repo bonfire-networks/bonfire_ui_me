@@ -32,7 +32,11 @@ defmodule Bonfire.UI.Me.SafetyFederationLive do
     order: 4
   )
 
-  Settings.declare_settings_category(:safety_filters, name: l("Filters"), parent: :safety, order: 5)
+  Settings.declare_settings_category(:safety_filters,
+    name: l("Filters"),
+    parent: :safety,
+    order: 5
+  )
 
   Settings.declare_key([:activity_pub, :user_federating],
     category: :safety_federation,
