@@ -429,13 +429,12 @@ defmodule Bonfire.UI.Me.InstanceConfigCategoriesTest do
       # a stored "9" would pass the save assertion while the cap never fires
       restore_on_exit([Bonfire.Me.Users, :max_per_account], :bonfire_me)
 
-      save_number(account, :registration, :max_per_account, 9)
+      # saved by an admin of another account: an account with an admin may exceed the cap
+      save_number(fake_account!(), :registration, :max_per_account, 9)
 
       assert Bonfire.Common.Config.get([Bonfire.Me.Users, :max_per_account], nil) === 9
 
-      # the admin from `save_number` is already one of the account's users
-      existing = length(Bonfire.Me.Users.ids_by_account(account))
-      for _ <- 1..(8 - existing)//1, do: fake_user!(account)
+      for _ <- 1..8, do: fake_user!(account)
 
       assert length(Bonfire.Me.Users.check_max_per_account!(account)) == 8
 
