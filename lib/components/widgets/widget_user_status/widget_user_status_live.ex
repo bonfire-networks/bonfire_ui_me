@@ -15,7 +15,10 @@ defmodule Bonfire.UI.Me.WidgetUserStatusLive do
         {__MODULE__, :do_load},
         [current_user],
         expire: @cache_ttl,
-        cache_key: "widget_user_status:#{user_id}"
+        cache_key: "widget_user_status:#{user_id}",
+        # a failed load renders nothing, instead of taking the page down
+        guard: true,
+        fallback: nil
       )
     end
   end

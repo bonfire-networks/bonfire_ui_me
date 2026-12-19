@@ -8,6 +8,17 @@ defmodule Bonfire.UI.Me.WidgetModsLive do
 
   prop widget_title, :string, default: nil
 
+  @doc "The moderators the viewer (a context, a user or nil) may see (`Bonfire.Me.Users.list_visible_moderators/2`), none when the load fails."
+  def load(viewer, opts \\ []) do
+    Bonfire.Me.Users.list_visible_moderators(
+      viewer,
+      opts
+      # a failed load shows no moderators, instead of taking the page down
+      |> Keyword.put(:guard, true)
+      |> Keyword.put(:fallback, [])
+    )
+  end
+
   def handle_event("reset", _, socket) do
     Bonfire.Me.Users.list_declared_moderators(cache: :reset)
 

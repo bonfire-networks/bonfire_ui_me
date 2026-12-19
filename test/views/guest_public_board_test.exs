@@ -322,9 +322,14 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       _admin = fake_admin!(fake_account!())
       Bonfire.Me.Users.list_declared_moderators(cache: :reset)
 
-      Repatch.patch(Bonfire.CommunityRules, :get_instance_rules_sections, [mode: :shared], fn ->
-        [%{sections: [%{rules: [%{name: "Be kind"}]}]}]
-      end)
+      Repatch.patch(
+        Bonfire.CommunityRules,
+        :get_instance_rules_sections,
+        [mode: :shared],
+        fn _opts ->
+          [%{sections: [%{rules: [%{name: "Be kind"}]}]}]
+        end
+      )
 
       # the positive first: About lists them
       conn()
@@ -602,9 +607,14 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
     end
 
     test "the community rules are one of the homepage's widgets" do
-      Repatch.patch(Bonfire.CommunityRules, :get_instance_rules_sections, [mode: :shared], fn ->
-        [%{sections: [%{rules: [%{name: "Be kind"}, %{name: "No spam"}]}]}]
-      end)
+      Repatch.patch(
+        Bonfire.CommunityRules,
+        :get_instance_rules_sections,
+        [mode: :shared],
+        fn _opts ->
+          [%{sections: [%{rules: [%{name: "Be kind"}, %{name: "No spam"}]}]}]
+        end
+      )
 
       conn()
       |> get_conn_render("/")
@@ -918,9 +928,14 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
     end
 
     test "shows a short rules list without the Show all toggle or its checkbox" do
-      Repatch.patch(Bonfire.CommunityRules, :get_instance_rules_sections, [mode: :shared], fn ->
-        [%{sections: [%{rules: [%{name: "Be kind"}, %{name: "No spam"}]}]}]
-      end)
+      Repatch.patch(
+        Bonfire.CommunityRules,
+        :get_instance_rules_sections,
+        [mode: :shared],
+        fn _opts ->
+          [%{sections: [%{rules: [%{name: "Be kind"}, %{name: "No spam"}]}]}]
+        end
+      )
 
       conn()
       |> get_conn_render("/about")
@@ -932,9 +947,14 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
     end
 
     test "hides the rules section when no rules are selected" do
-      Repatch.patch(Bonfire.CommunityRules, :get_instance_rules_sections, [mode: :shared], fn ->
-        []
-      end)
+      Repatch.patch(
+        Bonfire.CommunityRules,
+        :get_instance_rules_sections,
+        [mode: :shared],
+        fn _opts ->
+          []
+        end
+      )
 
       conn()
       |> get_conn_render("/about")
@@ -1017,9 +1037,14 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
     test "sign up only offers Log in in the masthead" do
       invite_only(false)
 
-      Repatch.patch(Bonfire.CommunityRules, :get_instance_rules_sections, [mode: :shared], fn ->
-        []
-      end)
+      Repatch.patch(
+        Bonfire.CommunityRules,
+        :get_instance_rules_sections,
+        [mode: :shared],
+        fn _opts ->
+          []
+        end
+      )
 
       conn()
       |> get_conn_render("/signup")
@@ -1029,9 +1054,14 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
     end
 
     test "sign up without community rules shows just the form" do
-      Repatch.patch(Bonfire.CommunityRules, :get_instance_rules_sections, [mode: :shared], fn ->
-        []
-      end)
+      Repatch.patch(
+        Bonfire.CommunityRules,
+        :get_instance_rules_sections,
+        [mode: :shared],
+        fn _opts ->
+          []
+        end
+      )
 
       conn()
       |> get_conn_render("/signup")
@@ -1040,15 +1070,20 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
     end
 
     test "sign up lists the community rules above the form, as on About" do
-      Repatch.patch(Bonfire.CommunityRules, :get_instance_rules_sections, [mode: :shared], fn ->
-        [
-          %{
-            sections: [
-              %{rules: for(name <- ~w(One Two Three Four Five Six Seven), do: %{name: name})}
-            ]
-          }
-        ]
-      end)
+      Repatch.patch(
+        Bonfire.CommunityRules,
+        :get_instance_rules_sections,
+        [mode: :shared],
+        fn _opts ->
+          [
+            %{
+              sections: [
+                %{rules: for(name <- ~w(One Two Three Four Five Six Seven), do: %{name: name})}
+              ]
+            }
+          ]
+        end
+      )
 
       conn()
       |> get_conn_render("/signup")

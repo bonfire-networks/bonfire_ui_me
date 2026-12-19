@@ -1,5 +1,5 @@
-{!-- only those the viewer may see, as the instance chose (`Bonfire.Me.Users.list_visible_moderators/1`) --}
-{#case Bonfire.Me.Users.list_visible_moderators(@__context__)}
+{!-- only those the viewer may see, as the instance chose (`Bonfire.Me.Users.list_visible_moderators/2`) --}
+{#case load(@__context__)}
   {#match []}
   {#match mods}
     <div id="mods">

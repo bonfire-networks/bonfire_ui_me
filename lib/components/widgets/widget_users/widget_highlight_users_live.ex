@@ -14,7 +14,11 @@ defmodule Bonfire.UI.Me.WidgetHighlightUsersLive do
       [
         paginate: [limit: 5]
       ],
-      Keyword.put_new(opts, :expire, @default_cache_ttl)
+      opts
+      |> Keyword.put_new(:expire, @default_cache_ttl)
+      # a failed load shows no one, instead of taking the page down
+      |> Keyword.put(:guard, true)
+      |> Keyword.put(:fallback, [])
     )
   end
 
