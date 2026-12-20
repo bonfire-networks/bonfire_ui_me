@@ -30,7 +30,9 @@ defmodule Bonfire.UI.Me.UsersDirectoryLive do
           if instance = params["instance"] do
             case uid(instance) do
               nil ->
-                maybe_apply(Bonfire.Federate.ActivityPub.Instances, :get_by_domain, [instance])
+                from_ok(
+                  maybe_apply(Bonfire.Federate.ActivityPub.Instances, :get_by_domain, [instance])
+                )
 
               instance_id ->
                 from_ok(
@@ -42,27 +44,35 @@ defmodule Bonfire.UI.Me.UsersDirectoryLive do
 
         instance_id = id(instance)
 
-        {title, %{page_info: page_info, edges: edges}} =
-          list_users(current_user, params, instance)
+        # an instance we don't know has no directory (eg. a typo, or a scanner probing URLs)
+        if params["instance"] && is_nil(instance_id) do
+          {:ok,
+           socket
+           |> assign_flash(:error, l("Not found"))
+           |> redirect_to(path(:error, :not_found))}
+        else
+          {title, %{page_info: page_info, edges: edges}} =
+            list_users(current_user, params, instance)
 
-        is_guest? = is_nil(current_user)
+          is_guest? = is_nil(current_user)
 
-        {:ok,
-         assign(
-           socket,
-           page_title: title,
-           page: "users",
-           instance: instance,
-           back: true,
-           instance_id: instance_id,
-           is_remote: not is_nil(instance_id),
-           selected_tab: :users,
-           is_guest?: is_guest?,
-           search_placeholder: "Search users",
-           users: edges,
-           page_info: page_info
-         )
-         |> assign(Bonfire.UI.Common.GuestBoardLive.layout_assigns(is_guest?))}
+          {:ok,
+           assign(
+             socket,
+             page_title: title,
+             page: "users",
+             instance: instance,
+             back: true,
+             instance_id: instance_id,
+             is_remote: not is_nil(instance_id),
+             selected_tab: :users,
+             is_guest?: is_guest?,
+             search_placeholder: "Search users",
+             users: edges,
+             page_info: page_info
+           )
+           |> assign(Bonfire.UI.Common.GuestBoardLive.layout_assigns(is_guest?))}
+        end
 
       :disabled ->
         throw({:error, l("The user directory is disabled on this instance")})

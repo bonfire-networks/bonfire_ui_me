@@ -60,8 +60,12 @@ defmodule Bonfire.UI.Me.CharacterLive do
         user_etc = if is_binary(user_etc), do: LiveHandler.get(username), else: user_etc
 
         if not is_nil(id(current_user)) or Integration.is_local?(user_etc) or
-             id(user_etc) ==
-               maybe_apply(Bonfire.Federate.ActivityPub.AdapterUtils, :service_character_id, []) do
+             id(user_etc) in maybe_apply(
+               Bonfire.Federate.ActivityPub.AdapterUtils,
+               :service_character_ids,
+               [],
+               fallback_return: []
+             ) do
           debug("show profile locally")
 
           maybe_redirect_to_path =

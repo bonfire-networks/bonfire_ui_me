@@ -3,6 +3,35 @@ defmodule Bonfire.UI.Me.UsersDirectoryTest do
   use Bonfire.Common.Config
   alias Bonfire.Me.Fake
 
+  # an instance's directory for a host we don't know (eg. a typo, or a scanner probing URLs) has no users to list
+  describe "the directory of an instance that isn't known" do
+    setup do
+      Process.put([:bonfire_ui_me, Bonfire.UI.Me.UsersDirectoryLive, :show_to], :guests)
+      :ok
+    end
+
+    test "says it's not found, by host or by id" do
+      for instance <- ["unknown-host.example", Needle.UID.generate()] do
+        conn = get(conn(), "/users/instance/#{instance}")
+
+        assert redirected_to(conn) == Bonfire.Common.URIs.path(:error, :not_found),
+               "#{instance}: expected a redirect to the not found page"
+      end
+    end
+
+    test "control: a known instance's directory shows" do
+      {:ok, peer} =
+        Bonfire.Federate.ActivityPub.Instances.get_or_create(
+          "https://known-host.example/users/someone"
+        )
+
+      for instance <- [peer.display_hostname, peer.id] do
+        assert html_response(get(conn(), "/users/instance/#{instance}"), 200) =~
+                 "known-host.example"
+      end
+    end
+  end
+
   describe "guest pagination on the users directory (without JavaScript)" do
     setup do
       # Make the directory visible to guests

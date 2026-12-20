@@ -129,8 +129,12 @@ defmodule Bonfire.Me.Profiles.LiveHandler do
     # show remote users only to logged in users
     if user_id &&
          (current_user_id || is_local? ||
-            user_id ==
-              maybe_apply(Bonfire.Federate.ActivityPub.AdapterUtils, :service_character_id, [])) do
+            user_id in maybe_apply(
+              Bonfire.Federate.ActivityPub.AdapterUtils,
+              :service_character_ids,
+              [],
+              fallback_return: []
+            )) do
       # debug(
       #   Bonfire.Boundaries.Controlleds.list_on_object(user),
       #   "boundaries on user profile"

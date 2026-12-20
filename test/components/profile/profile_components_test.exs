@@ -5,8 +5,8 @@ defmodule Bonfire.UI.Me.ProfileComponentsTest do
 
   import Phoenix.LiveViewTest
 
-  @tag :todo
   describe "Profile: Check if the profile hero section displays all the information correctly " do
+    @describetag :todo
     test "As a user I want to see the user background image" do
     end
 
@@ -53,8 +53,8 @@ defmodule Bonfire.UI.Me.ProfileComponentsTest do
     end
   end
 
-  @tag :todo
   describe "Profile: Navigation" do
+    @describetag :todo
     test "As a user, when I navigate to a user profile, I should see the timeline tab as the active default" do
     end
 
