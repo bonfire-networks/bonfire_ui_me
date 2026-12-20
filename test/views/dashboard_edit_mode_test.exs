@@ -260,6 +260,74 @@ defmodule Bonfire.UI.Me.DashboardEditModeTest do
     assert has_element?(view, "[data-role=undo_remove_widget]")
   end
 
+  test "a widget can be dragged into a sidebar that has none left", %{conn: conn} do
+    Process.put(@keys, main: [:suggested_profiles, :mods], sidebar: [:community_rules])
+
+    {:ok, view, _html} = live(conn, "/dashboard")
+    view |> element("[data-role=remove_widget][phx-value-id=community_rules]") |> render_click()
+
+    html = render(view)
+    assert area_ids(html, @sidebar) == []
+
+    # the hook can only drop onto a list that is in the page
+    assert has_element?(view, "#{@sidebar} ul[phx-hook=Draggable][data-empty-label]")
+    # only an empty area says where to drop
+    refute has_element?(view, "#{@main} ul[data-empty-label]")
+
+    main = list(html, @main)
+    sidebar = list(html, @sidebar)
+
+    drop(view, @main, main.event, %{
+      "old_index" => 1,
+      "new_index" => 0,
+      "parent_item" => main.parent,
+      "source_item" => main.items["mods"],
+      "target_parent" => sidebar.parent,
+      "target_order" => [main.items["mods"]]
+    })
+
+    assert fresh_area_ids(conn, @sidebar) == ["mods"]
+    assert fresh_area_ids(conn, @main) == ["suggested_profiles"]
+  end
+
+  test "Undo after a drag puts the widget back beside the one it followed", %{conn: conn} do
+    Process.put(@keys,
+      main: [:suggested_profiles],
+      sidebar: [:community_rules, :mods, :trending_links, :recent_users]
+    )
+
+    {:ok, view, _html} = live(conn, "/dashboard")
+    view |> element("[data-role=remove_widget][phx-value-id=mods]") |> render_click()
+
+    %{parent: parent, event: event, items: items} = list(render(view), @sidebar)
+
+    drop(view, @sidebar, event, %{
+      "old_index" => 2,
+      "new_index" => 1,
+      "parent_item" => parent,
+      "source_item" => items["recent_users"],
+      "target_parent" => parent,
+      "target_order" => [items["community_rules"], items["recent_users"], items["trending_links"]]
+    })
+
+    view |> element("[data-role=undo_remove_widget]") |> render_click()
+
+    expected = ["community_rules", "mods", "recent_users", "trending_links"]
+    assert area_ids(render(view), @sidebar) == expected
+    assert fresh_area_ids(conn, @sidebar) == expected
+  end
+
+  test "Done drops a pending Undo, and the widget stays removed", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/dashboard")
+    view |> element("[data-role=remove_widget][phx-value-id=mods]") |> render_click()
+    assert has_element?(view, "[data-role=undo_remove_widget]")
+
+    view |> element("[data-role=widgets_edit_done]") |> render_click()
+
+    refute has_element?(view, "[data-role=undo_remove_widget]")
+    refute "mods" in fresh_area_ids(conn, @sidebar)
+  end
+
   test "adding a widget to an area it doesn't fit says so", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/dashboard")
 
@@ -448,6 +516,24 @@ defmodule Bonfire.UI.Me.DashboardEditModeTest do
 
     assert has_element?(view, "form[id$=-settings-form]")
     refute has_element?(view, "form[id$=-settings-form]:not([phx-auto-recover=ignore])")
+  end
+
+  test "Look's Use instance defaults puts the typeface back live, without a flash", %{
+    conn: conn,
+    me: me
+  } do
+    {inherited_font, _href} = Bonfire.UI.Common.FontHelper.font_for(current_user: me)
+
+    {:ok, _} =
+      Bonfire.Common.Settings.put([:ui, :font_family], "Luciole", scope: :user, current_user: me)
+
+    {:ok, view, _html} = live(conn, "/dashboard")
+
+    view |> element("[data-role=customize_reset_look]") |> render_click()
+
+    assert_push_event(view, "set_font", %{font_name: ^inherited_font})
+    refute inherited_font == "Luciole"
+    refute render(view) =~ "You are now following the instance theme"
   end
 
   test "deleting Habits settings one after another shows each row inherited again, without a flash",

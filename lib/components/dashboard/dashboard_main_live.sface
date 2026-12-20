@@ -3,33 +3,34 @@
     :if={@editable}
     class="hidden widgets-editing:block px-5 pt-4 type-caption font-medium text-subtle"
   >{l("Main area")}</div>
-  {#case List.wrap(@widgets)}
-    {#match []}
-      <div class="border border-secondary border-dashed rounded-box p-4 flex flex-col gap-4 m-4 text-center text-base-content flex items-center place-content-center flex-col">
-        <div>{l("You can customise your dashboard by adding widgets here.")}</div>
-        <LinkLive class="link link-primary flex items-center gap-2" to={~p"/settings/user/dashboard"}>
-          <#Icon iconify="ph:gear-fill" class="w-5 h-5" />
-          {l("Configure")}
-        </LinkLive>
-      </div>
-    {#match widgets}
-      {!-- the feed widget gets the requested feed and links its tabs to the dashboard --}
-      <Bonfire.UI.Common.WidgetsLive
-        widgets={widgets}
-        page={@page}
-        selected_tab={@selected_tab}
-        showing_within={:main}
-        container_class="flex flex-col widgets-editing:gap-3 widgets-editing:px-4 widgets-editing:pt-2"
-        id="dashboard_main_widgets"
-        reorderable={false}
-        editable={@editable}
-        with_title
-        extra_data={%{
-          requested_feed: @requested_feed,
-          feed_tabs_path: &Bonfire.UI.Me.DashboardMainLive.feed_tab_path/1
-        }}
-      />
-  {/case}
+  {#if List.wrap(@widgets) == []}
+    <div class="widgets-editing:hidden border border-secondary border-dashed rounded-box p-4 flex flex-col gap-4 m-4 text-center text-base-content flex items-center place-content-center flex-col">
+      <div>{l("You can customise your dashboard by adding widgets here.")}</div>
+      <LinkLive class="link link-primary flex items-center gap-2" to={~p"/settings/user/dashboard"}>
+        <#Icon iconify="ph:gear-fill" class="w-5 h-5" />
+        {l("Configure")}
+      </LinkLive>
+    </div>
+  {/if}
+  {!-- an editable area keeps its list when empty: it's what a dragged widget drops onto --}
+  {#if List.wrap(@widgets) != [] or not is_nil(@editable)}
+    {!-- the feed widget gets the requested feed and links its tabs to the dashboard --}
+    <Bonfire.UI.Common.WidgetsLive
+      widgets={List.wrap(@widgets)}
+      page={@page}
+      selected_tab={@selected_tab}
+      showing_within={:main}
+      container_class="flex flex-col widgets-editing:gap-3 widgets-editing:px-4 widgets-editing:pt-2"
+      id="dashboard_main_widgets"
+      reorderable={false}
+      editable={@editable}
+      with_title
+      extra_data={%{
+        requested_feed: @requested_feed,
+        feed_tabs_path: &Bonfire.UI.Me.DashboardMainLive.feed_tab_path/1
+      }}
+    />
+  {/if}
   {!-- mb-24: room to scroll above the fixed edit bar --}
   <Bonfire.UI.Common.AddWidgetsLive
     :if={@editable}

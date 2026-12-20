@@ -246,4 +246,59 @@ defmodule Bonfire.UI.Me.WidgetsForPlaceTest do
 
     assert data[:text] == "Hello"
   end
+
+  test "custom widgets keep their place and order after a restart, when no atom exists for their ids",
+       %{admin: admin} do
+    home = Bonfire.Web.Views.HomeLive
+    Process.put([:bonfire, home, :widgets], main: [], sidebar: [])
+
+    stored = [
+      [Widgets, :custom],
+      [home, :include],
+      [home, :area],
+      [:ui, :widget_order, :home_sidebar_widgets]
+    ]
+
+    on_exit(fn -> clear_instance(stored) end)
+
+    opts = [scope: :instance, current_user: admin]
+    # must never become atoms here: after a restart there are none
+    random = Base.encode16(:crypto.strong_rand_bytes(6), case: :lower)
+    ids = for slug <- ["a#{random}", "b#{random}"], do: "custom_#{slug}"
+
+    for "custom_" <> slug = id <- ids do
+      {:ok, _} = Widgets.save_custom(slug, %{title: String.first(slug), text: "Hello"}, opts)
+      {:ok, _} = Settings.put([home, :include, id], true, opts)
+      {:ok, _} = Settings.put([home, :area, id], :sidebar, opts)
+    end
+
+    # the reverse of the order they'd have with none saved
+    order = ids |> Enum.reverse() |> Enum.with_index() |> Map.new()
+    {:ok, _} = Settings.put([:ui, :widget_order, :home_sidebar_widgets], order, opts)
+
+    clear_instance(stored)
+    for id <- ids, do: assert_raise(ArgumentError, fn -> String.to_existing_atom(id) end)
+    Bonfire.Common.Settings.LoadInstanceConfig.load_config()
+
+    assert [%{name: "b", id: id}, %{name: "a"}] = Widgets.for_place({home, :sidebar}, nil)
+
+    # an admin can still take one out
+    {:ok, _} = Settings.put([home, :include, id], false, opts)
+    assert [%{name: "a"}] = Widgets.for_place({home, :sidebar}, nil)
+  end
+
+  # an undeclared key has no atom yet when settings load, so its order is never found
+  test "a page's saved widget order is found after a restart" do
+    for page <- [Bonfire.Web.Views.DashboardLive, Bonfire.Web.Views.HomeLive],
+        area <- Widgets.areas(page) do
+      keys = [:ui, :widget_order, Widgets.order_key({page, area})]
+
+      declaration =
+        keys
+        |> Bonfire.Common.Config.keys_tree()
+        |> Bonfire.Common.ConfigSettingsRegistry.declaration()
+
+      assert declaration[:type] == :map, "not declared: #{inspect(keys)}"
+    end
+  end
 end

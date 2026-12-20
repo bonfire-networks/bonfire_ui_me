@@ -117,6 +117,13 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
       |> element("[data-role=add_widget][phx-value-id=#{id}][phx-value-area=#{area}]")
       |> render_click()
 
+  # needs the Add sheet or an Edit dialog open
+  defp write_custom(view, title, text),
+    do:
+      view
+      |> form("form[data-role=custom_widget_form]", %{"title" => title, "text" => text})
+      |> render_submit()
+
   test "settings has a Dashboard page, above Feeds", %{conn: conn} do
     {:ok, _view, html} = live(conn, @settings)
 
@@ -742,8 +749,10 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
           [Bonfire.Web.Views.DashboardLive, :include],
           [Bonfire.Web.Views.DashboardLive, :area],
           [Bonfire.Web.Views.HomeLive, :include],
+          [Bonfire.UI.Common.Widgets, :custom],
           @order_keys,
-          [:ui, :widget_order, :dashboard_sidebar_widgets]
+          [:ui, :widget_order, :dashboard_sidebar_widgets],
+          [:ui, :widget_order, :home_main_widgets]
         ])
       end
 
@@ -986,35 +995,20 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
     } do
       Process.put([:bonfire, Bonfire.Web.Views.HomeLive, :widgets], main: [])
 
-      # instance settings are mirrored into the global Application env, which the sandbox doesn't roll back
-      on_exit(fn -> clear_instance_dashboard_settings([[Bonfire.UI.Common.Widgets, :custom]]) end)
-
       {:ok, view, _html} = live(admin_conn, "#{@instance_settings}?place=home")
 
       # the form is at the end of the main area's Add sheet
       open_add(view, "main")
       assert has_element?(view, "[data-role=custom_widget]", "Write your own widget")
 
-      view
-      |> form("form[data-scope=custom_widget_text]", %{
-        "Bonfire.UI.Common.Widgets" => %{
-          "custom" => %{
-            "text" => %{
-              "title" => "Start here",
-              "text" => "Hello **visitors**\n\n![Our garden](https://example.local/garden.png)"
-            }
-          }
-        }
-      })
-      |> render_submit()
+      write_custom(view, "Start here", "Hello **visitors**\n\n![Our garden](https://example.local/garden.png)")
 
-      assert %{name: "Start here"} =
-               Enum.find(Bonfire.UI.Common.Widgets.registry(), &(&1.id == :custom_text))
+      assert [%{name: "Start here", id: id}] = Bonfire.UI.Common.Widgets.custom()
 
       # saving closes the sheet; reopened, it offers the new widget
       open_add(view, "main")
-      add(view, "custom_text", "main")
-      assert List.last(tile_ids(view, @main_area)) == "custom_text"
+      add(view, id, "main")
+      assert List.last(tile_ids(view, @main_area)) == to_string(id)
 
       Phoenix.ConnTest.build_conn()
       |> get_conn_render("/")
@@ -1023,6 +1017,107 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
       |> assert_has(
         "#home_main_widgets img[src='https://example.local/garden.png'][alt='Our garden']"
       )
+    end
+
+    test "an admin writes two custom widgets, edits one and deletes the other", %{
+      admin_conn: admin_conn
+    } do
+      Process.put([:bonfire, Bonfire.Web.Views.HomeLive, :widgets], main: [])
+      {:ok, view, _html} = live(admin_conn, "#{@instance_settings}?place=home")
+
+      open_add(view, "main")
+      # names an existing atom, which an undeclared setting would be saved as
+      write_custom(view, "rules", "Be kind")
+      open_add(view, "main")
+      write_custom(view, "", "Say **hello**")
+
+      assert %{"rules" => rules, "Say hello" => hello} =
+               Map.new(Bonfire.UI.Common.Widgets.custom(), &{&1.name, &1.id})
+
+      open_add(view, "main")
+      # before they're on the page
+      for id <- [rules, hello], role <- ["open_modal", "delete_custom_widget"] do
+        assert has_element?(
+                 view,
+                 "[data-role=add_widget_card][data-widget-id=#{id}] [data-role=#{role}]"
+               )
+      end
+
+      add(view, rules, "main")
+      open_add(view, "main")
+      add(view, hello, "main")
+
+      view
+      |> element("#{@main_area} li[data-widget-id=#{rules}] [data-role=open_modal]")
+      |> render_click()
+
+      assert has_element?(view, "[data-role=custom_widget_form] input[name=title][value=rules]")
+      assert has_element?(view, "[data-role=custom_widget_form] textarea[name=text]", "Be kind")
+      write_custom(view, "Our rules", "Be **very** kind")
+
+      assert has_element?(view, "#{@main_area} li[data-widget-id=#{rules}]", "Our rules")
+
+      # as after a restart
+      clear_instance_dashboard_settings([[Bonfire.UI.Common.Widgets, :custom]])
+      assert Bonfire.UI.Common.Widgets.custom() == []
+      Bonfire.Common.Settings.LoadInstanceConfig.load_config()
+      assert length(Bonfire.UI.Common.Widgets.custom()) == 2
+
+      view
+      |> element("#{@main_area} li[data-widget-id=#{hello}] [data-role=delete_custom_widget]")
+      |> render_click()
+
+      assert [%{id: ^rules, name: "Our rules"}] = Bonfire.UI.Common.Widgets.custom()
+      refute to_string(hello) in tile_ids(view, @main_area)
+
+      # and it's gone from the database too
+      clear_instance_dashboard_settings([[Bonfire.UI.Common.Widgets, :custom]])
+      Bonfire.Common.Settings.LoadInstanceConfig.load_config()
+      assert [%{id: ^rules}] = Bonfire.UI.Common.Widgets.custom()
+
+      Phoenix.ConnTest.build_conn()
+      |> get_conn_render("/")
+      |> assert_has("#home_main_widgets strong", text: "very")
+      |> refute_has("#home_main_widgets strong", text: "hello")
+    end
+
+    test "a custom widget needs a text, and a title of only spaces counts as none", %{
+      admin_conn: admin_conn
+    } do
+      {:ok, view, _html} = live(admin_conn, "#{@instance_settings}?place=home")
+
+      open_add(view, "main")
+      write_custom(view, "Start here", "  ")
+      assert Bonfire.UI.Common.Widgets.custom() == []
+
+      # the form is still open, to write the text
+      write_custom(view, "  ", "Say **hello**")
+      assert [%{name: "Say hello"}] = Bonfire.UI.Common.Widgets.custom()
+    end
+
+    test "a member can't write, change or delete a custom widget", %{conn: conn, admin: admin} do
+      {:ok, _} =
+        Bonfire.UI.Common.Widgets.save_custom("a1", %{title: "Start here", text: "Hello"},
+          scope: :instance,
+          current_user: admin
+        )
+
+      {:ok, view, _html} = live(conn, @settings)
+      open_add(view, "main")
+      assert has_element?(view, "[data-role=add_widget_card][data-widget-id=custom_a1]")
+      refute has_element?(view, "[data-role=custom_widget_actions]")
+
+      render_hook(view, "Bonfire.UI.Common.Widgets:save_custom", %{
+        "slug" => "a1",
+        "title" => "Changed",
+        "text" => "Changed"
+      })
+
+      render_hook(view, "Bonfire.UI.Common.Widgets:delete_custom", %{"slug" => "a1"})
+      render_hook(view, "Bonfire.UI.Common.Widgets:save_custom", %{"text" => "Mine"})
+
+      assert [%{name: "Start here", custom: %{text: "Hello"}}] =
+               Bonfire.UI.Common.Widgets.custom()
     end
 
     test "an admin turns off recent activity in the homepage tab, and visitors don't get it", %{
