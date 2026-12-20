@@ -2,6 +2,7 @@ defmodule Bonfire.UI.Me.UsersDirectoryTest do
   use Bonfire.UI.Me.ConnCase, async: System.get_env("TEST_UI_ASYNC") != "no"
   use Bonfire.Common.Config
   alias Bonfire.Me.Fake
+  @moduletag :ui
 
   # an instance's directory for a host we don't know (eg. a typo, or a scanner probing URLs) has no users to list
   describe "the directory of an instance that isn't known" do
@@ -12,10 +13,27 @@ defmodule Bonfire.UI.Me.UsersDirectoryTest do
 
     test "says it's not found, by host or by id" do
       for instance <- ["unknown-host.example", Needle.UID.generate()] do
-        conn = get(conn(), "/users/instance/#{instance}")
+        assert_error_sent(404, fn -> get(conn(), "/users/instance/#{instance}") end)
+      end
+    end
 
-        assert redirected_to(conn) == Bonfire.Common.URIs.path(:error, :not_found),
-               "#{instance}: expected a redirect to the not found page"
+    test "says it's not found for a made-up instance, without crashing the query" do
+      for path <- [
+            "/users/instance/%7Bsvg%7D",
+            "/users/instance/mydigitalhouse.mine.nu/%7Bsvg%7D"
+          ] do
+        assert_error_sent(404, fn -> get(conn(), path) end)
+      end
+    end
+
+    test "control: a known remote instance's directory lists its users" do
+      Tesla.Mock.mock(fn env -> ActivityPub.Test.HttpRequestMock.request(env) end)
+      {:ok, remote} = Bonfire.Federate.ActivityPub.Simulate.fake_remote_user()
+      peer = Bonfire.Federate.ActivityPub.Instances.get_by_domain("mocked.local") |> from_ok()
+
+      for instance <- [peer.display_hostname, peer.id] do
+        assert html_response(get(conn(), "/users/instance/#{instance}"), 200) =~
+                 e(remote, :character, :username, nil)
       end
     end
 

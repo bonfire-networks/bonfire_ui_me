@@ -6,6 +6,30 @@ defmodule Bonfire.UI.Me.UsersDirectoryLive do
   # import Bonfire.UI.Me
 
   on_mount {LivePlugs, [Bonfire.UI.Me.LivePlugs.LoadCurrentUser]}
+  on_mount {__MODULE__, :require_known_instance}
+
+  @doc """
+  Looks up the instance of an `instance` path param (a host or an ID) and assigns it as `:instance`, before the view loads anything. A path with no instance is left alone; one that matches no instance we know (eg. made up by a bot, or a host we have never seen) is answered 404 with `Bonfire.Fail` `:not_found`, as `Bonfire.UI.Common.LivePlugs.RequireUidParams` does for bad IDs (not in `mount/3`, where errors become a redirect).
+  """
+  def on_mount(:require_known_instance, %{"instance" => instance}, _session, socket)
+      when is_binary(instance) do
+    instance =
+      case uid(instance) do
+        nil ->
+          from_ok(maybe_apply(Bonfire.Federate.ActivityPub.Instances, :get_by_domain, [instance]))
+
+        instance_id ->
+          from_ok(maybe_apply(Bonfire.Federate.ActivityPub.Instances, :get_by_id, [instance_id]))
+      end
+
+    if id(instance) do
+      {:cont, assign(socket, :instance, instance)}
+    else
+      raise Bonfire.Fail, :not_found
+    end
+  end
+
+  def on_mount(:require_known_instance, _params, _session, socket), do: {:cont, socket}
 
   def mount(params, _session, socket) do
     current_user = current_user(socket)
@@ -26,53 +50,32 @@ defmodule Bonfire.UI.Me.UsersDirectoryLive do
 
     case check_directory_access!(show_to, socket) do
       :ok ->
-        instance =
-          if instance = params["instance"] do
-            case uid(instance) do
-              nil ->
-                from_ok(
-                  maybe_apply(Bonfire.Federate.ActivityPub.Instances, :get_by_domain, [instance])
-                )
-
-              instance_id ->
-                from_ok(
-                  maybe_apply(Bonfire.Federate.ActivityPub.Instances, :get_by_id, [instance_id])
-                )
-            end
-          end
-          |> debug("instanceeee")
+        # already resolved by `on_mount(:require_known_instance, ...)` when the path has an instance
+        instance = if params["instance"], do: e(assigns(socket), :instance, nil)
 
         instance_id = id(instance)
 
-        # an instance we don't know has no directory (eg. a typo, or a scanner probing URLs)
-        if params["instance"] && is_nil(instance_id) do
-          {:ok,
-           socket
-           |> assign_flash(:error, l("Not found"))
-           |> redirect_to(path(:error, :not_found))}
-        else
-          {title, %{page_info: page_info, edges: edges}} =
-            list_users(current_user, params, instance)
+        {title, %{page_info: page_info, edges: edges}} =
+          list_users(current_user, params, instance)
 
-          is_guest? = is_nil(current_user)
+        is_guest? = is_nil(current_user)
 
-          {:ok,
-           assign(
-             socket,
-             page_title: title,
-             page: "users",
-             instance: instance,
-             back: true,
-             instance_id: instance_id,
-             is_remote: not is_nil(instance_id),
-             selected_tab: :users,
-             is_guest?: is_guest?,
-             search_placeholder: "Search users",
-             users: edges,
-             page_info: page_info
-           )
-           |> assign(Bonfire.UI.Common.GuestBoardLive.layout_assigns(is_guest?))}
-        end
+        {:ok,
+         assign(
+           socket,
+           page_title: title,
+           page: "users",
+           instance: instance,
+           back: true,
+           instance_id: instance_id,
+           is_remote: not is_nil(instance_id),
+           selected_tab: :users,
+           is_guest?: is_guest?,
+           search_placeholder: "Search users",
+           users: edges,
+           page_info: page_info
+         )
+         |> assign(Bonfire.UI.Common.GuestBoardLive.layout_assigns(is_guest?))}
 
       :disabled ->
         throw({:error, l("The user directory is disabled on this instance")})
