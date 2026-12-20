@@ -132,7 +132,9 @@ defmodule Bonfire.Me.Profiles.LiveHandler do
             user_id in maybe_apply(
               Bonfire.Federate.ActivityPub.AdapterUtils,
               :service_character_ids,
-              [], fallback_return: [])) do
+              [],
+              fallback_return: []
+            )) do
       # debug(
       #   Bonfire.Boundaries.Controlleds.list_on_object(user),
       #   "boundaries on user profile"
