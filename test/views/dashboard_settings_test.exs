@@ -1001,7 +1001,11 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
       open_add(view, "main")
       assert has_element?(view, "[data-role=custom_widget]", "Write your own widget")
 
-      write_custom(view, "Start here", "Hello **visitors**\n\n![Our garden](https://example.local/garden.png)")
+      write_custom(
+        view,
+        "Start here",
+        "Hello **visitors**\n\n![Our garden](https://example.local/garden.png)"
+      )
 
       assert [%{name: "Start here", id: id}] = Bonfire.UI.Common.Widgets.custom()
 
