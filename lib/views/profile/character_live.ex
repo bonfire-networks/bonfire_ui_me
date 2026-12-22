@@ -125,7 +125,7 @@ defmodule Bonfire.UI.Me.CharacterLive do
     else
       {:noreply,
        socket
-       |> assign_flash(:error, l("Not found"))
+       |> assign_flash(:error, l("Not Found"))
        |> redirect_to(path(:error, :not_found))}
     end
   end
