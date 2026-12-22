@@ -33,24 +33,26 @@
           <section
             :for={{heading, rows} <- items}
             data-role="settings_search_group"
-            class="divide-hair divide-divider"
+            class="pt-6 first:pt-4"
           >
-            <h2 class="px-4 pt-4 text-xs text-muted">{heading}</h2>
-            {#for {keys, declaration, access} <- rows}
-              <Bonfire.UI.Common.DeclaredSettingLive
-                keys={keys}
-                declaration={declaration}
-                scope={@scope}
-                read_only={access == :read}
-              />
-            {/for}
+            <h2 class="px-4 pb-1 text-base font-bold text-base-content">{heading}</h2>
+            <div class="mx-4 settings-group">
+              {#for {keys, declaration, access} <- rows}
+                <Bonfire.UI.Common.DeclaredSettingLive
+                  keys={keys}
+                  declaration={declaration}
+                  scope={@scope}
+                  read_only={access == :read}
+                />
+              {/for}
+            </div>
           </section>
         {#elseif items != []}
-          <ul id={"settings_search_#{part}"} class="divide-hair divide-divider">
+          <ul id={"settings_search_#{part}"} class="mx-4 mt-6 first:mt-4 settings-group">
             {#for {result, index} <- Enum.with_index(items)}
               <li id={"settings_search_#{part}_#{index}"} data-kind={result.kind}>
                 {#if result.path}
-                  <LinkLive to={result.path} class="block p-4 hover:bg-fill">
+                  <LinkLive to={result.path} class="block rounded-[inherit] p-4 hover:bg-fill">
                     <span :if={result.category_path not in [nil, []]} class="block text-xs text-muted">{Enum.map_join(result.category_path, " › ", &elem(&1, 1))}</span>
                     <span class="block type-body font-medium">{result.name}</span>
                     <span :if={result.description} class="block text-sm text-muted max-w-prose">{result.description}</span>
