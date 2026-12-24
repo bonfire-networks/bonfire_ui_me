@@ -15,20 +15,12 @@ defmodule Bonfire.Web.Views.GuestStartPageLocaleTest do
     # both loaders are cached for hours: start every test from the current DB state
     Bonfire.Me.Users.list_declared_moderators(cache: :reset)
     Pins.list_spotlight_activities(cache: :reset)
-    Bonfire.UI.Groups.WidgetGroupsCarouselLive.list_guest_groups(cache: :reset)
 
     admin = fake_admin!(fake_account!())
     Pins.pin(admin, publish!(admin, "a public post in the guest spotlight"), :instance)
     Pins.list_spotlight_activities(cache: :reset)
 
-    Bonfire.Classify.Simulate.fake_group!(admin, %{
-      name: "Guest visible group",
-      visibility: "global"
-    })
-
-    Bonfire.UI.Groups.WidgetGroupsCarouselLive.list_guest_groups(cache: :reset)
-
-    :ok
+    {:ok, admin: admin}
   end
 
   defp publish!(user, body) do
@@ -70,9 +62,22 @@ defmodule Bonfire.Web.Views.GuestStartPageLocaleTest do
                "Vetrina"
     end
 
-    test "the Groups heading is translated" do
-      assert text_at(italian_guest_page(), "[data-widget-id=groups] [data-role=widget-heading]") ==
-               "Gruppi"
+    # not every flavour has groups
+    if Bonfire.Common.Extend.extension_enabled?(:bonfire_ui_groups) do
+      test "the Groups heading is translated", %{admin: admin} do
+        Bonfire.Classify.Simulate.fake_group!(admin, %{
+          name: "Guest visible group",
+          visibility: "global"
+        })
+
+        Bonfire.UI.Groups.WidgetGroupsCarouselLive.list_guest_groups(cache: :reset)
+
+        # skip the static copy of `/`, which an earlier test may have generated without the group
+        assert text_at(
+                 italian_guest_page("/?cache=skip"),
+                 "[data-widget-id=groups] [data-role=widget-heading]"
+               ) == "Gruppi"
+      end
     end
 
     # TODO: no locale has a real translation of "Community Chat" yet (the `it` one was written by hand), prove it through a test catalogue or a real translation

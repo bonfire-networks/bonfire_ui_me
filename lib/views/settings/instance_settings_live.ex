@@ -24,7 +24,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
      )
      # who may open the tab, checked before any `handle_params` clause below assigns it
      |> Phoenix.LiveView.attach_hook(:instance_settings_access, :handle_params, &check_access/3)
-     # the members' Dashboard tab shows its own sidebar list, so the layout's sidebar is hidden there and back on for any other tab, the Homepage tab included
+     # the Dashboard and About tabs show their own sidebar list, so the layout's sidebar is hidden there and back on for any other tab, the Homepage tab included
      |> Phoenix.LiveView.attach_hook(:dashboard_tab_layout, :handle_params, fn params,
                                                                                _url,
                                                                                socket ->
@@ -180,9 +180,9 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
      )}
   end
 
-  # the instance's widgets, one place per tab: members' dashboard (default) or the homepage for visitors (`?place=home`)
+  # the instance's widgets, one place per tab: members' dashboard (default), the homepage for visitors (`?place=home`) or the About page (`?place=about`)
   def handle_params(%{"tab" => "dashboard"} = params, _url, socket) do
-    place = if(params["place"] == "home", do: "home", else: "dashboard")
+    place = if(params["place"] in ["home", "about"], do: params["place"], else: "dashboard")
 
     socket =
       assign(
@@ -194,11 +194,14 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
         page_header_aside: nil
       )
 
-    # the homepage offers what guests can see
     {place_module, opts} =
-      if place == "home",
-        do: {Bonfire.Web.Views.HomeLive, [for_guests: true]},
-        else: {Bonfire.Web.Views.DashboardLive, []}
+      case place do
+        # the homepage offers what guests can see
+        "home" -> {Bonfire.Web.Views.HomeLive, [for_guests: true]}
+        # members see it too, so it also offers what only they can see, which guests don't get
+        "about" -> {Bonfire.Web.Views.AboutLive, []}
+        _ -> {Bonfire.Web.Views.DashboardLive, []}
+      end
 
     {:noreply,
      Bonfire.UI.Common.Widgets.LiveHandler.assign_settings_page(

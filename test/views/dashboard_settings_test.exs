@@ -749,10 +749,14 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
           [Bonfire.Web.Views.DashboardLive, :include],
           [Bonfire.Web.Views.DashboardLive, :area],
           [Bonfire.Web.Views.HomeLive, :include],
+          [Bonfire.Web.Views.AboutLive, :include],
+          [Bonfire.Web.Views.AboutLive, :area],
           [Bonfire.UI.Common.Widgets, :custom],
           @order_keys,
           [:ui, :widget_order, :dashboard_sidebar_widgets],
-          [:ui, :widget_order, :home_main_widgets]
+          [:ui, :widget_order, :home_main_widgets],
+          [:ui, :widget_order, :about_main_widgets],
+          [:ui, :widget_order, :about_sidebar_widgets]
         ])
       end
 
@@ -1225,6 +1229,69 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
                ),
                & &1.id
              ) == dashboard_before
+    end
+
+    test "it has a tab for About, where an admin changes its main area and its sidebar", %{
+      admin_conn: admin_conn,
+      conn: conn
+    } do
+      Process.put([:bonfire, Bonfire.Web.Views.AboutLive, :widgets],
+        main: [:mods, :community_links],
+        sidebar: [:popular_topics]
+      )
+
+      Process.put([:bonfire, :ui, :theme, :instance_welcome, :links], [
+        {"Community handbook", "https://example.org/handbook"}
+      ])
+
+      sidebar = "[data-id=secondary_sidebar_widgets]"
+      links = "#about-page [data-widget-id=community_links]"
+
+      conn
+      |> visit("/about")
+      |> assert_has("#{sidebar} [data-widget-id=popular_topics]")
+      |> refute_has("#{sidebar} [data-widget-id=recent_users]")
+
+      {:ok, view, _html} = live(admin_conn, @instance_settings)
+      assert has_element?(view, "a[href='#{@instance_settings}?place=about']", "About")
+
+      {:ok, view, _html} = live(admin_conn, "#{@instance_settings}?place=about")
+
+      assert tile_ids(view, @main_area) == ["mods", "community_links"]
+      assert tile_ids(view, @sidebar_area) == ["popular_topics"]
+
+      # a widget sits in one area only, so one that's on the page isn't offered for the other
+      open_add(view, "sidebar")
+
+      refute has_element?(
+               view,
+               "[data-role=add_widget_card][data-widget-id=community_links]"
+             )
+
+      add(view, "recent_users", "sidebar")
+      remove(view, "popular_topics")
+
+      # moved to the sidebar: off the main area, for members and visitors
+      Phoenix.ConnTest.build_conn()
+      |> get_conn_render("/about?cache=skip")
+      |> assert_has(links)
+
+      drop(view, @main_area, "community_links", @sidebar_area, [
+        "community_links",
+        "recent_users"
+      ])
+
+      conn
+      |> visit("/about")
+      |> assert_has("#{sidebar} [data-widget-id=community_links]", count: 1)
+      |> assert_has("#{sidebar} [data-widget-id=recent_users]")
+      |> refute_has("#{sidebar} [data-widget-id=popular_topics]")
+      |> refute_has(links)
+
+      Phoenix.ConnTest.build_conn()
+      |> get_conn_render("/about?cache=skip")
+      |> assert_has("#about-page")
+      |> refute_has(links)
     end
   end
 

@@ -20,31 +20,36 @@
             <LinkPatchLive
               to={~p"/settings/instance/dashboard"}
               class="tab-chip"
-              opts={role: "tab", "aria-selected": to_string(@place != "home")}
+              opts={role: "tab", "aria-selected": to_string(@place == "dashboard")}
             >{l("Dashboard (members)")}</LinkPatchLive>
             <LinkPatchLive
               to={~p"/settings/instance/dashboard?place=home"}
               class="tab-chip"
               opts={role: "tab", "aria-selected": to_string(@place == "home")}
             >{l("Homepage (visitors)")}</LinkPatchLive>
+            <LinkPatchLive
+              to={~p"/settings/instance/dashboard?place=about"}
+              class="tab-chip"
+              opts={role: "tab", "aria-selected": to_string(@place == "about")}
+            >{l("About (everyone)")}</LinkPatchLive>
           </div>
-          {!-- the homepage's refresh, for people who can configure the instance (who can clear the copies visitors get); outside the tablist, which holds only tabs --}
+          {!-- the homepage and About's refresh, for people who can configure the instance (who can clear the copies visitors get); outside the tablist, which holds only tabs --}
           <button
-            :if={@place == "home" and @can_configure_instance}
+            :if={@place in ["home", "about"] and @can_configure_instance}
             type="button"
             data-role="refresh_homepage"
             phx-click="refresh_homepage"
-            title={l("Visitors may see a saved copy of the homepage for a while. This shows them your changes now.")}
+            title={l("Visitors may see a saved copy of this page for a while. This shows them your changes now.")}
             class="btn btn-sm btn-ghost text-muted normal-case opaque-on-click ml-auto"
           >
             <#Icon iconify="ph:arrow-clockwise" class="size-4" />
             {l("Refresh for visitors")}
           </button>
         </div>
-        {#if @place == "home"}
+        {#if @place in ["home", "about"]}
           <div class="flex flex-col gap-4 py-4">
             <Bonfire.UI.Common.SettingsWidgetsLive
-              place={Bonfire.Web.Views.HomeLive}
+              place={@widgets_place}
               widgets={@widgets_editing}
               scope={:instance}
             />
