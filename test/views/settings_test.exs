@@ -131,6 +131,11 @@ defmodule Bonfire.UI.Me.SettingsTest do
     end
 
     test "A new user's pages use the system theme by default" do
+      # a flavour can set another mode for its instances (eg. one with a single theme)
+      original = Config.get([:ui, :theme, :preferred])
+      Config.put([:ui, :theme, :preferred], nil)
+      on_exit(fn -> Config.put([:ui, :theme, :preferred], original) end)
+
       account = fake_account!()
       alice = fake_user!(account)
       conn = conn(user: alice, account: account)
@@ -801,7 +806,8 @@ defmodule Bonfire.UI.Me.SettingsTest do
           scope: :user
         )
 
-      Process.put([:bonfire_ui_groups, :modularity], :disabled)
+      # one that every flavour includes
+      Process.put([:bonfire_ui_reactions, :modularity], :disabled)
 
       conn = conn(user: admin, account: account)
 
@@ -809,7 +815,7 @@ defmodule Bonfire.UI.Me.SettingsTest do
       dead_html = conn |> get("/settings/instance/extensions") |> html_response(200)
 
       assert dead_html =~
-               ~r/phx-value-extension="bonfire_ui_groups"[^>]*phx-value-scope="instance"|phx-value-scope="instance"[^>]*phx-value-extension="bonfire_ui_groups"/
+               ~r/phx-value-extension="bonfire_ui_reactions"[^>]*phx-value-scope="instance"|phx-value-scope="instance"[^>]*phx-value-extension="bonfire_ui_reactions"/
 
       refute dead_html =~ "Contact the admins to enable this extension"
 
@@ -817,13 +823,13 @@ defmodule Bonfire.UI.Me.SettingsTest do
 
       assert view
              |> has_element?(
-               "input[phx-value-extension=bonfire_ui_groups][phx-value-scope=instance]"
+               "input[phx-value-extension=bonfire_ui_reactions][phx-value-scope=instance]"
              )
 
       # the toggle explains itself on hover, and keeps its own layout
       assert view
              |> has_element?(
-               "label.tooltip.cursor-pointer[data-tip] input[phx-value-extension=bonfire_ui_groups][phx-value-scope=instance]"
+               "label.tooltip.cursor-pointer[data-tip] input[phx-value-extension=bonfire_ui_reactions][phx-value-scope=instance]"
              )
 
       refute render(view) =~ "Contact the admins to enable this extension"

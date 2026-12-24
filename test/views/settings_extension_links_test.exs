@@ -17,6 +17,16 @@ defmodule Bonfire.UI.Me.SettingsExtensionLinksTest do
     {:link, "Integrations", "/settings/instance/bonfire_ghost"}
   ]
 
+  # the links whose extension this flavour has: each one's page is named after it
+  defp installed(links) do
+    Enum.filter(links, fn {_, _, href} ->
+      href
+      |> Path.basename()
+      |> String.to_existing_atom()
+      |> Bonfire.Common.Extend.extension_enabled?()
+    end)
+  end
+
   setup do
     {:ok, account: fake_account!()}
   end
@@ -64,7 +74,7 @@ defmodule Bonfire.UI.Me.SettingsExtensionLinksTest do
     conn = conn(user: fake_admin!(account), account: account)
     links = links(conn, "/settings/instance")
 
-    for {_section, _name, href} = link <- @instance do
+    for {_section, _name, href} = link <- installed(@instance) do
       assert link in links
       conn |> visit(href) |> wait_async() |> assert_has("[data-role=extension_settings]")
     end
@@ -84,11 +94,13 @@ defmodule Bonfire.UI.Me.SettingsExtensionLinksTest do
   end
 
   test "an extension that is off has no link", %{account: account} do
-    Process.put([:bonfire_ui_groups, :modularity], :disabled)
+    # one that every flavour with these tests has
+    Process.put([:bonfire_notify, :modularity], :disabled)
 
     links = links(conn(user: fake_admin!(account), account: account), "/settings/instance")
 
-    refute Enum.any?(links, &match?({_, "Pinned groups", _}, &1))
-    assert {:link, "Integrations", "/settings/instance/bonfire_ghost"} in links
+    refute Enum.any?(links, &match?({_, _, "/settings/instance/bonfire_notify"}, &1))
+
+    assert {"Boundaries", "Default boundary", "/settings/instance/bonfire_ui_boundaries"} in links
   end
 end

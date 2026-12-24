@@ -7,6 +7,9 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
   @sidebar_area "[data-role=widget_area][data-area=sidebar]"
 
   setup do
+    # the widgets a flavour shows on every page sit in the same sidebar, under the dashboard's own
+    Process.put([:bonfire_ui_common, Bonfire.UI.Common.LayoutLive, :widgets], [])
+
     account = fake_account!()
     me = fake_user!(account)
 

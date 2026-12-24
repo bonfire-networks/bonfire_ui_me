@@ -13,6 +13,9 @@ defmodule Bonfire.UI.Me.DashboardEditModeTest do
       sidebar: [:community_rules, :mods, :trending_links]
     )
 
+    # the widgets a flavour shows on every page sit in the same sidebar, under the dashboard's own
+    Process.put([:bonfire_ui_common, Bonfire.UI.Common.LayoutLive, :widgets], [])
+
     account = fake_account!()
     me = fake_user!(account)
 

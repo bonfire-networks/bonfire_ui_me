@@ -110,10 +110,10 @@ defmodule Bonfire.Me.Profiles.LiveHandler do
              current_user
 
            "@" <> username ->
-             get(username)
+             get(username, current_user: current_user)
 
            username ->
-             get(username)
+             get(username, current_user: current_user)
          end)
       |> repo().maybe_preload([:settings, character: :peered], prune: true)
       |> maybe_preload_shared_user()
@@ -222,7 +222,8 @@ defmodule Bonfire.Me.Profiles.LiveHandler do
     end
   end
 
-  def get(username) do
+  @doc "Finds who a profile page is about. Pass `current_user:`, as anyone but a user (eg. a group) is only found by those who may read it, and is looked up as a guest otherwise."
+  def get(username, opts \\ []) do
     username =
       String.trim_trailing(
         username,
@@ -234,7 +235,7 @@ defmodule Bonfire.Me.Profiles.LiveHandler do
     else
       _ ->
         # handle other character types beyond User
-        with {:ok, character} <- Bonfire.Common.Needles.get(username) do
+        with {:ok, character} <- Bonfire.Common.Needles.get(username, opts) do
           character
         else
           _ ->

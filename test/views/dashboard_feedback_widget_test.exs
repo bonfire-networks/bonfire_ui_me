@@ -13,6 +13,9 @@ defmodule Bonfire.UI.Me.DashboardFeedbackWidgetTest do
       "https://wishes.example.local/form"
     )
 
+    # a flavour can also show it on every page, which `LayoutFeedbackWidgetTest` covers
+    Process.put([:bonfire_ui_common, Bonfire.UI.Common.LayoutLive, :widgets], [])
+
     {:ok, conn: conn(user: me, account: account)}
   end
 

@@ -3,26 +3,30 @@ defmodule Bonfire.UI.Me.SettingsPlacedPagesTest do
   use Bonfire.UI.Me.ConnCase, async: true
   @moduletag :ui
 
+  # `{extension, page, row}`: a flavour without the extension has no such row
   @both [
-    {"events", "Default event preset"},
-    {"events", "Who can invite people"},
-    {"events", "Events near me"},
-    {"groups", "Groups page opens on"},
-    {"location", "Measurement Units"},
-    {"location", "Map style"},
-    {"translation", "DeepL API Key"},
-    {"translation", "LibreTranslate URL"},
-    {"translation", "LibreTranslate API Key"},
-    {"weather", "Pirate Weather API Key"},
-    {"interface", "Settings shown in search results"}
+    {:bonfire_gatherings, "events", "Default event preset"},
+    {:bonfire_gatherings, "events", "Who can invite people"},
+    {:bonfire_gatherings, "events", "Events near me"},
+    {:bonfire_ui_groups, "groups", "Groups page opens on"},
+    {:bonfire_geolocate, "location", "Measurement Units"},
+    {:bonfire_geolocate, "location", "Map style"},
+    {:bonfire_translation, "translation", "DeepL API Key"},
+    {:bonfire_translation, "translation", "LibreTranslate URL"},
+    {:bonfire_translation, "translation", "LibreTranslate API Key"},
+    {:bonfire_geolocate, "weather", "Pirate Weather API Key"},
+    {:bonfire_ui_me, "interface", "Settings shown in search results"}
   ]
 
   setup do
     {:ok, account: fake_account!()}
   end
 
+  defp installed(list),
+    do: Enum.filter(list, &Bonfire.Common.Extend.extension_enabled?(elem(&1, 0)))
+
   defp assert_rows(conn, scope, rows) do
-    for {page, rows} <- Enum.group_by(rows, &elem(&1, 0), &elem(&1, 1)) do
+    for {page, rows} <- rows |> installed() |> Enum.group_by(&elem(&1, 1), &elem(&1, 2)) do
       session = conn |> visit("/settings/#{scope}/#{page}") |> wait_async()
       for row <- rows, do: assert_has(session, "[data-role=generated_settings]", text: row)
     end
@@ -34,13 +38,20 @@ defmodule Bonfire.UI.Me.SettingsPlacedPagesTest do
     assert_rows(
       conn,
       :user,
-      @both ++ [{"groups", "Fold group headers"}, {"location", "Location"}]
+      @both ++
+        [
+          {:bonfire_ui_groups, "groups", "Fold group headers"},
+          {:bonfire_geolocate, "location", "Location"}
+        ]
     )
 
     conn
     |> visit("/settings/user/events")
     |> refute_has("[data-role=generated_settings]", text: "Event publishing")
   end
+
+  if !Bonfire.Common.Extend.extension_enabled?(:bonfire_gatherings),
+    do: @tag(skip: "the setting is in `bonfire_gatherings`")
 
   test "who can invite people shows its default selected when nobody has set it", %{
     account: account
@@ -81,7 +92,11 @@ defmodule Bonfire.UI.Me.SettingsPlacedPagesTest do
     assert_rows(
       conn,
       :instance,
-      @both ++ [{"events", "Event publishing"}, {"groups", "Who can create groups"}]
+      @both ++
+        [
+          {:bonfire_gatherings, "events", "Event publishing"},
+          {:bonfire_classify, "groups", "Who can create groups"}
+        ]
     )
 
     conn
@@ -91,9 +106,17 @@ defmodule Bonfire.UI.Me.SettingsPlacedPagesTest do
 
   test "each feature has its own page under Features", %{account: account} do
     session =
-      conn(user: fake_admin!(account), account: account) |> visit("/settings/instance/events")
+      conn(user: fake_admin!(account), account: account) |> visit("/settings/instance/location")
 
-    for name <- ["Groups", "Pinned groups", "Events", "Location", "Weather", "Translation"] do
+    for {_extension, name} <-
+          installed([
+            {:bonfire_classify, "Groups"},
+            {:bonfire_ui_groups, "Pinned groups"},
+            {:bonfire_gatherings, "Events"},
+            {:bonfire_geolocate, "Location"},
+            {:bonfire_geolocate, "Weather"},
+            {:bonfire_translation, "Translation"}
+          ]) do
       assert_has(session, "[data-role=settings_pages_of_heading] a", text: name, exact: true)
     end
 

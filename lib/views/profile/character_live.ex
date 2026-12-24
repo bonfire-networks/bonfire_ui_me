@@ -41,7 +41,7 @@ defmodule Bonfire.UI.Me.CharacterLive do
 
         username ->
           # TODO: really need to query here?
-          {nil, LiveHandler.get(username), username}
+          {nil, LiveHandler.get(username, current_user: current_user), username}
       end
       |> debug("user_etc")
 
@@ -57,7 +57,13 @@ defmodule Bonfire.UI.Me.CharacterLive do
            user_etc
          )}
       else
-        user_etc = if is_binary(user_etc), do: LiveHandler.get(username), else: user_etc
+        # with what `LiveHandler.user_assigns/2` reads, as `LiveHandler.init/3` loads for `ProfileLive`
+        user_etc =
+          if(is_binary(user_etc),
+            do: LiveHandler.get(username, current_user: current_user),
+            else: user_etc
+          )
+          |> repo().maybe_preload([:settings, character: :peered], prune: true)
 
         if not is_nil(id(current_user)) or Integration.is_local?(user_etc) or
              id(user_etc) in maybe_apply(
@@ -109,7 +115,7 @@ defmodule Bonfire.UI.Me.CharacterLive do
               character_type: :unknown,
               path: prefix
             )
-            |> ProfileLive.prepare_feed_assigns(params, url, ..., user_etc)
+            |> prepare_feed_assigns(params, url, ..., user_etc)
           end
         else
           debug("redir to remote profile")
@@ -129,6 +135,34 @@ defmodule Bonfire.UI.Me.CharacterLive do
        |> redirect_to(path(:error, :not_found))}
     end
   end
+
+  # a group or topic shows what is in its feed, as its own page does where there is one, rather than only what it did itself: a post put in our copy of a remote group's feed without the group announcing it (see `Bonfire.Social.Tags.put_in_mirror_feed/2`) is by its author. The feed is in `runtime_filters` because a `feed_id` isn't used to query when there is a `feed_name`. Without an outbox it falls back to what the group did itself, as an unscoped feed would list the whole instance. `:recent_discussions` is what a group's own page uses, and its RSS and Atom links are scoped to the group too
+  defp prepare_feed_assigns(
+         params,
+         url,
+         socket,
+         %{__struct__: Bonfire.Classify.Category} = category
+       ) do
+    case Bonfire.Social.Feeds.feed_id(:outbox, category) do
+      feed_id when is_binary(feed_id) ->
+        {:noreply,
+         assign(socket,
+           selected_tab: :timeline,
+           feed_name: :recent_discussions,
+           feed_id: feed_id,
+           # all time, as on a profile
+           feed_filters: %{time_limit: 0},
+           runtime_filters: %{feed_ids: [feed_id]},
+           loading: false
+         )}
+
+      _ ->
+        ProfileLive.prepare_feed_assigns(params, url, socket, category)
+    end
+  end
+
+  defp prepare_feed_assigns(params, url, socket, user),
+    do: ProfileLive.prepare_feed_assigns(params, url, socket, user)
 
   defp maybe_sanitize_path(path) when is_binary(path) do
     URI.decode(path)

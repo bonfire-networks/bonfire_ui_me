@@ -8,6 +8,9 @@ defmodule Bonfire.UI.Me.DeleteDataTest do
   @moduletag :ui
   @moduletag capture_log: true
 
+  @events? Bonfire.Common.Extend.extension_enabled?(:bonfire_gatherings)
+  @no_events "needs events, from `bonfire_gatherings`"
+
   import Bonfire.Posts.Fake
 
   alias Bonfire.Common.DatesTimes
@@ -89,6 +92,8 @@ defmodule Bonfire.UI.Me.DeleteDataTest do
     {events, posts}
   end
 
+  if !@events?, do: @tag(skip: @no_events)
+
   test "choosing Events counts and previews my 3 events, and none of my posts", %{
     account: account,
     me: me
@@ -105,6 +110,8 @@ defmodule Bonfire.UI.Me.DeleteDataTest do
     |> assert_has("#bulk-delete-preview", text: "Garden party 3")
     |> refute_has("#bulk-delete-preview", text: "Neighbourly post")
   end
+
+  if !@events?, do: @tag(skip: @no_events)
 
   test "switching to Posts updates the count and the preview", %{account: account, me: me} do
     setup_content(me)
@@ -138,6 +145,8 @@ defmodule Bonfire.UI.Me.DeleteDataTest do
     assert old.id != recent.id
   end
 
+  if !@events?, do: @tag(skip: @no_events)
+
   test "the federate checkbox is on by default, and unticking it queues a job that does not federate",
        %{
          account: account,
@@ -157,6 +166,8 @@ defmodule Bonfire.UI.Me.DeleteDataTest do
     assert [job] = all_enqueued(worker: BulkDeleteWorker)
     assert job.args["federate"] == false
   end
+
+  if !@events?, do: @tag(skip: @no_events)
 
   test "confirming after the sudo check queues the deletion, which removes my events and keeps my posts",
        %{account: account, me: me} do
@@ -233,6 +244,8 @@ defmodule Bonfire.UI.Me.DeleteDataTest do
       |> assert_has("#verify-delete-account")
     end
   end
+
+  if !@events?, do: @tag(skip: @no_events)
 
   test "without a fresh sudo check, confirming asks me to verify first", %{
     account: account,
