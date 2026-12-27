@@ -155,6 +155,47 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
       assert accent_of(admin_conn |> get(@preview)) == ["moss"]
     end
 
+    test "the theme an admin picks for the instance applies to visitors as to members", %{
+      admin_conn: admin_conn,
+      conn: member_conn
+    } do
+      original = Bonfire.Common.Config.get([:ui, :theme], [])
+      on_exit(fn -> Bonfire.Common.Config.put([:ui, :theme], original) end)
+
+      # a public page members are not redirected away from, as they are from the homepage
+      look = fn conn ->
+        [root] =
+          conn
+          |> get("/about")
+          |> html_response(200)
+          |> Floki.parse_document!()
+          |> Floki.find("html")
+
+        Map.new(["data-theme", "data-theme-mode", "style"], fn name ->
+          {name, root |> Floki.attribute(name) |> List.first()}
+        end)
+      end
+
+      {:ok, view, _html} = live(admin_conn, "/settings/instance/appearance")
+
+      view |> element("#theme-settings-instance-light-button") |> render_click()
+
+      assert %{"data-theme" => "light", "data-theme-mode" => "fixed"} = look.(member_conn)
+      assert look.(conn()) == look.(member_conn)
+
+      # their own colours, eg. a white background
+      view |> element("#theme-settings-instance-custom-button") |> render_click()
+
+      render_hook(view, "Bonfire.Common.Settings:put_custom_theme_token", %{
+        "token" => "color-base-100",
+        "value" => "#ffffff",
+        "scope" => "instance"
+      })
+
+      assert look.(member_conn)["style"] =~ "--color-base-100: #ffffff;"
+      assert look.(conn()) == look.(member_conn)
+    end
+
     test "a typeface saved there is the instance's, and doesn't change the admin's own font", %{
       admin_conn: admin_conn
     } do

@@ -147,6 +147,43 @@ defmodule Bonfire.UI.Me.InstancesDirectoryTest do
     end
   end
 
+  describe "when the instances directory is shown to nobody" do
+    setup do
+      account = fake_account!()
+      member = fake_user!(account)
+      admin_account = fake_account!()
+      admin = fake_admin!(admin_account)
+      {:ok, _peer} = Instances.get_or_create("https://dir-access-instance.test/actor")
+      show_directory_to(:nobody)
+
+      %{account: account, member: member, admin_account: admin_account, admin: admin}
+    end
+
+    test "a guest is refused the instances directory" do
+      conn()
+      |> get_conn_render("/known_instances")
+      |> refute_has("a", text: "dir-access-instance.test")
+    end
+
+    test "a signed-in member is refused the instances directory", %{
+      account: account,
+      member: member
+    } do
+      conn(user: member, account: account)
+      |> visit("/known_instances")
+      |> refute_has("a", text: "dir-access-instance.test")
+    end
+
+    test "an admin is refused the instances directory", %{
+      admin_account: admin_account,
+      admin: admin
+    } do
+      conn(user: admin, account: admin_account)
+      |> visit("/known_instances")
+      |> refute_has("a", text: "dir-access-instance.test")
+    end
+  end
+
   # the instances directory reads the users directory's `show_to`; set for this test process and its LiveViews only
   defp show_directory_to(value),
     do: Process.put([:bonfire_ui_me, Bonfire.UI.Me.UsersDirectoryLive, :show_to], value)

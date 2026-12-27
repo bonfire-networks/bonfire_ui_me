@@ -74,6 +74,14 @@ defmodule Bonfire.Web.Views.CommunityExpectationsTest do
     |> assert_has("#community-directory", text: "Anyone")
   end
 
+  test "a member list shown to nobody reads as such" do
+    Process.put([:bonfire_ui_me, Bonfire.UI.Me.UsersDirectoryLive, :show_to], :nobody)
+
+    conn()
+    |> get_conn_render("/about")
+    |> assert_has("#community-directory", text: "Nobody")
+  end
+
   test "privacy and safety defaults read as what a visitor would see" do
     Process.put([:bonfire_me, Bonfire.Me.Users, :undiscoverable], true)
     Process.put([:bonfire_search, Bonfire.Search.Indexer, :modularity], :disabled)
