@@ -30,6 +30,9 @@ defmodule Bonfire.UI.Me.ContactPickerLive do
   @doc "Whether the viewer's own circles are offered too (found by name in the search, and listed beside the suggested people)."
   prop show_circles, :boolean, default: false
 
+  @doc "Colour of the button, chips and checkboxes; `warning` for direct messages, which aren't encrypted."
+  prop accent, :string, default: "primary", values: ["primary", "warning"]
+
   def mount(socket) do
     {:ok,
      socket

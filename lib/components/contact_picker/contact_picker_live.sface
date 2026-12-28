@@ -23,7 +23,7 @@
           phx-value-circles={selected_ids(@selected_recipients, "circle")}
           {...Map.new(@submit_values, fn {name, value} -> {:"phx-value-#{name}", value} end)}
           data-role="contact_picker_submit"
-          class="btn btn-primary btn-sm"
+          class={"btn btn-sm", "btn-primary": @accent != "warning", "btn-warning": @accent == "warning"}
         >
           {@submit_label || l("Compose")}
         </button>
@@ -52,7 +52,7 @@
     {#if @selected_recipients != []}
       <div class="pb-2 flex flex-wrap gap-1.5">
         {#for recipient <- @selected_recipients}
-          <span data-role="contact_picker_selected" class="badge badge-primary badge-sm gap-1">
+          <span data-role="contact_picker_selected" class={"badge badge-sm gap-1", "badge-primary": @accent != "warning", "badge-warning": @accent == "warning"}>
             {elem(recipient, 1)}
             <button
               phx-click={@toggle_event}
@@ -93,7 +93,7 @@
                   <input
                     type="checkbox"
                     checked={Enum.any?(@selected_recipients, fn r -> elem(r, 0) == id(circle) end)}
-                    class="checkbox checkbox-sm checkbox-primary"
+                    class={"checkbox checkbox-sm", "checkbox-primary": @accent != "warning", "checkbox-warning": @accent == "warning"}
                     tabindex="-1"
                   />
                 </div>
@@ -125,7 +125,7 @@
                   <input
                     type="checkbox"
                     checked={Enum.any?(@selected_recipients, fn r -> elem(r, 0) == id(user) end)}
-                    class="checkbox checkbox-sm checkbox-primary"
+                    class={"checkbox checkbox-sm", "checkbox-primary": @accent != "warning", "checkbox-warning": @accent == "warning"}
                     tabindex="-1"
                   />
                 </div>
