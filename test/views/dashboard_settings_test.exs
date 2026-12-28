@@ -552,6 +552,36 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
       refute feed[:feed_name] == :my
     end
 
+    test "with no choice, reordering the feed tabs or pinning a feed doesn't change the feed shown" do
+      # a flavour may choose the feed in its config (eg. community's My groups), and a feed that doesn't exist counts as no choice
+      Process.put([:bonfire_ui_social, Bonfire.UI.Social.WidgetFeedLive, :feed], :no_such_feed)
+
+      {:ok, %{__context__: %{current_user: other}}} =
+        Bonfire.Common.Settings.put([Bonfire.Web.Views.DashboardLive, :include, :feed], true,
+          current_user: fake_user!(fake_account!())
+        )
+
+      presets = Bonfire.UI.Social.FeedNavigation.list_presets(current_user: other)
+      shown = Bonfire.UI.Social.FeedNavigation.widget_feed(presets, current_user: other)
+      ids = Enum.map(presets, fn {id, _} -> to_string(id) end)
+
+      conn(user: other)
+      |> visit("/dashboard")
+      |> wait_async()
+      |> assert_has("[data-id=feed] #feed-tab-#{shown}[aria-current=page]")
+      |> PhoenixTest.unwrap(fn view ->
+        render_hook(view, "Bonfire.Social.Feeds:preset_nav_reorder", %{
+          "target_order" => Enum.reverse(ids)
+        })
+      end)
+      |> assert_has("[data-id=feed] #feed-tab-#{shown}[aria-current=page]")
+      # saving a preset moves it to the end of the user's presets
+      |> click_button("#feed-tabs-manage button", "")
+      |> click_button("#pin-feed-preset-#{shown}", "Unpin from feed tabs")
+      |> assert_has("#feed-presets-more #feed-preset-#{shown}")
+      |> assert_has("[data-id=feed] #feed-tab-#{shown}[aria-current=page]")
+    end
+
     test "?feed=local shows the Local feed, headed by its title, with its tab active",
          %{conn: conn, socket: socket} do
       feed = Bonfire.UI.Social.WidgetFeedLive.feed_props(socket, "local")
