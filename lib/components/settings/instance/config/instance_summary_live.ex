@@ -133,6 +133,7 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.InstanceSummaryLive do
           case defaults.directory do
             :guests -> l("Anyone")
             :admins -> l("Admins only")
+            :nobody -> l("Nobody")
             _ -> l("Members only")
           end
       },

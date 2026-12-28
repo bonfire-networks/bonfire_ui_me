@@ -197,6 +197,52 @@ defmodule Bonfire.UI.Me.UsersDirectoryTest do
     end
   end
 
+  describe "when the users directory is shown to nobody" do
+    setup do
+      account = fake_account!()
+      member = fake_user!(account)
+      admin_account = fake_account!()
+      admin = fake_admin!(admin_account)
+      Fake.fake_user!("directory access listed user")
+      show_directory_to(:nobody)
+
+      %{account: account, member: member, admin_account: admin_account, admin: admin}
+    end
+
+    test "a guest is refused the users directory" do
+      conn()
+      |> get_conn_render("/users")
+      |> refute_has("[data-id=profile_name]", text: "directory access listed user")
+    end
+
+    test "a signed-in member is refused the users directory", %{
+      account: account,
+      member: member
+    } do
+      conn(user: member, account: account)
+      |> visit("/users")
+      |> refute_has("[data-id=profile_name]", text: "directory access listed user")
+    end
+
+    test "an admin is refused the users directory", %{
+      admin_account: admin_account,
+      admin: admin
+    } do
+      conn(user: admin, account: admin_account)
+      |> visit("/users")
+      |> refute_has("[data-id=profile_name]", text: "directory access listed user")
+    end
+
+    test "an admin can still pick who sees it in instance settings", %{
+      admin_account: admin_account,
+      admin: admin
+    } do
+      conn(user: admin, account: admin_account)
+      |> visit("/settings/instance/registration")
+      |> assert_has("input[name*=show_to][value=nobody], [name*=show_to] option[value=nobody]")
+    end
+  end
+
   # for this test process and its LiveViews only
   defp show_directory_to(value),
     do: Process.put([:bonfire_ui_me, Bonfire.UI.Me.UsersDirectoryLive, :show_to], value)

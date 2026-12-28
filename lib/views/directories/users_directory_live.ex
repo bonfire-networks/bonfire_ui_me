@@ -41,8 +41,13 @@ defmodule Bonfire.UI.Me.UsersDirectoryLive do
           name: l("Who can see the list of local users?"),
           scopes: [:instance],
           access: [read: :edit],
-          type: {:enum, [:guests, :users, :admins]},
-          labels: %{guests: l("Guests"), users: l("Users"), admins: l("Admins")}
+          type: {:enum, [:guests, :users, :admins, :nobody]},
+          labels: %{
+            guests: l("Guests"),
+            users: l("Users"),
+            admins: l("Admins"),
+            nobody: l("Nobody")
+          }
         ],
         [Bonfire.UI.Me.UsersDirectoryLive, :show_to],
         :users
@@ -83,9 +88,9 @@ defmodule Bonfire.UI.Me.UsersDirectoryLive do
   end
 
   @doc """
-  The gate for the directories that follow this view's `show_to` setting (this one and `Bonfire.UI.Me.InstancesDirectoryLive`), so both read `:guests`, `:users` and `:admins` the same way.
+  `Bonfire.Me.Users.directory_access/2` for the views that follow the `show_to` setting (this one and `Bonfire.UI.Me.InstancesDirectoryLive`), refusing as a page does.
 
-  Returns `:ok` when the viewer may see the directory, or `:disabled` when `show_to` is unset (`nil` or `false`) and the viewer is not an admin, leaving each view its own message. A signed-out viewer of a directory shown to `:users` or `:admins` gets `Bonfire.Fail.Auth` `:needs_login`, so they can sign in; a signed-in viewer refused by `:admins` gets `Bonfire.Fail` `:unauthorized`.
+  Returns `:ok` when the viewer may see the directory, or `:disabled` when it is off for them, leaving each view its own message. A signed-out viewer who has to sign in gets `Bonfire.Fail.Auth` `:needs_login`; a signed-in viewer refused by `:admins` gets `Bonfire.Fail` `:unauthorized`.
 
   ## Examples
 
@@ -93,41 +98,10 @@ defmodule Bonfire.UI.Me.UsersDirectoryLive do
       :ok
   """
   def check_directory_access!(show_to, socket) do
-    signed_in? = not is_nil(current_user(socket) || current_account_id(socket))
-
-    case show_to do
-      :guests ->
-        :ok
-
-      # unset: admins only
-      unset when unset in [nil, false] ->
-        if directory_admin?(socket), do: :ok, else: :disabled
-
-      _ when not signed_in? ->
-        raise(Bonfire.Fail.Auth, :needs_login)
-
-      :admins ->
-        if directory_admin?(socket), do: :ok, else: raise(Bonfire.Fail, :unauthorized)
-
-      # `:users`, and any other stored value
-      _ ->
-        :ok
-    end
-  end
-
-  # the current-user query doesn't load `:instance_admin`, which `is_admin?/1` reads as false when unloaded
-  defp directory_admin?(socket) do
-    case current_account(socket) || current_account(current_user(socket)) do
-      %Bonfire.Data.Identity.Account{} = account ->
-        maybe_apply(
-          Bonfire.Me.Accounts,
-          :is_admin?,
-          [repo().maybe_preload(account, :instance_admin)],
-          fallback_return: nil
-        ) == true
-
-      _ ->
-        false
+    case Bonfire.Me.Users.directory_access(show_to, socket) do
+      :needs_login -> raise(Bonfire.Fail.Auth, :needs_login)
+      :unauthorized -> raise(Bonfire.Fail, :unauthorized)
+      access -> access
     end
   end
 
