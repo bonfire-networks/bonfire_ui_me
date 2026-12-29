@@ -9,8 +9,9 @@ defmodule Bonfire.UI.Me.ConfirmEmailController.Test do
   end
 
   describe "request" do
-    test "must be a guest" do
-    end
+    # TODO
+    # test "must be a guest" do
+    # end
 
     test "form renders" do
       conn = conn()
@@ -202,9 +203,9 @@ defmodule Bonfire.UI.Me.ConfirmEmailController.Test do
   end
 
   describe "confirmation" do
-    test "must be a guest" do
-      # TODO
-    end
+    # TODO
+    # test "must be a guest" do
+    # end
 
     test "not found" do
       conn = conn()

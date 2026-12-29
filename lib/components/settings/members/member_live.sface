@@ -76,7 +76,7 @@
           <Bonfire.UI.Common.OpenModalLive
             id={deterministic_dom_id(__MODULE__, id(@user), "transfer-user", nil)}
             title_text={l("Transfer profile to another account")}
-            form_opts={%{"phx-submit" => "Bonfire.Me.Users:transfer_user"}}
+            form_opts={%{"phx-submit": "Bonfire.Me.Users:transfer_user"}}
           >
             <input type="hidden" name="object_id" value={id(@user)}>
             <p class="text-sm mb-3">
@@ -120,7 +120,7 @@
         {!-- <li :if={!@is_local_user}>
           <StatelessComponent
             module={maybe_component(Bonfire.UI.Social.Activity.DeleteObjectLive, @__context__)}
-            form_opts={%{"phx-submit" => "Bonfire.Me.Users:delete_user"}}
+            form_opts={%{"phx-submit": "Bonfire.Me.Users:delete_user"}}
             skip_permission_check
             object={@user}
             object_type_readable={l("user & data")}

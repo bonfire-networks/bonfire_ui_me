@@ -45,6 +45,35 @@ defmodule Bonfire.UI.Me.ChangeEmailReauthTest do
     assert email_of(account) == new
   end
 
+  test "changing the email disconnects the account's pages that are open elsewhere" do
+    account = account!()
+    me = fake_user!(account)
+    Bonfire.Web.Endpoint.subscribe("socket_user:#{me.id}")
+
+    conn(user: me, account: account)
+    |> put_session(:sudo_proof, %{password: System.system_time(:millisecond)})
+    |> post("/account/email/change", change_params(email_of(account), new_address()))
+
+    assert_receive %Phoenix.Socket.Broadcast{event: "disconnect"}
+  end
+
+  test "changing the email from the confirm page, after verifying, disconnects them too" do
+    account = account!()
+    me = fake_user!(account)
+    new = new_address()
+    Bonfire.Web.Endpoint.subscribe("socket_user:#{me.id}")
+
+    conn(user: me, account: account)
+    |> put_session(:sudo_proof, %{password: System.system_time(:millisecond)})
+    |> post("/account/confirm", %{
+      "action" => inspect(Bonfire.Me.SensitiveActions.ChangeEmail),
+      "target" => new
+    })
+
+    assert email_of(account) == new
+    assert_receive %Phoenix.Socket.Broadcast{event: "disconnect"}
+  end
+
   test "control: a request that fails the old_email check leaves the email unchanged (existing behaviour)" do
     account = account!()
     old = email_of(account)

@@ -75,5 +75,7 @@ defmodule Bonfire.UI.Me.ChangeEmailController do
       l("Please check your email for a confirmation link...")
     )
     |> redirect_to(path(:home))
+    # only once the response is sent: this browser's other tabs reconnect straight away, and need its new session cookie to stay signed in
+    |> tap(fn _ -> Bonfire.Me.Users.LiveHandler.disconnect_account_everywhere(account.id) end)
   end
 end

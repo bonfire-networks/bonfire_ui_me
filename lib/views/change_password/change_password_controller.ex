@@ -64,9 +64,12 @@ defmodule Bonfire.UI.Me.ChangePasswordController do
     |> Bonfire.UI.Me.Sudo.stamp(:password)
     |> assign_flash(
       :info,
-      l("You have now changed your password. We recommend saving it in a password manager app!")
+      l("You have now changed your password. We recommend saving it in a password manager app!") <>
+        " " <> l("Any apps connected to your account will need to sign in again.")
     )
     # return to where the user came from (e.g. the delete/migrate modal) if a `go` was stashed, else home
     |> redirect_to_previous_go(%{}, path(:home), conn.request_path)
+    # only once the response is sent: this browser's other tabs reconnect straight away, and need its new session cookie to stay signed in
+    |> tap(fn _ -> Bonfire.Me.Users.LiveHandler.disconnect_account_everywhere(account.id) end)
   end
 end

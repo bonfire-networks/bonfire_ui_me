@@ -215,12 +215,31 @@ defmodule Bonfire.Me.Users.LiveHandler do
 
   @doc "Force-logout a user: disconnect their active WebSocket and add to cache blocklist (60-day TTL) so any existing cookie sessions are invalidated on the next request"
   def force_logout_user(user_id) when is_binary(user_id) do
-    Utils.maybe_apply(
-      Bonfire.Web.Endpoint,
-      :broadcast,
-      ["socket_user:#{user_id}", "disconnect", %{}]
-    )
+    # before disconnecting, so that a client which reconnects at once is already refused
+    flag_force_logout(user_id)
+    broadcast_disconnect("socket_user:#{user_id}")
+  end
 
+  @doc "Force-logout all sessions for an account AND all its users"
+  def force_logout_account(account_id) when is_binary(account_id) do
+    user_ids = Bonfire.Me.Users.ids_by_account(account_id)
+
+    Enum.each(user_ids, &flag_force_logout/1)
+    disconnect_account_everywhere(account_id, user_ids)
+  end
+
+  @doc "Disconnects every open page and streaming connection of an account and its users, without keeping anyone out: each reconnects if its session or token is still valid. For when some of those have just ended, eg. after a password change."
+  def disconnect_account_everywhere(account_id) when is_binary(account_id),
+    do:
+      disconnect_account_everywhere(account_id, Bonfire.Me.Users.ids_by_account(account_id))
+
+  defp disconnect_account_everywhere(account_id, user_ids) do
+    # sessions that haven't picked a user yet
+    broadcast_disconnect("socket_account:#{account_id}")
+    Enum.each(user_ids, &broadcast_disconnect("socket_user:#{&1}"))
+  end
+
+  defp flag_force_logout(user_id) do
     # `expire` is the option name `Cache.put` expects (not `ttl`); `async: false`
     # blocks until the write commits, so admin-block flows can rely on the flag
     # being live before they return.
@@ -230,34 +249,20 @@ defmodule Bonfire.Me.Users.LiveHandler do
     )
   end
 
-  @doc "Force-logout all sessions for an account AND all its users"
-  def force_logout_account(account_id) when is_binary(account_id) do
-    # Disconnect account-level sockets (pre-user-pick sessions)
-    Utils.maybe_apply(
-      Bonfire.Web.Endpoint,
-      :broadcast,
-      ["socket_account:#{account_id}", "disconnect", %{}]
-    )
-
-    # Per-user: disconnect socket + set cache flag (one iteration for both)
-    Bonfire.Me.Users.ids_by_account(account_id)
-    |> Enum.each(&force_logout_user/1)
-  end
+  # see https://hexdocs.pm/phoenix_live_view/security-model.html#disconnecting-all-instances-of-a-live-user
+  defp broadcast_disconnect(topic),
+    do: Utils.maybe_apply(Bonfire.Web.Endpoint, :broadcast, [topic, "disconnect", %{}])
 
   @doc "Takes a user out of every session that has it selected, keeping their account signed in, eg. once the user is queued for deletion: disconnects its open pages, and on their next request the sessions go to the profile switcher. A user already forced out stays fully logged out."
   def deselect_user_everywhere(user_id) when is_binary(user_id) do
-    Utils.maybe_apply(
-      Bonfire.Web.Endpoint,
-      :broadcast,
-      ["socket_user:#{user_id}", "disconnect", %{}]
-    )
-
     if !Bonfire.Common.Cache.get!("force_logout:#{user_id}") do
       Bonfire.Common.Cache.put("force_logout:#{user_id}", :deselect,
         expire: :timer.hours(24 * 60),
         async: false
       )
     end
+
+    broadcast_disconnect("socket_user:#{user_id}")
   end
 
   @doc "Remove the force-logout flag for a user, re-allowing login"
@@ -291,17 +296,12 @@ defmodule Bonfire.Me.Users.LiveHandler do
   end
 
   defp disconnect_user_sockets(context) do
-    # see https://hexdocs.pm/phoenix_live_view/security-model.html#disconnecting-all-instances-of-a-live-user
     case current_user_id(context) do
       nil ->
         debug("no user sockets found to broadcast the logout to")
 
       user_id ->
-        Utils.maybe_apply(
-          Bonfire.Web.Endpoint,
-          :broadcast,
-          ["socket_user:#{user_id}", "disconnect", %{}]
-        )
+        broadcast_disconnect("socket_user:#{user_id}")
     end
   end
 
@@ -311,11 +311,7 @@ defmodule Bonfire.Me.Users.LiveHandler do
         debug("no account sockets found to broadcast the logout to")
 
       account_id ->
-        Utils.maybe_apply(
-          Bonfire.Web.Endpoint,
-          :broadcast,
-          ["socket_account:#{account_id}", "disconnect", %{}]
-        )
+        broadcast_disconnect("socket_account:#{account_id}")
     end
   end
 

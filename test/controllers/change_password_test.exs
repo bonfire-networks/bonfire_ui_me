@@ -97,6 +97,63 @@ defmodule Bonfire.UI.Me.ChangePasswordController.Test do
     refute get_session(conn, :session_started_at)
   end
 
+  test "changing the password signs out other browsers, and this one stays signed in" do
+    account = fake_account!()
+    me = fake_user!(account)
+    other_browser = conn(user: me, account: account)
+    assert html_response(get(other_browser, "/settings/user/profile"), 200)
+
+    conn =
+      conn(user: me, account: account)
+      |> put_session(:resetting_password, true)
+      |> post("/account/password/change", change_password_params())
+
+    assert conn.status in [301, 302, 303]
+
+    assert html_response(get(conn, "/settings/user/profile"), 200)
+    assert redirected_to(get(other_browser, "/settings/user/profile")) =~ "/login"
+  end
+
+  test "changing the password disconnects the account's open pages, only once this browser was sent its new session" do
+    account = fake_account!()
+    me = fake_user!(account)
+    alt = fake_user!(account)
+    topics = ["socket_account:#{account.id}", "socket_user:#{me.id}", "socket_user:#{alt.id}"]
+    Enum.each(topics, &Bonfire.Web.Endpoint.subscribe/1)
+
+    conn(user: me, account: account)
+    |> put_session(:resetting_password, true)
+    |> post("/account/password/change", change_password_params())
+
+    # this browser's other tabs reconnect as soon as they are disconnected, and would be signed out if that came before the new cookie
+    {:messages, messages} = Process.info(self(), :messages)
+    sent_at = Enum.find_index(messages, &(&1 == {:plug_conn, :sent}))
+    assert is_integer(sent_at)
+
+    for topic <- topics do
+      disconnected_at =
+        Enum.find_index(
+          messages,
+          &match?(%Phoenix.Socket.Broadcast{event: "disconnect", topic: ^topic}, &1)
+        )
+
+      assert is_integer(disconnected_at), "nothing disconnected #{topic}"
+      assert disconnected_at > sent_at
+    end
+  end
+
+  test "a password that wasn't changed disconnects nothing" do
+    account = fake_account!()
+    me = fake_user!(account)
+    Bonfire.Web.Endpoint.subscribe("socket_user:#{me.id}")
+
+    # no old password given
+    conn(user: me, account: account)
+    |> post("/account/password/change", change_password_params())
+
+    refute_received %Phoenix.Socket.Broadcast{event: "disconnect"}
+  end
+
   test "a successful reset consumes the one-time resetting-password session flag" do
     account = fake_account!()
 

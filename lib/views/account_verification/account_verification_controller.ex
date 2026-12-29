@@ -121,19 +121,23 @@ defmodule Bonfire.UI.Me.AccountVerificationController do
          {:ok, module} <- SensitiveActions.resolve(action),
          true <- Sudo.met?(conn, module, account),
          {:ok, result} <- module.execute(%{account: account, target_id: params["target"]}) do
-      # an action that ended the account's other sessions leaves this one signed in
-      conn =
-        case result do
-          %{sessions_revoked_at: at} when is_integer(at) ->
-            put_session(conn, :session_started_at, at)
+      description = e(describe(module, account, params), :success, nil)
+      go = local_go(params["go"])
 
-          _ ->
-            conn
-        end
+      case result do
+        # an action that ended the account's other sessions leaves this one signed in
+        %{sessions_revoked_at: at} when is_integer(at) ->
+          conn
+          |> put_session(:session_started_at, at)
+          |> render_page(:done, description, go: go)
+          # only once the response is sent: this browser's other tabs reconnect straight away, and need its new session cookie to stay signed in
+          |> tap(fn _ ->
+            Bonfire.Me.Users.LiveHandler.disconnect_account_everywhere(account.id)
+          end)
 
-      render_page(conn, :done, e(describe(module, account, params), :success, nil),
-        go: local_go(params["go"])
-      )
+        _ ->
+          render_page(conn, :done, description, go: go)
+      end
     else
       {:error, :needs_login} ->
         require_login(conn)

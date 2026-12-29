@@ -492,8 +492,9 @@ defmodule Bonfire.UI.Me.SettingsTest do
     #          |> has_element?("div[data-scope=sticky_menu] div[data-scope=avatar]")
     # end
 
-    test "how many items to show in feeds and other lists" do
-    end
+    # TODO
+    # test "how many items to show in feeds and other lists" do
+    # end
   end
 
   describe "an inherited toggle value" do
