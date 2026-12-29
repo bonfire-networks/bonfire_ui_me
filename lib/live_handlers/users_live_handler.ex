@@ -230,8 +230,7 @@ defmodule Bonfire.Me.Users.LiveHandler do
 
   @doc "Disconnects every open page and streaming connection of an account and its users, without keeping anyone out: each reconnects if its session or token is still valid. For when some of those have just ended, eg. after a password change."
   def disconnect_account_everywhere(account_id) when is_binary(account_id),
-    do:
-      disconnect_account_everywhere(account_id, Bonfire.Me.Users.ids_by_account(account_id))
+    do: disconnect_account_everywhere(account_id, Bonfire.Me.Users.ids_by_account(account_id))
 
   defp disconnect_account_everywhere(account_id, user_ids) do
     # sessions that haven't picked a user yet
