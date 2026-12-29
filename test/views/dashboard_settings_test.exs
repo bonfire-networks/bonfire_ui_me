@@ -577,6 +577,15 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
       |> assert_has("[data-id=feed] #feed-tab-#{shown}[aria-current=page]")
       # saving a preset moves it to the end of the user's presets
       |> click_button("#feed-tabs-manage button", "")
+      # whether the feed starts pinned depends on the flavour (eg. My groups, where groups are enabled, doesn't)
+      |> then(fn session ->
+        if presets[shown][:exclude_from_nav] == false,
+          do: session,
+          else:
+            session
+            |> click_button("#pin-feed-preset-#{shown}", "Pin to feed tabs")
+            |> assert_has("[data-id=feed] #feed-tab-#{shown}[aria-current=page]")
+      end)
       |> click_button("#pin-feed-preset-#{shown}", "Unpin from feed tabs")
       |> assert_has("#feed-presets-more #feed-preset-#{shown}")
       |> assert_has("[data-id=feed] #feed-tab-#{shown}[aria-current=page]")

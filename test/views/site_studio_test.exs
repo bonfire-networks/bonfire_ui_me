@@ -708,6 +708,8 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
         admin: admin
       } do
         on_exit(fn -> File.rm_rf!("data/uploads/#{admin.id}") end)
+        # the upload is saved as the instance's image, which every page after this test would show
+        restore_on_exit([[:ui, :theme, :instance_image], [:ui, :theme, :instance_icon]])
 
         {:ok, view, _html} = live(admin_conn, @studio)
 
