@@ -2,13 +2,12 @@ defmodule Bonfire.UI.Me.ContactPickerLive do
   @moduledoc """
   Picks people (and, optionally, one's own circles): the people one follows to begin with, then whoever a search finds. It keeps no choice of its own: the list picked is the `selected_recipients` prop, a list of `{id, name}` (or `{id, name, "circle"}` for a circle), and the parent holds it and changes it on the `toggle_event`.
 
-  Used to pick who to send a new message to (the defaults, which belong to `Bonfire.UI.Messages`) and to pick who to invite to an event (`Bonfire.Gatherings.Web.InvitePickerLive`). The events are the parent's: `toggle_event` (sent with `id`, `name` and `type`, to `toggle_target`), `submit_event` (sent with the ids picked as `people` and `circles`, comma-separated, and `submit_values`) and `back_event` (none: no back button).
+  Used to pick who to send a new message to (the defaults, which belong to `Bonfire.UI.Messages`) and to pick who to invite to an event (`Bonfire.Gatherings.Web.InvitePickerLive`). The events are the parent's: `toggle_event` (sent with `id`, `name` and `type`, to `toggle_target`) and `submit_event` (sent with the ids picked as `people` and `circles`, comma-separated, and `submit_values`).
   """
   use Bonfire.UI.Common.Web, :stateful_component
 
   prop selected_recipients, :list, default: []
 
-  prop title, :string, default: nil
   prop submit_label, :string, default: nil
   prop search_placeholder, :string, default: nil
   prop empty_search_text, :string, default: nil
@@ -17,12 +16,10 @@ defmodule Bonfire.UI.Me.ContactPickerLive do
   @doc "Where `toggle_event` goes: a component's `@myself`, or nil for the page's live view."
   prop toggle_target, :any, default: nil
 
-  @doc "Whether the button to confirm the list is shown (not where the list is used as part of a form that has its own)."
-  prop show_submit, :boolean, default: true
-  prop submit_event, :string, default: "Bonfire.Messages:start_direct_message"
+  @doc "Sent by the button under the list, with `submit_label` as its text; none, no button (where the page's header or a form has its own)."
+  prop submit_event, :string, default: nil
   @doc "More values sent with `submit_event`, as a map of name to value."
   prop submit_values, :map, default: %{}
-  prop back_event, :string, default: "Bonfire.Messages:toggle_contact_picker"
 
   @doc "The live handler that loads more of the suggested people on scroll (it gets `load_more` with context `contacts`, targeted at this component), or nil to load no more than the first page."
   prop load_more_handler, :string, default: "Bonfire.Messages"
@@ -30,7 +27,7 @@ defmodule Bonfire.UI.Me.ContactPickerLive do
   @doc "Whether the viewer's own circles are offered too (found by name in the search, and listed beside the suggested people)."
   prop show_circles, :boolean, default: false
 
-  @doc "Colour of the button, chips and checkboxes; `warning` for direct messages, which aren't encrypted."
+  @doc "Colour of the check beside who is picked; `warning` for direct messages, which aren't encrypted."
   prop accent, :string, default: "primary", values: ["primary", "warning"]
 
   def mount(socket) do
@@ -88,7 +85,7 @@ defmodule Bonfire.UI.Me.ContactPickerLive do
     if String.length(search_text || "") >= 2 do
       {search_results, l("Results"), l("No people found")}
     else
-      {e(suggested_users, :edges, []), l("Suggested"),
+      {e(suggested_users, :edges, []), l("People you follow"),
        l("Search for people to start a conversation")}
     end
   end
@@ -110,6 +107,17 @@ defmodule Bonfire.UI.Me.ContactPickerLive do
   end
 
   def circles_for(_, _, _), do: []
+
+  @doc """
+  Whether the person or circle is in the list picked.
+
+      iex> Bonfire.UI.Me.ContactPickerLive.selected?([{"1", "Ada"}, {"2", "Friends", "circle"}], "2")
+      true
+
+      iex> Bonfire.UI.Me.ContactPickerLive.selected?([{"1", "Ada"}], "2")
+      false
+  """
+  def selected?(selected, id), do: Enum.any?(selected, &(elem(&1, 0) == id))
 
   @doc "The kind of an entry of the list picked: `\"circle\"`, else `\"user\"`."
   def selected_type({_id, _name, "circle"}), do: "circle"

@@ -1,73 +1,57 @@
-<div class="flex flex-col h-full bonfire-wrapper">
-  {!-- Header --}
-  <div class="sticky top-0 z-50">
-    <div class="pb-2 flex items-center gap-3 justify-between">
-      <div class="flex items-center gap-3">
-        <button
-          :if={@back_event}
-          phx-click={@back_event}
-          class="btn btn-ghost btn-sm btn-circle"
-          aria-label={l("Back")}
-        >
-          <#Icon iconify="ph:arrow-left" class="size-4" />
-        </button>
-        <h3 class="text-base flex-1">
-          {@title || l("New message")}
-        </h3>
-      </div>
-      {!-- Submit button --}
-      {#if @show_submit and @selected_recipients != []}
-        <button
-          phx-click={@submit_event}
-          phx-value-people={selected_ids(@selected_recipients, "user")}
-          phx-value-circles={selected_ids(@selected_recipients, "circle")}
-          {...Map.new(@submit_values, fn {name, value} -> {:"phx-value-#{name}", value} end)}
-          data-role="contact_picker_submit"
-          class={"btn btn-sm", "btn-primary": @accent != "warning", "btn-warning": @accent == "warning"}
-        >
-          {@submit_label || l("Compose")}
-        </button>
-      {/if}
-    </div>
-
-    {!-- Search input --}
-    <div class="pb-2">
-      <form phx-change="search_contacts" phx-target={@myself}>
-        <label class="input-sm border-hair border-divider input w-full">
-          <#Icon iconify="ph:magnifying-glass-duotone" class="size-5 text-muted" />
-          <input
-            type="search"
-            name="search"
-            placeholder={@search_placeholder || l("Search people...")}
-            value={@search_text}
-            phx-debounce="300"
-            class="grow"
-            autofocus
-          />
-        </label>
-      </form>
-    </div>
-
-    {!-- Selected recipients chips --}
-    {#if @selected_recipients != []}
-      <div class="pb-2 flex flex-wrap gap-1.5">
+<div class="flex flex-col h-full">
+  {!-- pulled over the 16px padding of what it is in (the window, or the page's wrapper), as the rows would show there while scrolling under it; the button below too, with a phone's safe area --}
+  <div class="sticky -top-4 z-50 -mx-4 -mt-4 px-4 pt-4 bg-base-100">
+    {!-- `role="search"` gives it the look of every other search field --}
+    <form
+      role="search"
+      phx-change="search_contacts"
+      phx-submit="search_contacts"
+      phx-target={@myself}
+      class="pb-2"
+    >
+      {!-- `for`, as a click on the label would otherwise press the first chip's button. The input undoes the height and width every search input gets, to share a line with the chips --}
+      <label
+        for={"#{@id}-search"}
+        class="input border-hair border-divider bg-base-100 flex flex-wrap items-center gap-1.5 w-full h-auto py-1.5"
+      >
+        <#Icon iconify="ph:magnifying-glass" class="size-5 shrink-0 text-muted" />
+        {!-- the x, and the checks below, are not "ph:": the icon weight setting would box them --}
         {#for recipient <- @selected_recipients}
-          <span data-role="contact_picker_selected" class={"badge badge-sm gap-1", "badge-primary": @accent != "warning", "badge-warning": @accent == "warning"}>
-            {elem(recipient, 1)}
+          <span
+            data-role="contact_picker_selected"
+            class="inline-flex items-center gap-1 min-w-0 max-w-full h-7 pl-3 pr-1 rounded-selector bg-fill-strong type-meta"
+          >
+            <span class="truncate">{elem(recipient, 1)}</span>
             <button
+              type="button"
               phx-click={@toggle_event}
               phx-target={@toggle_target}
               phx-value-id={elem(recipient, 0)}
               phx-value-name={elem(recipient, 1)}
               phx-value-type={selected_type(recipient)}
-              class="btn btn-ghost btn-sm btn-circle !w-4 !h-4 !min-h-0"
+              aria-label={l("Remove %{name}", name: elem(recipient, 1))}
+              class="grid size-5 shrink-0 place-items-center rounded-selector cursor-pointer text-muted hover:text-base-content hover:bg-fill-strong focus-ring"
             >
-              <#Icon iconify="ph:x-bold" class="size-3" />
+              <#Icon iconify="heroicons:x-mark" class="size-3.5" />
             </button>
           </span>
         {/for}
-      </div>
-    {/if}
+        <input
+          id={"#{@id}-search"}
+          type="search"
+          name="search"
+          aria-label={@search_placeholder || l("Search people...")}
+          placeholder={if @selected_recipients != [],
+            do: l("Add someone..."),
+            else: @search_placeholder || l("Search people...")}
+          value={@search_text}
+          phx-debounce="300"
+          autocomplete="off"
+          class="grow basis-24 min-w-24 h-7 !min-h-0 !bg-transparent"
+          autofocus
+        />
+      </label>
+    </form>
   </div>
 
   {!-- Contact list --}
@@ -75,30 +59,33 @@
     {#case circles_for(@show_circles, current_user(@__context__), @search_text)}
       {#match circles}
         {#if circles != []}
-          <div class="px-4 py-2">
-            <span class="text-xs uppercase tracking-wide">{l("Circles")}</span>
+          <div class="px-4 pt-3 pb-1">
+            <span class="type-meta text-muted">{l("Circles")}</span>
           </div>
-          <div class="flex flex-col divide-hair divide-divider">
+          <div class="flex flex-col">
             {#for circle <- circles}
               <button
+                type="button"
                 phx-click={@toggle_event}
                 phx-target={@toggle_target}
                 phx-value-id={id(circle)}
                 phx-value-name={e(circle, :named, :name, nil)}
                 phx-value-type="circle"
+                aria-pressed={to_string(selected?(@selected_recipients, id(circle)))}
                 data-role="contact_picker_circle"
-                class="flex items-center gap-3 px-4 py-2.5 w-full hover:bg-fill transition-colors"
+                class="flex items-center gap-3 px-4 py-2 w-full text-left cursor-pointer hover:bg-fill transition-colors focus-ring focus-visible:-outline-offset-2!"
               >
-                <div class="flex-none">
-                  <input
-                    type="checkbox"
-                    checked={Enum.any?(@selected_recipients, fn r -> elem(r, 0) == id(circle) end)}
-                    class={"checkbox checkbox-sm", "checkbox-primary": @accent != "warning", "checkbox-warning": @accent == "warning"}
-                    tabindex="-1"
-                  />
-                </div>
-                <#Icon iconify="ph:circles-three-duotone" class="size-5 flex-none" />
-                <span class="text-sm font-medium truncate">{e(circle, :named, :name, nil)}</span>
+                <span class="grid size-10 flex-none place-items-center rounded-full bg-fill">
+                  <#Icon iconify="ph:circles-three-duotone" class="size-5 text-muted" />
+                </span>
+                <span class="type-name truncate">{e(circle, :named, :name, nil)}</span>
+                <span
+                  :if={selected?(@selected_recipients, id(circle))}
+                  data-role="contact_picker_check"
+                  class={"shrink-0 ml-auto", "text-primary": @accent != "warning", "text-warning": @accent == "warning"}
+                >
+                  <#Icon iconify="heroicons:check" class="size-5" />
+                </span>
               </button>
             {/for}
           </div>
@@ -107,28 +94,22 @@
     {#case display_contacts(@search_text, @search_results, @suggested_users)}
       {#match {users, section_label, empty_message}}
         {#if users != []}
-          <div class="px-4 py-2">
-            <span class="text-xs uppercase tracking-wide">{section_label}</span>
+          <div class="px-4 pt-3 pb-1">
+            <span class="type-meta text-muted">{section_label}</span>
           </div>
-          <div class="flex flex-col divide-hair divide-divider">
+          <div class="flex flex-col">
             {#for user <- users}
               <button
+                type="button"
                 phx-click={@toggle_event}
                 phx-target={@toggle_target}
                 phx-value-id={id(user)}
                 phx-value-name={e(user, :profile, :name, nil) || e(user, :character, :username, l("someone"))}
                 phx-value-username={e(user, :character, :username, nil)}
                 phx-value-type="user"
-                class="flex items-center gap-3 px-4 py-2.5 w-full hover:bg-fill transition-colors"
+                aria-pressed={to_string(selected?(@selected_recipients, id(user)))}
+                class="flex items-center gap-3 px-4 py-2 w-full text-left cursor-pointer hover:bg-fill transition-colors focus-ring focus-visible:-outline-offset-2!"
               >
-                <div class="flex-none">
-                  <input
-                    type="checkbox"
-                    checked={Enum.any?(@selected_recipients, fn r -> elem(r, 0) == id(user) end)}
-                    class={"checkbox checkbox-sm", "checkbox-primary": @accent != "warning", "checkbox-warning": @accent == "warning"}
-                    tabindex="-1"
-                  />
-                </div>
                 <Bonfire.UI.Common.AvatarLive
                   src={Media.avatar_url(user)}
                   user_id={id(user)}
@@ -137,9 +118,16 @@
                   is_remote={false}
                 />
                 <div class="flex flex-col items-start min-w-0">
-                  <span class="text-sm font-medium truncate">{e(user, :profile, :name, nil) || e(user, :character, :username, l("someone"))}</span>
-                  <span class="text-xs text-muted truncate">@{e(user, :character, :username, "")}</span>
+                  <span class="type-name truncate max-w-full">{e(user, :profile, :name, nil) || e(user, :character, :username, l("someone"))}</span>
+                  <span class="type-meta text-muted truncate max-w-full">@{e(user, :character, :username, "")}</span>
                 </div>
+                <span
+                  :if={selected?(@selected_recipients, id(user))}
+                  data-role="contact_picker_check"
+                  class={"shrink-0 ml-auto", "text-primary": @accent != "warning", "text-warning": @accent == "warning"}
+                >
+                  <#Icon iconify="heroicons:check" class="size-5" />
+                </span>
               </button>
             {/for}
           </div>
@@ -164,5 +152,25 @@
           </div>
         {/if}
     {/case}
+  </div>
+
+  {!-- always there, so picking the first person doesn't move the window --}
+  <div
+    :if={@submit_event}
+    class="sticky bottom-[calc(-1rem_-_env(safe-area-inset-bottom,0px))] z-50 -mx-4 mb-[calc(-1rem_-_env(safe-area-inset-bottom,0px))] mt-2 px-4 pt-3 pb-safe-offset-3 bg-base-100 border-t-hair border-divider"
+  >
+    <button
+      id={"#{@id}-submit"}
+      type="button"
+      phx-click={@submit_event}
+      phx-value-people={selected_ids(@selected_recipients, "user")}
+      phx-value-circles={selected_ids(@selected_recipients, "circle")}
+      {...Map.new(@submit_values, fn {name, value} -> {:"phx-value-#{name}", value} end)}
+      disabled={@selected_recipients == []}
+      data-role="contact_picker_submit"
+      class="btn btn-primary w-full"
+    >
+      {@submit_label}
+    </button>
   </div>
 </div>
