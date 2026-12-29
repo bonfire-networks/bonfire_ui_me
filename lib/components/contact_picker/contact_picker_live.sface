@@ -52,7 +52,14 @@
     {#if @selected_recipients != []}
       <div class="pb-2 flex flex-wrap gap-1.5">
         {#for recipient <- @selected_recipients}
-          <span data-role="contact_picker_selected" class={"badge badge-sm gap-1", "badge-primary": @accent != "warning", "badge-warning": @accent == "warning"}>
+          <span
+            data-role="contact_picker_selected"
+            class={
+              "badge badge-sm gap-1",
+              "badge-primary": @accent != "warning",
+              "badge-warning": @accent == "warning"
+            }
+          >
             {elem(recipient, 1)}
             <button
               phx-click={@toggle_event}
@@ -93,7 +100,11 @@
                   <input
                     type="checkbox"
                     checked={Enum.any?(@selected_recipients, fn r -> elem(r, 0) == id(circle) end)}
-                    class={"checkbox checkbox-sm", "checkbox-primary": @accent != "warning", "checkbox-warning": @accent == "warning"}
+                    class={
+                      "checkbox checkbox-sm",
+                      "checkbox-primary": @accent != "warning",
+                      "checkbox-warning": @accent == "warning"
+                    }
                     tabindex="-1"
                   />
                 </div>
@@ -125,7 +136,11 @@
                   <input
                     type="checkbox"
                     checked={Enum.any?(@selected_recipients, fn r -> elem(r, 0) == id(user) end)}
-                    class={"checkbox checkbox-sm", "checkbox-primary": @accent != "warning", "checkbox-warning": @accent == "warning"}
+                    class={
+                      "checkbox checkbox-sm",
+                      "checkbox-primary": @accent != "warning",
+                      "checkbox-warning": @accent == "warning"
+                    }
                     tabindex="-1"
                   />
                 </div>
