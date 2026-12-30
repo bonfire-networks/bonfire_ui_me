@@ -23,6 +23,18 @@
             </div>
           </div>
 
+          <div
+            :if={module_enabled?(Bonfire.Federate.ActivityPub) and
+              Bonfire.Federate.ActivityPub.allowlist_only?(current_user(@__context__))}
+            data-role="archipelago_notice"
+            class="p-3 mb-6 rounded-box bg-warning/10 text-sm text-warning flex gap-2 items-start"
+          >
+            <#Icon iconify="ph:warning-duotone" class="size-5 mt-0.5 shrink-0" />
+            <span>{l(
+                "This instance is in Archipelago mode: it only federates with instances it has explicitly allowed, so accounts on other instances won't work here."
+              )}</span>
+          </div>
+
           <Field name={:me}>
             <Label class="block p-0 mb-4 text-center label">
               {!-- <span class="text-base font-medium">{l("Enter your fediverse nick to %{verb} %{thing_or_name} remotely",

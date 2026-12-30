@@ -13,6 +13,7 @@ defmodule Bonfire.UI.Me.RemoteInteractionErrorsTest do
   @nick_label "Your fediverse username"
   @nick_hint "Include your server, eg. @alice@example.social"
   @no_server_error "Add your server after your username, eg. @alice@example.social"
+  @not_allowed_error "This instance doesn't federate with your server"
 
   setup do
     # someone from another instance can only use their account there if this one federates
@@ -107,6 +108,72 @@ defmodule Bonfire.UI.Me.RemoteInteractionErrorsTest do
     |> click_button("Proceed to follow")
     |> assert_path("/remote_interaction", query_params: %{type: "follow", url: @object})
     |> assert_has("[role=alert]", text: "Couldn't find your account", exact: false)
+  end
+
+  describe "in archipelago mode" do
+    setup do
+      Process.put(:federating, :allowlist_only)
+      :ok
+    end
+
+    test "an address on an allowlisted instance still goes there" do
+      Bonfire.Federate.ActivityPub.Instances.add_to_allowlist("home.local",
+        scope: :instance_wide,
+        skip_boundary_check: true
+      )
+
+      mock(fn
+        %{method: :get, url: "https://home.local/.well-known/webfinger" <> _} ->
+          json(%{
+            "subject" => "acct:alice@home.local",
+            "links" => [
+              %{
+                "rel" => "http://ostatus.org/schema/1.0/subscribe",
+                "template" => "https://home.local/authorize_interaction?uri={uri}"
+              }
+            ]
+          })
+
+        _ ->
+          %Tesla.Env{status: 404, body: ""}
+      end)
+
+      conn = post(conn(), "/pub/remote_interaction", form_params("alice@home.local"))
+
+      assert redirected_to(conn) == "https://home.local/authorize_interaction?uri=#{@object}"
+    end
+
+    test "an address on any other instance comes back with that reason and makes no request" do
+      test_pid = self()
+
+      mock(fn env ->
+        send(test_pid, {:http_request, env.url})
+        %Tesla.Env{status: 404, body: ""}
+      end)
+
+      conn()
+      |> visit(@form_path)
+      |> fill_in(@nick_label, with: "alice@elsewhere.local", exact: false)
+      |> click_button("Proceed to follow")
+      |> assert_path("/remote_interaction", query_params: %{type: "follow", url: @object})
+      |> assert_has("[role=alert]", text: @not_allowed_error, exact: false)
+      |> refute_has("[role=alert]", text: "Couldn't find your account", exact: false)
+
+      refute_received {:http_request, _}
+    end
+
+    test "the form says so in advance" do
+      conn()
+      |> visit(@form_path)
+      |> assert_has("[data-role=archipelago_notice]", text: "Archipelago mode", exact: false)
+    end
+  end
+
+  test "the form has no archipelago notice when federation is open" do
+    conn()
+    |> visit(@form_path)
+    |> assert_has("label", text: @nick_label, exact: false)
+    |> refute_has("[data-role=archipelago_notice]")
   end
 
   test "comes back to the page the form was on, when it was on this instance" do
