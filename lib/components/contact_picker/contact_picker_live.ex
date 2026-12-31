@@ -2,7 +2,7 @@ defmodule Bonfire.UI.Me.ContactPickerLive do
   @moduledoc """
   Picks people (and, optionally, one's own circles): the people one follows to begin with, then whoever a search finds. It keeps no choice of its own: the list picked is the `selected_recipients` prop, a list of `{id, name}` (or `{id, name, "circle"}` for a circle), and the parent holds it and changes it on the `toggle_event`.
 
-  Used to pick who to send a new message to (the defaults, which belong to `Bonfire.UI.Messages`) and to pick who to invite to an event (`Bonfire.Gatherings.Web.InvitePickerLive`). The events are the parent's: `toggle_event` (sent with `id`, `name` and `type`, to `toggle_target`) and `submit_event` (sent with the ids picked as `people` and `circles`, comma-separated, and `submit_values`).
+  Used to pick who to send a new message to (the defaults, which belong to `Bonfire.UI.Messages`) and to pick who to invite to a group or event (`Bonfire.Invite.Links.Web.InvitePickerLive`). The events are the parent's: `toggle_event` (sent with `id`, `name` and `type`, to `toggle_target`) and `submit_event` (sent with the ids picked as `people` and `circles`, comma-separated, and `submit_values`).
   """
   use Bonfire.UI.Common.Web, :stateful_component
 
@@ -18,8 +18,12 @@ defmodule Bonfire.UI.Me.ContactPickerLive do
 
   @doc "Sent by the button under the list, with `submit_label` as its text; none, no button (where the page's header or a form has its own)."
   prop submit_event, :string, default: nil
-  @doc "More values sent with `submit_event`, as a map of name to value."
+
+  @doc "More values sent with `submit_event`, as a map of name to value. No underscores in the names, as they are written as dashes in the attributes."
   prop submit_values, :map, default: %{}
+
+  @doc "Shown above the button, such as an option of what it does."
+  slot default
 
   @doc "The live handler that loads more of the suggested people on scroll (it gets `load_more` with context `contacts`, targeted at this component), or nil to load no more than the first page."
   prop load_more_handler, :string, default: "Bonfire.Messages"

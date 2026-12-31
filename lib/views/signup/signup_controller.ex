@@ -64,9 +64,21 @@ defmodule Bonfire.UI.Me.SignupController do
   def attempt(conn, account_attrs, form \\ %{}, opts \\ []) do
     # debug(Plug.Conn.get_session(conn, :auth_second_factor_secret))
     # changeset = form_cs(conn, params)
+    go = form["go"] || account_attrs["go"]
+    invitation = invitation_after_signup(conn, account_attrs, form, go)
+    form = if invitation != go, do: Map.put(form, "go", invitation), else: form
 
     case attempt_signup(conn, account_attrs, form, opts) do
       {:ok, %{email: %{confirmed_at: confirmed_at}} = account} when not is_nil(confirmed_at) ->
+        {conn, form} =
+          if invitation != go do
+            {conn, invitation} = keep_invite_token(conn, invitation)
+            # over any target saved earlier, which would win over the form's
+            {set_go_after(conn, invitation), Map.put(form, "go", invitation)}
+          else
+            {conn, form}
+          end
+
         {:ok,
          Bonfire.UI.Me.LoginController.logged_in(
            account,
@@ -94,6 +106,31 @@ defmodule Bonfire.UI.Me.SignupController do
     end
   end
 
+  # signing up with an invite link to a group or event leads to it once they have a profile. It carries a token, so they only get it once they have signed up
+  defp invitation_after_signup(conn, account_attrs, form, go) do
+    email =
+      e(account_attrs, "email", "email_address", nil) ||
+        e(account_attrs, :email, :email_address, nil) ||
+        e(account_attrs, :openid_email, nil) || e(account_attrs, "openid_email", nil)
+
+    maybe_apply(
+      Bonfire.Invite.Links,
+      :go_after_signup,
+      [invite(conn, account_attrs, form), email, go],
+      fallback_return: go
+    )
+  end
+
+  @doc "For someone whose email address was just confirmed (or needn't be) after signing up with an invite link to a group or event: keeps the token of the way back in their session, where it lets them in once. Returns `{conn, go}`, with any other `go` as given."
+  def keep_invite_token(conn, go) do
+    maybe_apply(Bonfire.Invite.Links.Web.SignedUpController, :keep_token, [conn, go],
+      fallback_return: {conn, go}
+    )
+  end
+
+  defp invite(conn, account_attrs, form),
+    do: form["invite"] || account_attrs["invite"] || Plug.Conn.get_session(conn, :invite)
+
   def attempt_signup(conn, account_attrs, form \\ %{}, opts \\ []) do
     # the attributes hold the plaintext password, so only log which keys were sent
     debug(Map.keys(account_attrs), "Account attributes keys")
@@ -102,7 +139,7 @@ defmodule Bonfire.UI.Me.SignupController do
       account_attrs,
       opts
       |> Keyword.merge(
-        invite: form["invite"] || account_attrs["invite"] || Plug.Conn.get_session(conn, :invite),
+        invite: invite(conn, account_attrs, form),
         auth_second_factor_secret: Plug.Conn.get_session(conn, :auth_second_factor_secret),
         # the OAuth callback passes the provider directly when it signs someone up; the session only holds it for the no-email flow
         open_id_provider:

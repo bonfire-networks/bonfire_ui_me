@@ -125,6 +125,9 @@ defmodule Bonfire.UI.Me.Routes do
         get "/settings/deleted/account/:id", DeletedController, :account
         get "/settings/deleted/user/:id", DeletedController, :user
         get "/settings/deleted/:type/:id", DeletedController, :other
+
+        # where a form post goes when it ends at another site or app
+        get Bonfire.UI.Common.ExternalForward.path(), ExternalForwardController, :show
       end
 
       # pages anyone can view, with throttling

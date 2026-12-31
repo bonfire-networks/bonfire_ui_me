@@ -6,6 +6,22 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.InstanceMembersLive do
   prop search_term, :string, default: ""
   prop title, :string, default: nil
 
+  # which page is showing, so it can be reloaded
+  data page_attrs, :any, default: nil
+
+  # sent by the handlers that change a member (block, admin role, transfer): reloads the page and search showing
+  def update(%{refresh: true}, socket) do
+    {:ok,
+     assign(
+       socket,
+       list_users(
+         e(assigns(socket), :show, :local),
+         e(assigns(socket), :search_term, ""),
+         e(assigns(socket), :page_attrs, nil)
+       )
+     )}
+  end
+
   def update(assigns, socket) do
     socket = assign(socket, assigns)
 
@@ -41,6 +57,7 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.InstanceMembersLive do
        socket
        |> assign(
          search_term: search_term,
+         page_attrs: nil,
          users: users,
          page_info: page_info,
          loaded: true
@@ -67,6 +84,7 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.InstanceMembersLive do
        socket
        |> assign(
          loaded: true,
+         page_attrs: attrs,
          users: users,
          page_info: page_info
        )}

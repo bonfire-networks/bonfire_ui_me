@@ -10,13 +10,27 @@ defmodule Bonfire.UI.Me.RemoteInteractionFormLive do
   @doc "Padding for the form itself (not the `header` slot, which carries the full-bleed profile hero). Defaults to the gutter needed when the form is rendered as a profile section (directly under the profile hero, flush against the column borders); the standalone `/pub/remote_interaction` page passes `\"\"` since its tab panel already provides one."
   prop class, :css_class, default: "px-4 py-6"
 
+  @doc "Where the form is sent. Another address than the default gets the same params, and may take something other than an address in `canonical_url`, eg. the id of an invite link."
+  prop action, :string, default: "/pub/remote_interaction"
+
+  @doc "Where to go after signing in instead"
+  prop go, :string, default: nil
+
   slot header
+
+  defp sign_in_path(go) when is_binary(go) and go != "",
+    do: "/login?" <> URI.encode_query(go: go)
+
+  defp sign_in_path(_), do: "/login"
 
   @doc """
   The localised verb for an interaction slug.
 
   Delegates to `Bonfire.Boundaries.Verbs.verb_name/1`, which resolves the slug against the verb list and localises it in the `bonfire_boundaries` domain that declares it. That gives one canonical entry per verb, rather than each extension starting a remote interaction translating "follow" into its own domain.
   """
+  # not a verb of its own: attending an event is joining it
+  def verb_name("attend"), do: l("attend")
+
   def verb_name(slug) do
     # `Verbs.get/2` only resolves atoms, since it matches a string against the *localised* name;
     # `maybe_to_atom!/1` returns nil for anything not already an atom, so an unknown slug falls
@@ -36,5 +50,7 @@ defmodule Bonfire.UI.Me.RemoteInteractionFormLive do
   def submit_label("flag"), do: l("Proceed to flag")
   def submit_label("follow"), do: l("Proceed to follow")
   def submit_label("vote"), do: l("Proceed to vote")
+  def submit_label("join"), do: l("Proceed to join")
+  def submit_label("attend"), do: l("Proceed to attend")
   def submit_label(slug), do: l("Proceed to %{verb}", verb: verb_name(slug))
 end

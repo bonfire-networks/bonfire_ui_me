@@ -16,6 +16,20 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.InstancesLive do
 
   prop title, :string, default: nil
 
+  # sent when an instance was (un)blocked: updates its row, keeping the other pages loaded so far
+  def update(%{block_status_changed: id}, socket) do
+    {:ok,
+     update(socket, :instances, fn instances ->
+       Enum.map(instances || [], fn
+         %{id: ^id, display_hostname: host} = instance ->
+           with_block_status(instance, instance_circles([host])[host])
+
+         instance ->
+           instance
+       end)
+     end)}
+  end
+
   def update(assigns, socket) do
     socket = assign(socket, assigns)
 
@@ -68,30 +82,12 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.InstancesLive do
       maybe_apply(Instances, :last_activity_by_peer_ids, [peer_ids], fallback_return: %{})
 
     # an instance is on block lists as its circle, not as its `Peer`
-    circles =
-      maybe_apply(
-        Instances,
-        :get_instance_circles,
-        [Enum.map(instances, & &1.display_hostname)],
-        fallback_return: %{}
-      )
+    circles = instance_circles(Enum.map(instances, & &1.display_hostname))
 
     # TODO: implement `Bonfire.Boundaries.Blocks.LiveHandler.update_many` so we don't do n+1 on these!
     # For now, keep the existing block status computation
     instances =
-      Enum.map(instances, fn instance ->
-        circle = circles[instance.display_hostname] || instance
-
-        instance
-        |> Map.put(
-          :ghosted_instance_wide?,
-          Bonfire.Boundaries.Blocks.is_blocked?(circle, :ghost, :instance_wide)
-        )
-        |> Map.put(
-          :silenced_instance_wide?,
-          Bonfire.Boundaries.Blocks.is_blocked?(circle, :silence, :instance_wide)
-        )
-      end)
+      Enum.map(instances, &with_block_status(&1, circles[&1.display_hostname]))
       |> debug("instances")
 
     # Build metadata map with counts and timestamps
@@ -110,5 +106,19 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.InstancesLive do
       instances_metadata: instances_metadata,
       page_info: page_info
     }
+  end
+
+  defp instance_circles(hosts),
+    do: maybe_apply(Instances, :get_instance_circles, [hosts], fallback_return: %{})
+
+  defp with_block_status(instance, circle) do
+    listed_as = circle || instance
+
+    Map.merge(instance, %{
+      ghosted_instance_wide?:
+        Bonfire.Boundaries.Blocks.is_blocked?(listed_as, :ghost, :instance_wide),
+      silenced_instance_wide?:
+        Bonfire.Boundaries.Blocks.is_blocked?(listed_as, :silence, :instance_wide)
+    })
   end
 end

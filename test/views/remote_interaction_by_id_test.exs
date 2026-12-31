@@ -43,6 +43,19 @@ defmodule Bonfire.UI.Me.RemoteInteractionByIdTest do
     refute html =~ Bonfire.Common.URIs.canonical_url(post, preload_if_needed: true)
   end
 
+  test "offers only to sign in here when federation is set to manual" do
+    address = "/remote_interaction?type=reply&url=https://example.local/x"
+
+    {:ok, _view, html} = live(conn(), address)
+    assert html =~ "Interact remotely", "control: offered when federating"
+
+    Process.put(:federating, :manual)
+    {:ok, _view, html} = live(conn(), address)
+
+    assert html =~ "login-form"
+    refute html =~ "Interact remotely"
+  end
+
   # the sign-in and sign-up tabs are on the same page, but its heading is the interaction, not one of them
   test "the page heading names the interaction, not the sign-up tab" do
     {:ok, _view, html} =

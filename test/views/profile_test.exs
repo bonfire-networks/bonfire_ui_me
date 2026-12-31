@@ -31,6 +31,47 @@ defmodule Bonfire.UI.Me.ProfileTest do
     |> refute_has("[data-id='hero_more_actions-profile_hero']")
   end
 
+  test "the profile's more actions menu has the profile's link to copy, and its QR code" do
+    account = fake_account!()
+    me = fake_user!(account)
+    user = fake_user!(fake_account!())
+    link = Bonfire.Common.URIs.canonical_url(user)
+    menu = "[data-id='hero_more_actions-profile_hero']"
+
+    conn(user: me, account: account)
+    |> visit("/@#{user.character.username}")
+    |> assert_has("#{menu} a[phx-hook=Copy][data-clipboard-text='#{link}']", text: "Copy link")
+    |> PhoenixTest.click_button("#{menu} [data-role=qr_link]", "Share QR code")
+    |> assert_has(
+      "[data-role=qr_code] img[src='#{Bonfire.UI.Common.QRCodeController.path(link, "ph:user-fill")}']"
+    )
+  end
+
+  test "an organisation's QR code has no icon, unlike a person's" do
+    account = fake_account!()
+    me = fake_user!(account)
+    organisers = fake_account!()
+    org = fake_user!(organisers)
+
+    assert %Bonfire.Data.SharedUser{} =
+             shared_user =
+             Bonfire.Me.SharedUsers.init_shared_user(org, %{}, current_account: organisers)
+
+    # an organisation's address is another than a person's
+    link = Bonfire.Common.URIs.canonical_url(%{org | shared_user: shared_user})
+    assert link =~ "/organization/"
+
+    conn(user: me, account: account)
+    |> visit("/@#{org.character.username}")
+    |> PhoenixTest.click_button(
+      "[data-id='hero_more_actions-profile_hero'] [data-role=qr_link]",
+      "Share QR code"
+    )
+    |> assert_has(
+      "[data-role=qr_code] img[src='#{Bonfire.UI.Common.QRCodeController.path(link)}']"
+    )
+  end
+
   test "the username is shown without the instance when the instance does not federate" do
     user = fake_user!(fake_account!())
     username = "[data-id=profile_hero] [data-role=label][phx-hook=Copy]"

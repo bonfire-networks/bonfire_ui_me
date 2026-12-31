@@ -29,25 +29,26 @@
               </div>
               <div class="flex flex-col gap-2">
                 <h2 class="type-title text-base-content leading-tight">
-                  {l("This community is invitation-based")}
+                  {if @dead_invite?,
+                    do: l("This invite link has expired or has already been used."),
+                    else: l("This community is invitation-based")}
                 </h2>
                 <p class="text-sm text-muted leading-relaxed">
-                  {l(
-                    "New members join by invitation from an existing member or admin. If you'd like to take part, you can ask for an invite."
-                  )}
+                  {if @dead_invite?,
+                    do: l("You can still ask for a new one."),
+                    else:
+                      l(
+                        "New members join by invitation from an existing member or admin. If you'd like to take part, you can ask for an invite."
+                      )}
                 </p>
               </div>
             {/if}
 
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-1">
-              {#case Bonfire.UI.Me.InviteRequestLive.email()}
-                {#match invite_email when is_binary(invite_email) and invite_email != ""}
-                  <a
-                    href={Bonfire.UI.Me.InviteRequestLive.href(invite_email)}
-                    class="btn btn-primary btn-sm"
-                    data-role="request_invite"
-                  >
-                    {l("Request an invite")}
+              {#case way_in(@external_signup_url)}
+                {#match {link, label}}
+                  <a href={link} class="btn btn-primary btn-sm" data-role="request_invite">
+                    {label}
                   </a>
                 {#match _ when is_nil(@external_signup_url)}
                   <p class="text-sm text-muted">
@@ -162,7 +163,7 @@
             source={:signup}
           />
         {/if}
-        <Form for={@form} action={current_url(@__context__)} opts={[id: "signup-form"]}>
+        <Form for={@form} action={@action || current_url(@__context__)} opts={[id: "signup-form"]}>
           <input type="hidden" name="go" value={@go}>
           <input type="hidden" name="invite" value={@invite}>
           <Inputs for={:email}>

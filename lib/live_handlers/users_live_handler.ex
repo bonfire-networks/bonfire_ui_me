@@ -45,6 +45,8 @@ defmodule Bonfire.Me.Users.LiveHandler do
     ]
 
     with {:ok, _user} <- Users.transfer_to_account(user_id, target, transfer_opts) do
+      refresh_members_list()
+
       {:noreply,
        assign_flash(socket, :info, l("Profile transferred to %{target}.", target: target))}
     else
@@ -145,6 +147,7 @@ defmodule Bonfire.Me.Users.LiveHandler do
            ) do
       Bonfire.UI.Common.OpenModalLive.close()
       update_admins_list(added_member: user)
+      refresh_members_list()
 
       {:noreply,
        socket
@@ -171,6 +174,7 @@ defmodule Bonfire.Me.Users.LiveHandler do
            ) do
       Bonfire.UI.Common.OpenModalLive.close()
       update_admins_list(removed_member: user)
+      refresh_members_list()
 
       {:noreply,
        socket
@@ -203,6 +207,15 @@ defmodule Bonfire.Me.Users.LiveHandler do
     if module = Bonfire.Common.Extend.maybe_module(Bonfire.UI.Boundaries.CircleMembersLive),
       do: maybe_send_update(module, "admin_circle", change)
   end
+
+  # the members tab of the instance settings; on any other page the update is dropped
+  defp refresh_members_list,
+    do:
+      maybe_send_update(
+        Bonfire.UI.Me.SettingsViewsLive.InstanceMembersLive,
+        "instance_members",
+        refresh: true
+      )
 
   # a profile page shows its `:user`'s admin state, so it gets the updated user; other pages have no `:user` to update
   defp maybe_assign_admin_role_target(socket, user) do

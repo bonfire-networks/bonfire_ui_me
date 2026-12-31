@@ -3,7 +3,7 @@
 
   <div class={"flex max-w-[680px] relative mx-auto", @class}>
     <div class="w-full mx-auto">
-      <Form for={%{}} as={:outgoing} action="/pub/remote_interaction">
+      <Form for={%{}} as={:outgoing} action={@action}>
         {!-- explicit ids: both HiddenInputs otherwise auto-generate the same `outgoing_` id (dupe) --}
         <HiddenInput id="outgoing_type" name={:type} value={@interaction_type} />
         <HiddenInput id="outgoing_object" name={:object} value={@canonical_url} />
@@ -19,7 +19,7 @@
                   verb: verb_name(@interaction_type)
                 )}
               </p>
-              <p class="mt-4"><strong>{l("Are you a user of this instance?")}</strong> <LinkLive to={~p"/login"}>{l("Sign in instead.")}</LinkLive></p>
+              <p class="mt-4"><strong>{l("Are you a user of this instance?")}</strong> <LinkLive to={sign_in_path(@go)}>{l("Sign in instead.")}</LinkLive></p>
             </div>
           </div>
 

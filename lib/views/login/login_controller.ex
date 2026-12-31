@@ -6,7 +6,7 @@ defmodule Bonfire.UI.Me.LoginController do
   # alias Bonfire.Common.Utils
   import Untangle
 
-  # GET only supports 'go'
+  # GET only supports 'go', and 'email_or_username' to fill in the form
   def index(conn, _) do
     conn = fetch_query_params(conn)
 
@@ -16,8 +16,15 @@ defmodule Bonfire.UI.Me.LoginController do
       # already logged in — redirect with embed token if needed
       redirect_after_auth(conn, user_id, conn.query_params)
     else
-      paint(conn, form_cs(Map.take(conn.query_params, [:go, "go", "email_or_username"])))
+      paint(conn, form_cs(prefill_params(conn.query_params)))
     end
+  end
+
+  # only text: an address can also hold nested values (`?go[x]=y`), which the form can't show
+  defp prefill_params(params) do
+    params
+    |> Map.take(["go", "email_or_username"])
+    |> Map.filter(fn {_key, value} -> is_binary(value) end)
   end
 
   def create(conn, form) do

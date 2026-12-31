@@ -188,6 +188,78 @@ defmodule Bonfire.UI.Me.SignupController.Test do
       %{invite: invite, admin_user: admin_user}
     end
 
+    @dead_invite_text "This invite link has expired or has already been used."
+    @generic_text "This community is invitation-based"
+
+    defp invite_notice(path) do
+      doc = conn() |> get(path) |> floki_response()
+
+      assert [notice] = Floki.find(doc, "[data-role=invite_only_notice]")
+      assert [] = Floki.find(doc, "#signup-form")
+      notice
+    end
+
+    defp with_invite_contact do
+      Process.put(
+        [:bonfire, :ui, :theme, :instance_welcome, :invite_contact_email],
+        "invites@example.org"
+      )
+    end
+
+    test "an expired invite says so, and offers to ask for a new one" do
+      with_invite_contact()
+
+      # an invite's age is read from its id
+      ten_days_ago = Bonfire.Common.DatesTimes.past(10, :day)
+
+      invite =
+        %Bonfire.InviteLink{id: Bonfire.Common.DatesTimes.generate_ulid(ten_days_ago)}
+        |> Bonfire.InviteLink.changeset(%{"max_uses" => 5, "max_days_valid" => 2})
+        |> Bonfire.Common.Repo.insert!()
+
+      notice = invite_notice("/signup?invite=#{invite.id}")
+
+      assert Floki.text(notice) =~ @dead_invite_text
+      assert Floki.text(notice) =~ "You can still ask for a new one."
+      refute Floki.text(notice) =~ @generic_text
+
+      assert [_] =
+               Floki.find(
+                 notice,
+                 "[data-role=request_invite][href^='mailto:invites@example.org']"
+               )
+    end
+
+    test "an invite that doesn't exist gets the same notice as one that expired" do
+      for id <- [Needle.ULID.generate(), "not-an-id"] do
+        notice = invite_notice("/signup?invite=#{id}")
+
+        assert Floki.text(notice) =~ @dead_invite_text
+        refute Floki.text(notice) =~ @generic_text
+        # no contact is set, so there is only the general advice
+        assert Floki.text(notice) =~ "Contact an administrator"
+      end
+    end
+
+    test "a dead invite offers the external sign-up page, when there is one", %{
+      admin_user: admin_user
+    } do
+      with_invite_contact()
+
+      Repatch.patch(Bonfire.UI.Me.LoginLive, :external_signup_url, [mode: :shared], fn ->
+        "https://example.org/join"
+      end)
+
+      {:ok, invite} = Bonfire.Invite.Links.create(admin_user, %{"max_uses" => 1})
+      {1, _} = Bonfire.Invite.Links.redeem(invite)
+
+      notice = invite_notice("/signup?invite=#{invite.id}")
+
+      assert [link] = Floki.find(notice, "[data-role=request_invite]")
+      assert Floki.attribute(link, "href") == ["https://example.org/join"]
+      assert Floki.text(link) =~ "Sign up"
+    end
+
     test "an invite that has no uses left gets the invite-only notice, not the form", %{
       admin_user: admin_user
     } do
@@ -197,8 +269,10 @@ defmodule Bonfire.UI.Me.SignupController.Test do
 
       doc = conn() |> get("/signup?invite=#{invite.id}") |> floki_response()
 
-      assert [_] = Floki.find(doc, "[data-role=invite_only_notice]")
+      assert [notice] = Floki.find(doc, "[data-role=invite_only_notice]")
       assert [] = Floki.find(doc, "#signup-form")
+      assert Floki.text(notice) =~ @dead_invite_text
+      refute Floki.text(notice) =~ @generic_text
     end
 
     test "stores real invite code from params in session", %{invite: invite} do
@@ -228,10 +302,10 @@ defmodule Bonfire.UI.Me.SignupController.Test do
     end
 
     test "a visit with no invite anywhere still gets the invite-only notice" do
-      doc = get(conn(), "/signup") |> floki_response()
+      notice = invite_notice("/signup")
 
-      assert [_] = Floki.find(doc, "[data-role=invite_only_notice]")
-      assert [] = Floki.find(doc, "#signup-form")
+      assert Floki.text(notice) =~ @generic_text
+      refute Floki.text(notice) =~ @dead_invite_text
     end
 
     # ORCID does not share an email address unless the person made theirs public, so most ORCID sign-ins arrive here
@@ -318,6 +392,66 @@ defmodule Bonfire.UI.Me.SignupController.Test do
       assert %{} = Bonfire.Me.Accounts.get_by_email(email)
       {:ok, updated_invite} = Bonfire.Invite.Links.get(invite.id)
       assert updated_invite.max_uses == 2
+    end
+
+    if Bonfire.Common.Extend.extension_enabled?(:bonfire_classify) do
+      for shares_email? <- [true, false] do
+        test "signing up with a link to a group, through a sign-in service that #{if shares_email?, do: "shares", else: "doesn't share"} an email, leads back to the group's invitation, which lets them in",
+             %{admin_user: admin_user} do
+          Process.put(:federating, false)
+
+          group =
+            Bonfire.Classify.Simulate.fake_group!(admin_user, %{
+              name: "Garden circle",
+              membership: "invite_only"
+            })
+
+          claims = if unquote(shares_email?), do: %{"email" => email()}, else: %{}
+
+          {:ok, link} =
+            Bonfire.Invite.Links.create(admin_user, %{"max_uses" => 1, "with_signup" => true},
+              object: group
+            )
+
+          callback =
+            conn()
+            |> get("/signup/invitation/#{link.id}?go=/invitation/#{link.id}")
+            |> come_back_from_orcid(claims)
+
+          # with no email from the service, a page asks for one first
+          signed_up =
+            if claims == %{},
+              do:
+                callback
+                |> recycle()
+                |> post("/signup", %{"account" => %{"email" => %{"email_address" => email()}}}),
+              else: callback
+
+          assert redirected_to(signed_up, 303) =~ "/switch-user"
+
+          username = username()
+
+          created =
+            signed_up
+            |> recycle()
+            |> post("/create-user", %{
+              "user" => %{
+                "profile" => %{"name" => username, "summary" => summary()},
+                "character" => %{"username" => username}
+              },
+              "code_of_conduct_consent" => "true"
+            })
+
+          landing = redirected_to(created)
+          assert landing =~ "/invitation/#{link.id}"
+
+          assert created |> recycle() |> get(landing) |> redirected_to() ==
+                   Bonfire.Common.URIs.path(group)
+
+          assert {:ok, person} = Bonfire.Me.Users.by_username(username)
+          assert Bonfire.Classify.Categories.member?(person, group)
+        end
+      end
     end
 
     test "coming back from a sign-in service that shares no email, the invite in the session still counts",
@@ -431,6 +565,26 @@ defmodule Bonfire.UI.Me.SignupController.Test do
       {:ok, updated_invite} = Bonfire.Invite.Links.get(invite_id)
       # was 3, now 2
       assert updated_invite.max_uses == 2
+    end
+
+    test "signup fails on invite-only instance with a made-up invite" do
+      email = email()
+
+      for invite <- [Needle.ULID.generate(), "not-an-id"] do
+        doc =
+          conn()
+          |> get("/signup?invite=#{invite}")
+          |> post("/signup", %{
+            "account" => %{
+              "email" => %{"email_address" => email},
+              "credential" => %{"password" => password()}
+            }
+          })
+          |> floki_response()
+
+        assert [] = Floki.find(doc, "#signup_success")
+        refute Bonfire.Me.Accounts.get_by_email(email)
+      end
     end
 
     test "signup fails on invite-only instance without invite" do

@@ -92,6 +92,34 @@ defmodule Bonfire.UI.Me.SwitchUserController.Test do
       assert redirected_to(conn) == "/switch-user"
     end
 
+    # what clicking a push notification for another profile opens (`notification_click.js`)
+    test "by ID, going on to where the notification points" do
+      account = fake_account!()
+      alice = fake_user!(account)
+      bob = fake_user!(account)
+      go = "/discussion/#{Needle.ULID.generate()}/reply/1/#{Needle.ULID.generate()}"
+
+      conn =
+        conn(user: alice, account: account)
+        |> get("/switch-user/#{bob.id}?go=#{URI.encode_www_form(go)}")
+
+      assert redirected_to(conn) == go
+      assert get_session(conn, :current_user_id) == bob.id
+    end
+
+    test "not permitted by ID either" do
+      account = fake_account!()
+      alice = fake_user!(account)
+      someone_else = fake_user!(fake_account!())
+
+      conn =
+        conn(user: alice, account: account)
+        |> get("/switch-user/#{someone_else.id}?go=/feed")
+
+      assert redirected_to(conn) =~ "/switch-user"
+      assert get_session(conn, :current_user_id) == alice.id
+    end
+
     test "success" do
       account = fake_account!()
 

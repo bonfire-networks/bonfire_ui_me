@@ -41,7 +41,7 @@ defmodule Bonfire.UI.Me.RemoteInteractionErrorsTest do
 
     conn = post(conn(), "/pub/remote_interaction", form_params("alice@home.local"))
 
-    assert redirected_to(conn) == "https://home.local/authorize_interaction?uri=#{@object}"
+    assert forwarded_to(conn) == "https://home.local/authorize_interaction?uri=#{@object}"
   end
 
   test "an address with a leading @ resolves like one without" do
@@ -63,7 +63,7 @@ defmodule Bonfire.UI.Me.RemoteInteractionErrorsTest do
 
     conn = post(conn(), "/pub/remote_interaction", form_params("@alice@home.local"))
 
-    assert redirected_to(conn) == "https://home.local/authorize_interaction?uri=#{@object}"
+    assert forwarded_to(conn) == "https://home.local/authorize_interaction?uri=#{@object}"
   end
 
   test "an address with no server comes back with the reason and makes no request" do
@@ -140,7 +140,7 @@ defmodule Bonfire.UI.Me.RemoteInteractionErrorsTest do
 
       conn = post(conn(), "/pub/remote_interaction", form_params("alice@home.local"))
 
-      assert redirected_to(conn) == "https://home.local/authorize_interaction?uri=#{@object}"
+      assert forwarded_to(conn) == "https://home.local/authorize_interaction?uri=#{@object}"
     end
 
     test "an address on any other instance comes back with that reason and makes no request" do

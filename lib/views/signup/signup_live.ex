@@ -10,6 +10,12 @@ defmodule Bonfire.UI.Me.SignupLive do
     {:ok, assign_defaults(socket, params, session)}
   end
 
+  # not `Accounts.redeemable_invite?/1`, which also refuses a group's or event's working link that doesn't invite to the instance
+  defp dead_invite?(invite) when is_binary(invite) and invite != "",
+    do: maybe_apply(Bonfire.Invite.Links, :redeemable?, [invite], fallback_return: false) != true
+
+  defp dead_invite?(_), do: false
+
   def assign_defaults(socket_or_assigns, params \\ %{}, session \\ %{}, opts \\ []) do
     form_key = Keyword.get(opts, :form_key, :form)
 

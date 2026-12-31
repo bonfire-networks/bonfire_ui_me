@@ -345,7 +345,7 @@ defmodule Bonfire.UI.Me.ConfirmEmailController.Test do
           "/signup/email/confirm/#{account.email.confirm_token}?redirect_uri=#{URI.encode_www_form("totnespulse://oauth")}"
         )
 
-      assert redirected_to(conn) == "totnespulse://oauth"
+      assert forwarded_to(conn) == "totnespulse://oauth"
     end
 
     test "redirect_uri with blocked scheme falls back to default" do

@@ -40,7 +40,9 @@ defmodule Bonfire.UI.Me.ConfirmEmailController do
 
     case Accounts.confirm_email(token) do
       {:ok, account} ->
-        confirmed(conn, account, redirect_uri)
+        conn
+        |> keep_invite_token(go)
+        |> confirmed(account, redirect_uri)
 
       {:error, :already_confirmed, _} ->
         already_confirmed(conn, redirect_uri)
@@ -91,6 +93,14 @@ defmodule Bonfire.UI.Me.ConfirmEmailController do
   end
 
   defp form_cs(params), do: Accounts.changeset(:confirm_email, params)
+
+  # only here, as an email is confirmed once: someone who signed up with an invite link to a group or event is let in once
+  defp keep_invite_token(conn, go) when is_binary(go) and go != "" do
+    {conn, go} = Bonfire.UI.Me.SignupController.keep_invite_token(conn, go)
+    set_go_after(conn, go)
+  end
+
+  defp keep_invite_token(conn, _go), do: conn
 
   defp confirmed(conn, %{id: id}, redirect_uri) do
     conn = put_session(conn, :current_account_id, id)

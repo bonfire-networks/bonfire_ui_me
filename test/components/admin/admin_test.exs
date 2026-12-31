@@ -60,19 +60,22 @@ defmodule Bonfire.UI.Me.AdminTest do
     |> wait_async()
   end
 
+  defp role_opener(user, action, parent_id \\ nil) do
+    "#" <>
+      Bonfire.UI.Common.deterministic_dom_id(
+        Bonfire.UI.Me.AdminRoleLive,
+        user.id,
+        action,
+        parent_id
+      )
+  end
+
   # opens the row's make or revoke confirmation; its content renders in the page's modal singleton
   defp open_admin_role_modal(session, user, action, label, parent_id \\ nil) do
-    opener =
-      "#" <>
-        Bonfire.UI.Common.deterministic_dom_id(
-          Bonfire.UI.Me.AdminRoleLive,
-          user.id,
-          action,
-          parent_id
-        )
-
     session
-    |> within(opener, fn session -> click_button(session, "[data-role=open_modal]", label) end)
+    |> within(role_opener(user, action, parent_id), fn session ->
+      click_button(session, "[data-role=open_modal]", label)
+    end)
     |> wait_async()
   end
 
@@ -105,6 +108,10 @@ defmodule Bonfire.UI.Me.AdminTest do
     |> open_admin_role_modal(alice, "make-admin", "Make admin")
     |> click_button("Make them an admin")
     |> assert_has("[role=alert]", text: "They are now an admin!")
+    # the row offers the opposite, without a reload
+    |> wait_async()
+    |> assert_has(role_opener(alice, "revoke-admin"))
+    |> refute_has(role_opener(alice, "make-admin"))
 
     assert admin?(alice)
   end
@@ -118,6 +125,10 @@ defmodule Bonfire.UI.Me.AdminTest do
     |> open_admin_role_modal(other_admin, "revoke-admin", "Revoke admin")
     |> click_button("Revoke their admin powers")
     |> assert_has("[role=alert]", text: "They are no longer an admin.")
+    # the row offers the opposite, without a reload
+    |> wait_async()
+    |> assert_has(role_opener(other_admin, "make-admin"))
+    |> refute_has(role_opener(other_admin, "revoke-admin"))
 
     refute admin?(other_admin)
   end

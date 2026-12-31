@@ -17,6 +17,38 @@ defmodule Bonfire.UI.Me.LoginController.Test do
     assert [] = Floki.find(doc, "#dock-login-action")
   end
 
+  # a link to the page can fill in the username (as remote interaction does for an account here), so it is anyone's to write
+  for passwordless? <- [false, true] do
+    describe "a username in the page's address (passwordless: #{passwordless?})" do
+      setup do
+        Process.put([:bonfire_ui_me, :login, :passwordless_only], unquote(passwordless?))
+        :ok
+      end
+
+      test "is filled in as text, never as markup" do
+        hostile = ~s("><script>alert\(1\)</script>)
+        conn = get(conn(), "/login?" <> URI.encode_query(email_or_username: hostile))
+
+        refute html_response(conn, 200) =~ "<script>alert(1)"
+
+        assert conn
+               |> floki_response()
+               |> Floki.attribute("input[name='login_fields[email_or_username]']", "value") ==
+                 [hostile]
+      end
+
+      test "is ignored when it isn't text, and so is where to go next" do
+        conn = get(conn(), "/login?email_or_username[x]=alice&go[x]=/about")
+        assert [form] = conn |> floki_response() |> Floki.find("#login-form")
+
+        assert Floki.attribute(form, "input[name='login_fields[email_or_username]']", "value")
+               |> Enum.join() == ""
+
+        assert Floki.attribute(form, "input[name=go]", "value") |> Enum.join() == ""
+      end
+    end
+  end
+
   describe "SSO-first (a trusted sign-in service, no allowed domains)" do
     setup do
       Process.put([:bonfire_open_id, :oauth2_providers],
@@ -500,7 +532,7 @@ defmodule Bonfire.UI.Me.LoginController.Test do
 
       conn = post(conn, "/login", login_params(user, account))
 
-      redirect = redirected_to(conn, 303)
+      redirect = forwarded_to(conn)
       assert redirect =~ @external_url
       assert redirect =~ "bonfire_embed_token="
     end
@@ -513,7 +545,7 @@ defmodule Bonfire.UI.Me.LoginController.Test do
 
       conn = post(conn, "/login", login_params(user, account))
 
-      redirect = redirected_to(conn, 303)
+      redirect = forwarded_to(conn)
       assert redirect =~ @external_url
       assert redirect =~ "bonfire_embed_token="
     end
@@ -521,7 +553,7 @@ defmodule Bonfire.UI.Me.LoginController.Test do
     test "redirect includes token when go comes as form param", %{account: account, user: user} do
       conn = post(conn(), "/login", login_params(user, account, %{"go" => @external_url}))
 
-      redirect = redirected_to(conn, 303)
+      redirect = forwarded_to(conn)
       assert redirect =~ @external_url
       assert redirect =~ "bonfire_embed_token="
     end

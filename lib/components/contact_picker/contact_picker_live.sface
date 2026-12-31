@@ -159,6 +159,7 @@
     :if={@submit_event}
     class="sticky bottom-[calc(-1rem_-_env(safe-area-inset-bottom,0px))] z-50 -mx-4 mb-[calc(-1rem_-_env(safe-area-inset-bottom,0px))] mt-2 px-4 pt-3 pb-safe-offset-3 bg-base-100 border-t-hair border-divider"
   >
+    <#slot />
     <button
       id={"#{@id}-submit"}
       type="button"

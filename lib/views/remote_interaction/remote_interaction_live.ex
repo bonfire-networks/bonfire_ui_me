@@ -40,8 +40,9 @@ defmodule Bonfire.UI.Me.RemoteInteractionLive do
      |> assign(
        :federating?,
        # an id that gave no address names something another server couldn't reach, so an account there could do nothing with it
+       # nil when federation is set to manual
        module_enabled?(Bonfire.Federate.ActivityPub) and
-         Bonfire.Federate.ActivityPub.federating?() and
+         Bonfire.Federate.ActivityPub.federating?() == true and
          (is_nil(by_id) or is_binary(url))
      )
      |> Bonfire.UI.Me.LoginLive.assign_defaults(params, session)
