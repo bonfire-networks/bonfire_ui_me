@@ -1,0 +1,18 @@
+<div data-role="instance_setup_space">
+  {!-- the pictures say nothing the name doesn't --}
+  <div
+    :if={@banner}
+    class="aspect-[3/1] rounded-box bg-fill bg-cover bg-center"
+    style={"background-image: url('#{@banner}')"}
+  />
+  <img
+    :if={@icon}
+    src={@icon}
+    alt=""
+    class={
+      "relative mx-auto size-20 md:size-26 rounded-[calc(var(--radius-box)*2)] border-4 border-base-100 bg-base-100 object-contain",
+      "-mt-12 md:-mt-16": @banner
+    }
+  />
+  <p class="mt-3 text-center text-3xl font-bold tracking-tight text-balance wrap-anywhere">{@name}</p>
+</div>

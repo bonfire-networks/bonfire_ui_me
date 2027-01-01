@@ -1,7 +1,12 @@
 defmodule Bonfire.UI.Me.WidgetHighlightUsersLive do
   use Bonfire.UI.Common.Web, :stateless_component
 
-  declare_widget(l("Recently joined"), id: :recent_users, width: :narrow, skeleton: :people)
+  declare_widget(l("Recently joined"),
+    id: :recent_users,
+    width: :narrow,
+    skeleton: :people,
+    description: l("New members")
+  )
 
   prop widget_title, :string, default: nil
 

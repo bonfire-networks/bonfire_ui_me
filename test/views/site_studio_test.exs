@@ -282,11 +282,15 @@ defmodule Bonfire.UI.Me.SiteStudioTest do
         view
         |> render()
         |> Floki.parse_fragment!()
-        |> Floki.find("#site_studio_homepage [data-role=remove_widget]")
-        |> Floki.attribute("phx-value-id")
+        |> Floki.find("#site_studio_homepage [data-role=widget_row]")
+        |> Floki.attribute("data-widget-id")
 
       view
-      |> element("#site_studio_homepage [data-role=remove_widget][phx-value-id='#{id}']")
+      |> element("#site_studio_homepage [data-role=widget_row][data-widget-id=#{id}] [data-role=open_modal]")
+      |> render_click()
+
+      view
+      |> element("[data-role=widget_options] [data-role=remove_widget]")
       |> render_click()
 
       assert_push_event(view, "site_studio:reload", %{})

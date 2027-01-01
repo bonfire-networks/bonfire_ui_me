@@ -1,6 +1,6 @@
 defmodule Bonfire.UI.Me.DashboardSettingsLive do
   @moduledoc """
-  Settings for the dashboard's widgets, as the dashboard's own edit mode, always on (`Bonfire.UI.Common.SettingsWidgetsLive`). A user's own, or with `scope: :instance` the defaults for everyone who hasn't set theirs.
+  Settings for the dashboard's widgets (`Bonfire.UI.Common.SettingsWidgetsLive`). A user's own, or with `scope: :instance` the defaults for everyone who hasn't set theirs.
   """
   use Bonfire.UI.Common.Web, :stateless_component
 

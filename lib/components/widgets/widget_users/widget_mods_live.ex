@@ -4,7 +4,11 @@ defmodule Bonfire.UI.Me.WidgetModsLive do
   """
   use Bonfire.UI.Common.Web, :stateless_component
 
-  declare_widget(l("Moderators"), id: :mods, skeleton: :people)
+  declare_widget(l("Moderators"),
+    id: :mods,
+    skeleton: :people,
+    description: l("Who to turn to")
+  )
 
   prop widget_title, :string, default: nil
 

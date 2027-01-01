@@ -268,8 +268,9 @@ defmodule Bonfire.UI.Me.InstanceSettingsLive do
   # the `:cacheable_page` routes (`lib/bonfire/web/router/routes.ex`), which carry the instance's look; `/about/:section` pages are cleared under `/about` below
   @guest_pages ["/", "/about", "/conduct", "/privacy", "/impressum", "/changelog"]
 
-  # Clears the saved copies of the guest pages that visitors are served, so they see the instance's changes now (its homepage, look, name and images). For people who can configure the instance: `:ok`, or `{:error, :unauthorized}`. That's the pages saved on disk (`Bonfire.UI.Common.StaticGenerator`, which guests are always served from when a page is saved there), cleared right away, `/about/<section>` pages included; and, for the pages listed (not each `/about/<section>`), any proxy or CDN set up (`Bonfire.Common.Cache.HTTPPurge`).
-  defp refresh_guest_pages(socket) do
+  @doc "Clears the saved copies of the guest pages that visitors are served, so they see the instance's changes now (its homepage, look, name and images), without telling the admin (`publish_guest_pages/1` does). For people who can configure the instance: `:ok`, or `{:error, :unauthorized}`."
+  # That's the pages saved on disk (`Bonfire.UI.Common.StaticGenerator`, which guests are always served from when a page is saved there), cleared right away, `/about/<section>` pages included; and, for the pages listed (not each `/about/<section>`), any proxy or CDN set up (`Bonfire.Common.Cache.HTTPPurge`).
+  def refresh_guest_pages(socket) do
     if Bonfire.Common.Settings.can_configure_instance?(socket) do
       Bonfire.UI.Common.Cache.HTTPPurge.StaticGenerator.bust_urls(@guest_pages)
       # and every saved page under it, eg. `/about/rules`

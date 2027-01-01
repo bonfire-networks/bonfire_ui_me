@@ -467,6 +467,36 @@ defmodule Bonfire.UI.Me.CreateUserController.Test do
     assert {:error, _} = Bonfire.Me.Users.by_username(username)
   end
 
+  describe "what people say they have read" do
+    defp documents_linked do
+      conn(account: fake_account!())
+      |> get("/create-user")
+      |> floki_response()
+      |> Floki.find("#create_user a[target=_blank]")
+      |> Enum.flat_map(&Floki.attribute(&1, "href"))
+      |> Enum.filter(&(&1 in ["/conduct", "/rules", "/privacy"]))
+    end
+
+    test "includes the community rules, when there are any" do
+      Repatch.patch(Bonfire.CommunityRules, :any_rules?, fn -> true end)
+      assert documents_linked() == ["/conduct", "/rules"]
+    end
+
+    test "leaves out rules nobody wrote" do
+      Repatch.patch(Bonfire.CommunityRules, :any_rules?, fn -> false end)
+      assert documents_linked() == ["/conduct"]
+    end
+
+    test "lists all three as a sentence" do
+      Repatch.patch(Bonfire.CommunityRules, :any_rules?, fn -> true end)
+      Process.put([:bonfire, :terms, :privacy], "Our policy")
+
+      assert Enum.map_join(Bonfire.UI.Me.CreateUserViewLive.documents_to_read(), fn {{_, name}, before} ->
+               before <> name
+             end) == "Code of Conduct, Community Rules and Privacy Policy"
+    end
+  end
+
   defp with_acknowledgements(params) do
     Map.merge(params, %{
       "extra_consent" => "true",

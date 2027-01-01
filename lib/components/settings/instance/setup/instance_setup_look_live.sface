@@ -1,0 +1,52 @@
+<div id="instance_setup_look_card">
+  <StatefulComponent
+    module={maybe_component(Bonfire.Files.Web.UploadBannerLive, @__context__)}
+    id={:instance_setup_banner}
+    camera_button
+    container_class="relative aspect-[3/1] rounded-box bg-fill bg-cover bg-center"
+    object={:instance}
+    boundary_verb={:edit}
+    src={@banner}
+    set_field={[:bonfire, :ui, :theme, :instance_image]}
+    upload_opts={%{metadata_check: :location}}
+    set_fn={&Bonfire.UI.Me.InstanceSetupLookLive.set_image/5}
+    uploading_fn={&Bonfire.UI.Me.InstanceSetupLookLive.set_uploading/2}
+  />
+  <StatefulComponent
+    module={maybe_component(Bonfire.Files.Web.UploadIconLive, @__context__)}
+    id={:instance_setup_icon}
+    camera_button
+    wrapper_class="relative mx-auto -mt-12 md:-mt-16 flex w-fit flex-col items-center gap-3 text-center"
+    container_class="relative size-20 md:size-26 shrink-0 rounded-[calc(var(--radius-box)*2)] border-4 border-base-100 bg-base-100"
+    class="block size-full overflow-hidden rounded-[calc(var(--radius-box)*2-4px)]"
+    label={l("Upload an icon, a square image of at least 512×512 pixels")}
+    object={:instance}
+    boundary_verb={:edit}
+    uploader={Bonfire.Files.InstanceIconUploader}
+    src={@icon}
+    set_field={[:bonfire, :ui, :theme, :instance_icon]}
+    upload_opts={%{metadata_check: :location}}
+    set_fn={&Bonfire.UI.Me.InstanceSetupLookLive.set_image/5}
+    uploading_fn={&Bonfire.UI.Me.InstanceSetupLookLive.set_uploading/2}
+  />
+
+  <#slot />
+
+  <form
+    id="instance_setup_accent_form"
+    role="group"
+    aria-labelledby="instance_setup_accent_heading"
+    phx-change="Bonfire.Common.Settings:set"
+    phx-auto-recover="ignore"
+    class="mt-4 flex justify-center"
+  >
+    <input type="hidden" name="_quiet" value="true">
+    <h2 id="instance_setup_accent_heading" class="sr-only">{l("Colour")}</h2>
+    <Bonfire.UI.Common.SettingsRadiosLive
+      variant={:swatches}
+      keys={[:ui, :theme, :accent]}
+      options={Bonfire.UI.Common.ThemeHelper.accent_options()}
+      scope={:instance}
+    />
+  </form>
+</div>

@@ -1,0 +1,118 @@
+<Bonfire.UI.Me.InstanceSetupPageLive id="instance_setup_invite">
+  <Bonfire.UI.Me.InstanceSetupHeaderLive
+    id="instance_setup"
+    step={3}
+    back="/settings/instance/setup/pages"
+  />
+
+  <h1 class="mt-4 type-page-title text-center">{l("Invite people")}</h1>
+
+  <div class="mt-6">
+    <Bonfire.UI.Me.InstanceSetupSpaceLive name={@app_name} banner={@banner} icon={@icon} />
+  </div>
+
+  {!-- above the link, as people it is sent to have to confirm their email address before they can join. Not a `<p>`, which the icon's `<div>` would close --}
+  <div
+    :if={@sending_directly? and @test_email != :arrived}
+    data-role="no_mail_service"
+    class="mt-5 flex gap-2 rounded-box bg-fill px-4 py-3 type-meta text-base-content"
+  >
+    <#Icon iconify="ph:warning-bold" class="mt-0.5 size-4 shrink-0 text-warning" />
+    <span>{l(
+        "No email service is set up for this space, so email often won't arrive. Whoever hosts it can add one."
+      )}</span>
+  </div>
+
+  <section class="mt-6 text-center" aria-labelledby="instance_setup_share_heading">
+    <h2 id="instance_setup_share_heading" class="type-heading">{share_heading(@sharing)}</h2>
+    <p class="mt-1 type-meta text-muted">{share_text(@sharing)}</p>
+
+    <div :if={@sharing != :closed} class="mt-4" aria-live="polite">
+      {#if @sharing == :invite and is_nil(@invite)}
+        <button
+          id="instance_setup_make_invite"
+          type="button"
+          phx-click="Bonfire.UI.Me.InstanceSetup:make_invite"
+          class="btn h-12 w-full border-0 normal-case bg-base-content text-base-100 hover:bg-base-content/90"
+        >{l("Make an invite link")}</button>
+      {#else}
+        <p
+          id="instance_setup_share_url"
+          class="rounded-box bg-fill p-4 type-body break-all select-all"
+        >{share_url(@invite)}</p>
+        <button
+          id="instance_setup_copy"
+          type="button"
+          phx-hook="Copy"
+          phx-click={if is_nil(@invite), do: "Bonfire.UI.Me.InstanceSetup:address_copied"}
+          phx-mounted={take_focus(@pressed?, "instance_setup_copy")}
+          data-clipboard-text={share_url(@invite)}
+          class="btn h-12 w-full border-0 normal-case bg-base-content text-base-100 hover:bg-base-content/90 mt-3"
+        ><span data-role="label">{if @invite, do: l("Copy link"), else: l("Copy address")}</span></button>
+        <p :if={@invite} data-role="invite_works_until" class="mt-4 text-center type-meta text-muted">{l("Works until %{date}. You can delete it sooner in settings.", date: works_until(@invite))}</p>
+      {/if}
+    </div>
+  </section>
+
+  {!-- its heading says how far the test email got, so it is announced along with what there is to press. Each press replaces the button that was pressed, so what takes its place gets the focus (`take_focus/2`), or keyboard and screen reader users would start again from the top of the page --}
+  <section
+    class="mt-10 text-center"
+    aria-labelledby={if @test_email == :arrived,
+      do: "instance_setup_email_works",
+      else: "instance_setup_email_heading"}
+    aria-live="polite"
+    data-role="test_email"
+    data-state={@test_email}
+  >
+    {#if @test_email == :arrived}
+      {!-- its own id, as only an element that is new to the page takes the focus --}
+      <h2
+        id="instance_setup_email_works"
+        tabindex="-1"
+        phx-mounted={take_focus(@pressed?, "instance_setup_email_works")}
+        class="flex items-center justify-center gap-2 type-heading outline-none"
+      >
+        {email_heading(:arrived)}
+        <#Icon iconify="carbon:checkmark" class="size-5 shrink-0" />
+      </h2>
+    {#else}
+      <h2 id="instance_setup_email_heading" class="type-heading">{email_heading(@test_email)}</h2>
+      <p class="mt-1 type-meta text-muted">{email_text(@test_email, @email_address)}</p>
+    {/if}
+
+    {#case @test_email}
+      {#match :sent}
+        <button
+          id="instance_setup_email_arrived"
+          type="button"
+          phx-click="Bonfire.UI.Me.InstanceSetup:test_email_arrived"
+          phx-value-arrived="true"
+          phx-mounted={take_focus(@pressed?, "instance_setup_email_arrived")}
+          class="btn btn-soft mt-4 h-12 w-full normal-case"
+        >{l("Yes, it arrived")}</button>
+        <button
+          id="instance_setup_email_missing"
+          type="button"
+          phx-click="Bonfire.UI.Me.InstanceSetup:test_email_arrived"
+          phx-value-arrived="false"
+          class="btn btn-ghost mt-2 h-12 w-full"
+        >{l("No")}</button>
+      {#match :arrived}
+      {#match _}
+        <button
+          id="instance_setup_send_test_email"
+          type="button"
+          phx-click="Bonfire.UI.Me.InstanceSetup:send_test_email"
+          phx-mounted={take_focus(@pressed?, "instance_setup_send_test_email")}
+          aria-disabled={to_string(@test_email == :sending)}
+          class="btn btn-soft mt-4 h-12 w-full normal-case"
+        >{case @test_email do
+            nil -> l("Send me a test email")
+            :sending -> l("Sending...")
+            _ -> l("Send another")
+          end}</button>
+    {/case}
+  </section>
+
+  <a id="instance_setup_finish" href="/" class="btn btn-ghost mt-6 h-12 w-full">{l("Go to your space")}</a>
+</Bonfire.UI.Me.InstanceSetupPageLive>

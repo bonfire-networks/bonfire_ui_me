@@ -92,20 +92,21 @@
   <div class="flex flex-1 min-h-0 max-md:flex-col">
     <Bonfire.UI.Me.SiteStudioPreviewLive />
 
-    {!-- Homepage tab: the widgets in edit mode where the preview was, at the homepage's width. `contain-layout` keeps edit mode's Undo bar inside this area; the scrolling is on the inner box, so the bar stays at the area's foot as the list scrolls --}
+    {!-- Homepage tab: the list of widgets where the preview was --}
     <div
       id="site_studio_homepage"
-      class="hidden relative flex-1 min-w-0 min-h-0 contain-layout max-md:flex-none max-md:h-1/2 in-data-[studio-tab=homepage]:block"
+      class="hidden relative flex-1 min-w-0 min-h-0 max-md:flex-none max-md:h-1/2 in-data-[studio-tab=homepage]:block"
     >
       <div class="h-full overflow-y-auto overscroll-contain px-6 py-8 max-md:px-3 max-md:py-4">
-        <div class="mx-auto flex max-w-180 flex-col gap-4">
+        <div class="mx-auto flex max-w-140 flex-col gap-4">
           <div class="flex flex-col gap-1 px-4">
             <h2 class="type-heading">{l("Homepage")}</h2>
-            <p class="type-meta text-muted">{l("What the homepage shows, and in which order. Drag to move, − to remove, + to add.")}</p>
+            <p class="type-meta text-muted">{l("What the homepage shows, and in which order. Each change is saved right away.")}</p>
           </div>
           <Bonfire.UI.Common.SettingsWidgetsLive
             place={Bonfire.Web.Views.HomeLive}
             widgets={@widgets_editing}
+            label={l("Homepage")}
             scope={:instance}
           />
         </div>
@@ -461,7 +462,7 @@
           class="hidden py-4 in-data-[studio-tab=homepage]:block"
         >
           <p class="type-meta text-muted">{l(
-              "Arrange the homepage on the left: drag a widget to move it, − to remove it, + to add one. Header and Look show the preview again, with your changes."
+              "Arrange the homepage on the left: drag a widget to move it, or press … for its options and to remove it. Header and Look show the preview again, with your changes."
             )}</p>
         </section>
       </div>

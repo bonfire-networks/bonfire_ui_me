@@ -9,7 +9,12 @@ defmodule Bonfire.UI.Me.WidgetIntroLive do
   alias Bonfire.UI.Common.WidgetWelcomeLive
   alias Bonfire.UI.Me.WidgetHighlightUsersLive
 
-  declare_widget(l("Introduction"), id: :intro, width: :wide, skeleton: :text)
+  declare_widget(l("Introduction"),
+    id: :intro,
+    width: :wide,
+    skeleton: :text,
+    description: l("Your headline, welcome text and how to join")
+  )
 
   # names written out, of the faces
   @names 2

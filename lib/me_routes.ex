@@ -263,6 +263,20 @@ defmodule Bonfire.UI.Me.Routes do
           live("/", SiteStudioHomePreviewLive, :preview, as: :site_preview)
         end
 
+        # the dashboard a new member starts with, framed by the setup page that chooses its widgets
+        scope "/settings/instance/dashboard/preview" do
+          pipe_through(:instance_configure_required)
+          live("/", InstanceDashboardPreviewLive, :preview, as: :dashboard_preview)
+        end
+
+        # a new instance's first choices, where its founder is taken from the dashboard
+        scope "/settings/instance/setup" do
+          pipe_through(:instance_configure_required)
+          live("/", InstanceSetupLive, :instance, as: :instance_setup)
+          live("/pages", InstanceSetupPagesLive, :instance, as: :instance_setup_pages)
+          live("/invite", InstanceSetupInviteLive, :instance, as: :instance_setup_invite)
+        end
+
         live("/settings/instance", InstanceSettingsLive, :instance, as: :instance_settings)
         live("/settings/instance/:tab", InstanceSettingsLive, :instance, as: :instance_settings)
 

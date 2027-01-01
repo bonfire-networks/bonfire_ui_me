@@ -1,4 +1,9 @@
 <div data-id="dashboard_main" data-widget-place>
+  {!-- above the widgets rather than one of them: it is for the admins of a new instance only, so nobody else should find it among the widgets to add --}
+  <Bonfire.UI.Me.InstanceSetupStepsLive
+    :if={not is_nil(current_user(@__context__)) and !@__context__[:preview_empty_widgets]}
+    id="instance_setup_steps"
+  />
   <div
     :if={@editable}
     class="hidden widgets-editing:block px-5 pt-4 type-caption font-medium text-subtle"
@@ -14,7 +19,7 @@
   {/if}
   {!-- an editable area keeps its list when empty: it's what a dragged widget drops onto --}
   {#if List.wrap(@widgets) != [] or not is_nil(@editable)}
-    {!-- the feed widget gets the requested feed and links its tabs to the dashboard --}
+    {!-- the feed widget gets the requested feed and links its tabs to the dashboard. A preview's widgets come in the instance's order, which the viewer's own must not replace --}
     <Bonfire.UI.Common.WidgetsLive
       widgets={List.wrap(@widgets)}
       page={@page}
@@ -23,6 +28,7 @@
       container_class="flex flex-col widgets-editing:gap-3 widgets-editing:px-4 widgets-editing:pt-2"
       id="dashboard_main_widgets"
       reorderable={false}
+      use_saved_order={!@__context__[:preview_empty_widgets]}
       editable={@editable}
       with_title
       extra_data={%{

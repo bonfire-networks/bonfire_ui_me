@@ -1,0 +1,9 @@
+{!-- one root for the list, whose data-state="hidden" (nothing left, or put away) hides the space around it too. This box pads the title and the steps alike, so the dashboard's own gutter for titles is set to nothing --}
+<div id={@id} data-id="instance_setup_steps">
+  <div
+    :if={@show?}
+    class="[--stream-content-padding:0px] p-card border-b-hair border-divider widgets-editing:hidden [&:has(>[data-state=hidden])]:hidden"
+  >
+    <Bonfire.UI.Common.WidgetGettingStartedLive id="instance_setup_checklist" checklist={checklist()} />
+  </div>
+</div>

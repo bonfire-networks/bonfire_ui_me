@@ -233,13 +233,7 @@ defmodule Bonfire.Web.Views.GuestPublicBoardTest do
       admin = fake_admin!(account)
       keys = [:ui, :theme, :instance_welcome, :description]
 
-      # instance settings are mirrored into the global Application env, which the sandbox doesn't roll back
-      on_exit(fn ->
-        if Bonfire.Common.Config.get(keys, nil) do
-          [otp_app | keys] = Bonfire.Common.Config.keys_tree(keys)
-          Bonfire.Common.Config.delete(keys, otp_app)
-        end
-      end)
+      restore_instance_settings_on_exit([keys])
 
       # its row on the generated Identity page
       row =

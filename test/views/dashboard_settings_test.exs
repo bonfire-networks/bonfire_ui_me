@@ -1,5 +1,5 @@
 defmodule Bonfire.UI.Me.DashboardSettingsTest do
-  @moduledoc "Dashboard settings: the dashboard's edit mode, always on, and what's changed there is what the dashboard renders."
+  @moduledoc "Dashboard settings: its widgets as a list per area, and what's changed there is what the dashboard renders."
   use Bonfire.UI.Me.ConnCase, async: false
 
   @settings "/settings/user/dashboard"
@@ -56,8 +56,8 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
     |> Enum.flat_map(&Floki.attribute(&1, "data-item"))
   end
 
-  # the ids of the tiles in an area of the settings page, in order
-  defp tile_ids(view, area_selector) do
+  # the ids of the rows in an area of the settings page, in order
+  defp row_ids(view, area_selector) do
     view
     |> render()
     |> Floki.parse_document!()
@@ -65,7 +65,7 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
     |> Enum.flat_map(&Floki.attribute(&1, "data-widget-id"))
   end
 
-  # an area's draggable list on the settings page: its `data-parent` and the `data-item` of each tile, as the Draggable hook reads them
+  # an area's draggable list on the settings page: its `data-parent` and the `data-item` of each row, as the Draggable hook reads them
   defp list(view, area_selector) do
     [list] =
       view
@@ -104,23 +104,34 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
     })
   end
 
-  defp remove(view, id),
-    do: view |> element("[data-role=remove_widget][phx-value-id=#{id}]") |> render_click()
+  # a widget's "…" sheet, whose content renders once it's open
+  defp open_options(view, id),
+    do:
+      view
+      |> element("li[data-role=widget_row][data-widget-id=#{id}] [data-role=open_modal]")
+      |> render_click()
 
-  # the sheet's cards render once it's open
+  defp remove(view, id) do
+    open_options(view, id)
+
+    view
+    |> element("[data-role=widget_options][data-widget-id=#{id}] [data-role=remove_widget]")
+    |> render_click()
+  end
+
+  # the sheet's widgets render once it's open
   defp open_add(view, area),
     do:
       view
-      |> element("[data-role=add_widgets][data-area=#{area}] [data-role=open_modal]")
+      |> element("#{area_selector(area)} #add_widget_row_#{area} [data-role=open_modal]")
       |> render_click()
+
+  defp area_selector(area), do: "[data-role=widget_area][data-area=#{area}]"
 
   defp add(view, id, area),
-    do:
-      view
-      |> element("[data-role=add_widget][phx-value-id=#{id}][phx-value-area=#{area}]")
-      |> render_click()
+    do: view |> element("#add_widget_row_#{area}_#{id}") |> render_click()
 
-  # needs the Add sheet or an Edit dialog open
+  # needs the Add sheet or a widget's options open
   defp write_custom(view, title, text),
     do:
       view
@@ -143,7 +154,7 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
   end
 
   # case 1
-  test "shows both areas as edit mode tiles, already editing, with no Customize or Done", %{
+  test "lists both areas, each widget with its options and a handle, with no Customize", %{
     conn: conn,
     me: me
   } do
@@ -154,30 +165,61 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
 
     {:ok, view, _html} = live(conn, @settings)
 
-    assert has_element?(view, "[data-role=widget_areas][data-widgets-editing]")
-    assert tile_ids(view, @main_area) == Enum.map(shown(me), &to_string(&1.key))
-    assert tile_ids(view, @sidebar_area) == ["community_rules", "mods"]
+    assert row_ids(view, @main_area) == Enum.map(shown(me), &to_string(&1.key))
+    assert row_ids(view, @sidebar_area) == ["community_rules", "mods"]
 
-    # each tile is the widget's name and controls, never its content
-    assert has_element?(
-             view,
-             "#{@sidebar_area} [data-widget-id=mods] [data-role=widget-edit-controls]",
-             "Moderators"
-           )
+    # each row is the widget's name and controls, never its content
+    assert has_element?(view, "#{@sidebar_area} [data-widget-id=mods]", "Moderators")
+    assert has_element?(view, "#{@sidebar_area} [data-widget-id=mods] [data-role=move_widget]")
 
     refute has_element?(view, "[data-role=widget_areas] aside")
 
     refute has_element?(view, "[data-role=customize_widgets]")
-    assert has_element?(view, "[data-role=widgets_edit_bar]", "Drag to rearrange")
+    refute has_element?(view, "[data-role=widgets_edit_bar]")
 
     # custom widgets are the instance's to write
     open_add(view, "main")
     refute has_element?(view, "[data-role=custom_widget]")
-    refute has_element?(view, "[data-role=widgets_edit_done]")
+  end
+
+  test "a row says what its widget is set to, and its options change that, for that member only",
+       %{conn: conn} do
+    Process.put([:bonfire, Bonfire.Web.Views.DashboardLive, :widgets],
+      main: [:instance_pinned, :suggested_profiles],
+      sidebar: []
+    )
+
+    label = "[data-widget-id=instance_pinned] [data-role=widget_setting_label]"
+
+    {:ok, view, _html} = live(conn, @settings)
+    assert has_element?(view, label, "Carousel")
+    refute has_element?(view, "[data-widget-id=suggested_profiles] [data-role=widget_setting_label]")
+
+    open_options(view, "instance_pinned")
+
+    view
+    |> element("[data-role=widget_options] form[data-role=widget_setting]")
+    |> render_change(%{
+      "_target" => ["Elixir.Bonfire.UI.Reactions.PinnedCarouselLive", "layout"],
+      "Elixir.Bonfire.UI.Reactions.PinnedCarouselLive" => %{"layout" => "stacked"},
+      "_quiet" => "true"
+    })
+
+    assert has_element?(view, label, "One under the other")
+    # in the sheet too, which is still open
+    assert has_element?(view, "[data-role=widget_options] option[value=stacked][selected]")
+    refute has_element?(view, "[data-role=widget_options] option[value=carousel][selected]")
+
+    other_account = fake_account!()
+
+    {:ok, other, _html} =
+      live(conn(user: fake_user!(other_account), account: other_account), @settings)
+
+    assert has_element?(other, label, "Carousel")
   end
 
   # case 2
-  test "removing a tile takes the widget off that member's dashboard, and Undo puts it back", %{
+  test "removing a row takes the widget off that member's dashboard, and Undo puts it back", %{
     conn: conn,
     me: me
   } do
@@ -197,7 +239,7 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
     assert module in dashboard_order(conn)
   end
 
-  test "Use instance defaults puts back a tile the member removed; the instance's page has none",
+  test "Use instance defaults puts back a row the member removed; the instance's page has none",
        %{conn: conn, me: me} do
     %{key: key, widget: widget} = List.last(shown(me))
     module = to_string(widget.module)
@@ -217,7 +259,7 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
     {:ok, view, _html} =
       live(conn(user: fake_admin!(account), account: account), "/settings/instance/dashboard")
 
-    assert has_element?(view, "[data-role=widgets_edit_bar]")
+    assert has_element?(view, "[data-role=widget_areas]")
     refute has_element?(view, "[data-role=customize_reset_layout]")
   end
 
@@ -269,7 +311,7 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
 
       # the layout's right sidebar is hidden, and the two areas sit side by side
       refute has_element?(view, "[data-id=secondary_sidebar_widgets]")
-      assert "community_rules" in tile_ids(view, @sidebar_area)
+      assert "community_rules" in row_ids(view, @sidebar_area)
 
       drop(view, @sidebar_area, "community_rules", @main_area, [
         "suggested_profiles",
@@ -277,13 +319,13 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
         "instance_pinned"
       ])
 
-      assert tile_ids(view, @main_area) == [
+      assert row_ids(view, @main_area) == [
                "suggested_profiles",
                "community_rules",
                "instance_pinned"
              ]
 
-      refute "community_rules" in tile_ids(view, @sidebar_area)
+      refute "community_rules" in row_ids(view, @sidebar_area)
 
       assert "community_rules" in area_widget_ids(conn, "#dashboard_main_widgets")
       refute "community_rules" in area_widget_ids(conn, "[data-id=secondary_sidebar_widgets]")
@@ -322,12 +364,12 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
                area_widget_ids(conn, "[data-id=secondary_sidebar_widgets]")
 
       {:ok, settings, _html} = live(conn, @settings)
-      assert ["mods", "community_rules"] == tile_ids(settings, @sidebar_area)
+      assert ["mods", "community_rules"] == row_ids(settings, @sidebar_area)
     end
   end
 
   # LiveViewTest runs no JS, so these check the markup the Draggable hook reads, and the event it sends
-  describe "dragging tiles in settings" do
+  describe "dragging rows in settings" do
     @drag_keys [:bonfire, Bonfire.Web.Views.DashboardLive, :widgets]
 
     setup do
@@ -357,23 +399,23 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
       assert Floki.attribute(main, "data-parent") == ["dashboard_main_widgets"]
       assert Floki.attribute(sidebar, "data-parent") == ["dashboard_sidebar_widgets"]
 
-      for list <- [main, sidebar], tile <- Floki.find(list, "[data-widget-id]") do
-        assert [_] = Floki.attribute(tile, "data-item")
-        assert [_ | _] = Floki.find(tile, "[data-role=widget-drag-handle][data-sortable-handler]")
+      for list <- [main, sidebar], row <- Floki.find(list, "[data-widget-id]") do
+        assert [_] = Floki.attribute(row, "data-item")
+        assert [_ | _] = Floki.find(row, "[data-role=move_widget][data-sortable-handler]")
       end
     end
 
-    test "dragging a tile within an area saves the order", %{conn: conn} do
+    test "dragging a row within an area saves the order", %{conn: conn} do
       {:ok, view, _html} = live(conn, @settings)
 
-      assert ["suggested_profiles", "instance_pinned"] = tile_ids(view, @main_area)
+      assert ["suggested_profiles", "instance_pinned"] = row_ids(view, @main_area)
 
       drop(view, @main_area, "instance_pinned", @main_area, [
         "instance_pinned",
         "suggested_profiles"
       ])
 
-      assert tile_ids(view, @main_area) == ["instance_pinned", "suggested_profiles"]
+      assert row_ids(view, @main_area) == ["instance_pinned", "suggested_profiles"]
 
       assert dashboard_order(conn) == [
                "Elixir.Bonfire.UI.Reactions.PinnedCarouselLive",
@@ -381,7 +423,7 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
              ]
     end
 
-    test "dragging a tile to the sidebar moves it there, in the dropped position", %{conn: conn} do
+    test "dragging a row to the sidebar moves it there, in the dropped position", %{conn: conn} do
       {:ok, view, _html} = live(conn, @settings)
 
       drop(view, @main_area, "suggested_profiles", @sidebar_area, [
@@ -391,9 +433,9 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
         "trending_links"
       ])
 
-      refute "suggested_profiles" in tile_ids(view, @main_area)
+      refute "suggested_profiles" in row_ids(view, @main_area)
 
-      assert tile_ids(view, @sidebar_area) ==
+      assert row_ids(view, @sidebar_area) ==
                ["community_rules", "suggested_profiles", "mods", "trending_links"]
 
       sidebar_on_page = area_widget_ids(conn, "[data-id=secondary_sidebar_widgets]")
@@ -404,15 +446,15 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
     test "a drop the widget's width doesn't allow changes nothing", %{conn: conn} do
       {:ok, view, _html} = live(conn, @settings)
 
-      main = tile_ids(view, @main_area)
-      sidebar = tile_ids(view, @sidebar_area)
+      main = row_ids(view, @main_area)
+      sidebar = row_ids(view, @sidebar_area)
 
       # the Spotlight is only for the main area
       drop(view, @main_area, "instance_pinned", @sidebar_area, ["instance_pinned" | sidebar])
 
       assert_reply(view, %{refused: true})
-      assert tile_ids(view, @main_area) == main
-      assert tile_ids(view, @sidebar_area) == sidebar
+      assert row_ids(view, @main_area) == main
+      assert row_ids(view, @sidebar_area) == sidebar
       assert "Elixir.Bonfire.UI.Reactions.PinnedCarouselLive" in dashboard_order(conn)
     end
   end
@@ -442,13 +484,13 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
     } do
       {:ok, view, _html} = live(conn, @settings)
 
-      refute "feed" in tile_ids(view, @main_area)
+      refute "feed" in row_ids(view, @main_area)
       open_add(view, "main")
-      assert has_element?(view, "[data-role=add_widget_card][data-widget-id=feed]", "Feed")
+      assert has_element?(view, "[data-role=add_widget][data-widget-id=feed]", "Feed")
 
       add(view, "feed", "main")
 
-      assert List.last(tile_ids(view, @main_area)) == "feed"
+      assert List.last(row_ids(view, @main_area)) == "feed"
 
       html = dashboard_html(conn)
       assert has_feed?(html)
@@ -474,7 +516,7 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
     end
 
     # case 6, the select that was its own form under the lists
-    test "the Feed tile's dropdown offers every feed I may choose, and choosing one changes the dashboard's feed, not the default feed",
+    test "the Feed's options offer every feed I may choose, and choosing one changes the dashboard's feed, not the default feed",
          %{conn: conn, me: me} do
       # a feed that no fallback would pick: it sorts after the built-in ones
       {name, me} = put_hidden_preset(me, :dashboard_custom)
@@ -484,14 +526,15 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
           current_user: me
         )
 
-      tile_select = "#{@main_area} [data-widget-id=feed] [data-role=widget-edit-controls] select"
+      feed_select = "[data-role=widget_options][data-widget-id=feed] select"
 
       conn
       |> visit(@settings)
-      |> assert_has("#{tile_select} option[value=local]", text: "Local")
-      |> assert_has("#{tile_select} option[value=dashboard_custom]", text: name)
-      # by its selector, not within the tile: `within` hides the form the select belongs to
-      |> PhoenixTest.select(tile_select, "Feed shown on the dashboard", option: name)
+      |> click_button("[data-role=widget_row][data-widget-id=feed] [data-role=open_modal]", "")
+      |> assert_has("#{feed_select} option[value=local]", text: "Local")
+      |> assert_has("#{feed_select} option[value=dashboard_custom]", text: name)
+      # by its selector, not within the sheet: `within` hides the form the select belongs to
+      |> PhoenixTest.select(feed_select, "Feed shown on the dashboard", option: name)
       |> visit("/settings/user/feeds")
       |> assert_has("#default-feed-select option[value=my][selected]")
       |> visit("/dashboard")
@@ -681,7 +724,7 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
 
       settings_modules =
         view
-        |> tile_ids(@main_area)
+        |> row_ids(@main_area)
         |> Enum.map(fn key ->
           Enum.find(options(me), &(to_string(&1.key) == key)).widget
           |> Map.fetch!(:module)
@@ -808,21 +851,21 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
       {:ok, admin: admin, admin_conn: conn(user: admin, account: account), user: me}
     end
 
-    test "the instance page is the user page, as tiles, with the feed in the Add sheet", %{
+    test "the instance page is the user page, as rows, with the feed in the Add sheet", %{
       admin_conn: admin_conn,
       user: user
     } do
       {:ok, view, _html} = live(admin_conn, @instance_settings)
 
-      assert tile_ids(view, @main_area) == Enum.map(shown(user), &to_string(&1.key))
+      assert row_ids(view, @main_area) == Enum.map(shown(user), &to_string(&1.key))
       open_add(view, "main")
-      assert has_element?(view, "[data-role=add_widget_card][data-widget-id=feed]")
+      assert has_element?(view, "[data-role=add_widget][data-widget-id=feed]")
 
       # the Dashboard tab hides the layout's right sidebar, as its own area sits beside the main one
       refute has_element?(view, "[data-id=secondary_sidebar_widgets]")
     end
 
-    test "removing a tile there hides the widget for everyone who hasn't chosen, but not in the admin's own settings",
+    test "removing a row there hides the widget for everyone who hasn't chosen, but not in the admin's own settings",
          %{admin_conn: admin_conn, admin: admin, conn: conn, user: user} do
       %{key: key, widget: widget} = List.last(shown(user))
 
@@ -858,11 +901,11 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
       refute to_string(second.widget.module) in order, "the second change was not kept"
 
       {:ok, view, _html} = live(admin_conn, @instance_settings)
-      refute to_string(first.key) in tile_ids(view, @main_area)
-      refute to_string(second.key) in tile_ids(view, @main_area)
+      refute to_string(first.key) in row_ids(view, @main_area)
+      refute to_string(second.key) in row_ids(view, @main_area)
     end
 
-    test "its tiles show the instance's widgets, not the admin's own", %{
+    test "its rows show the instance's widgets, not the admin's own", %{
       admin_conn: admin_conn,
       admin: admin,
       user: user
@@ -876,7 +919,7 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
 
       {:ok, view, _html} = live(admin_conn, @instance_settings)
 
-      assert to_string(key) in tile_ids(view, @main_area)
+      assert to_string(key) in row_ids(view, @main_area)
     end
 
     # case 3
@@ -892,7 +935,7 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
       open_add(view, "sidebar")
       add(view, "mods", "sidebar")
 
-      assert List.last(tile_ids(view, @sidebar_area)) == "mods"
+      assert List.last(row_ids(view, @sidebar_area)) == "mods"
       assert "mods" in area_widget_ids(conn, "[data-id=secondary_sidebar_widgets]")
 
       assert Bonfire.Common.Settings.get(
@@ -905,7 +948,7 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
     end
 
     # case 4
-    test "dragging a tile there moves the widget for everyone who hasn't chosen, but a member's own order still wins",
+    test "dragging a row there moves the widget for everyone who hasn't chosen, but a member's own order still wins",
          %{admin_conn: admin_conn, admin: admin, conn: conn, user: user} do
       [first, second | _] = shown(user)
       first_module = to_string(first.widget.module)
@@ -914,7 +957,7 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
       assert [^first_module, ^second_module | _] = dashboard_order(conn)
 
       {:ok, view, _html} = live(admin_conn, @instance_settings)
-      [first_id, second_id | rest] = tile_ids(view, @main_area)
+      [first_id, second_id | rest] = row_ids(view, @main_area)
       drop(view, @main_area, second_id, @main_area, [second_id, first_id | rest])
 
       assert Bonfire.Common.Settings.get(@order_keys, %{}, :instance) != %{},
@@ -930,7 +973,7 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
 
       # the member puts it back for themselves
       {:ok, own, _html} = live(conn, @settings)
-      [own_first, own_second | own_rest] = tile_ids(own, @main_area)
+      [own_first, own_second | own_rest] = row_ids(own, @main_area)
       drop(own, @main_area, own_second, @main_area, [own_second, own_first | own_rest])
 
       assert [^first_module, ^second_module | _] = dashboard_order(conn)
@@ -1026,17 +1069,17 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
 
       {:ok, view, _html} = live(admin_conn, "#{@instance_settings}?place=home")
 
-      # one area, as the homepage has: tiles, and the rest in its Add sheet
+      # one area, as the homepage has: rows, and the rest in its Add sheet
       refute has_element?(view, @sidebar_area)
       open_add(view, "main")
 
       assert has_element?(view, "#{@main_area} [data-widget-id=welcome]") or
-               has_element?(view, "[data-role=add_widget_card][data-widget-id=welcome]")
+               has_element?(view, "[data-role=add_widget][data-widget-id=welcome]")
 
       refute has_element?(view, "[data-widget-id=trending_discussions]")
     end
 
-    test "an admin writes a custom widget there, adds it to the homepage, and visitors see it", %{
+    test "an admin writes a custom widget there, which goes on the homepage, and visitors see it", %{
       admin_conn: admin_conn
     } do
       Process.put([:bonfire, Bonfire.Web.Views.HomeLive, :widgets], main: [])
@@ -1045,7 +1088,7 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
 
       # the form is at the end of the main area's Add sheet
       open_add(view, "main")
-      assert has_element?(view, "[data-role=custom_widget]", "Write your own widget")
+      assert has_element?(view, "[data-role=custom_widget]", "Write your own")
 
       write_custom(
         view,
@@ -1055,10 +1098,8 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
 
       assert [%{name: "Start here", id: id}] = Bonfire.UI.Common.Widgets.custom()
 
-      # saving closes the sheet; reopened, it offers the new widget
-      open_add(view, "main")
-      add(view, id, "main")
-      assert List.last(tile_ids(view, @main_area)) == to_string(id)
+      # written from the area's Add sheet, so it's already there
+      assert List.last(row_ids(view, @main_area)) == to_string(id)
 
       Phoenix.ConnTest.build_conn()
       |> get_conn_render("/")
@@ -1084,22 +1125,23 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
       assert %{"rules" => rules, "Say hello" => hello} =
                Map.new(Bonfire.UI.Common.Widgets.custom(), &{&1.name, &1.id})
 
+      # one that's on no page can be edited and deleted from the Add sheet
+      remove(view, hello)
       open_add(view, "main")
-      # before they're on the page
-      for id <- [rules, hello], role <- ["open_modal", "delete_custom_widget"] do
-        assert has_element?(
-                 view,
-                 "[data-role=add_widget_card][data-widget-id=#{id}] [data-role=#{role}]"
-               )
-      end
 
-      add(view, rules, "main")
+      assert has_element?(view, "#add_widget_row_main_#{hello}-edit [data-role=open_modal]")
+
+      # deleting asks again there, as it does in a widget's options
+      view
+      |> element("#add_widget_row_main_#{hello}-delete [data-role=open_modal]")
+      |> render_click()
+
+      assert has_element?(view, "[data-role=delete_custom_widget]", "Delete Say hello")
+      assert length(Bonfire.UI.Common.Widgets.custom()) == 2
+
       open_add(view, "main")
       add(view, hello, "main")
-
-      view
-      |> element("#{@main_area} li[data-widget-id=#{rules}] [data-role=open_modal]")
-      |> render_click()
+      open_options(view, rules)
 
       assert has_element?(view, "[data-role=custom_widget_form] input[name=title][value=rules]")
       assert has_element?(view, "[data-role=custom_widget_form] textarea[name=text]", "Be kind")
@@ -1113,12 +1155,14 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
       Bonfire.Common.Settings.LoadInstanceConfig.load_config()
       assert length(Bonfire.UI.Common.Widgets.custom()) == 2
 
+      open_options(view, hello)
+
       view
-      |> element("#{@main_area} li[data-widget-id=#{hello}] [data-role=delete_custom_widget]")
+      |> element("[data-role=widget_options] [data-role=delete_custom_widget]")
       |> render_click()
 
       assert [%{id: ^rules, name: "Our rules"}] = Bonfire.UI.Common.Widgets.custom()
-      refute to_string(hello) in tile_ids(view, @main_area)
+      refute to_string(hello) in row_ids(view, @main_area)
 
       # and it's gone from the database too
       clear_instance_dashboard_settings([[Bonfire.UI.Common.Widgets, :custom]])
@@ -1145,6 +1189,20 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
       assert [%{name: "Say hello"}] = Bonfire.UI.Common.Widgets.custom()
     end
 
+    test "a widget written from the sidebar's Add sheet goes there, and can't be one only for the main area",
+         %{admin_conn: admin_conn} do
+      {:ok, view, _html} = live(admin_conn, @instance_settings)
+
+      open_add(view, "sidebar")
+      assert has_element?(view, "[data-role=custom_widget_form] option[value=narrow]")
+      refute has_element?(view, "[data-role=custom_widget_form] option[value=wide]")
+      write_custom(view, "Start here", "Hello")
+
+      assert [%{id: id}] = Bonfire.UI.Common.Widgets.custom()
+      assert List.last(row_ids(view, @sidebar_area)) == to_string(id)
+      refute to_string(id) in row_ids(view, @main_area)
+    end
+
     test "a member can't write, change or delete a custom widget", %{conn: conn, admin: admin} do
       {:ok, _} =
         Bonfire.UI.Common.Widgets.save_custom("a1", %{title: "Start here", text: "Hello"},
@@ -1154,7 +1212,7 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
 
       {:ok, view, _html} = live(conn, @settings)
       open_add(view, "main")
-      assert has_element?(view, "[data-role=add_widget_card][data-widget-id=custom_a1]")
+      assert has_element?(view, "[data-role=add_widget][data-widget-id=custom_a1]")
       refute has_element?(view, "[data-role=custom_widget_actions]")
 
       render_hook(view, "Bonfire.UI.Common.Widgets:save_custom", %{
@@ -1299,15 +1357,15 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
 
       {:ok, view, _html} = live(admin_conn, "#{@instance_settings}?place=about")
 
-      assert tile_ids(view, @main_area) == ["mods", "community_links"]
-      assert tile_ids(view, @sidebar_area) == ["popular_topics"]
+      assert row_ids(view, @main_area) == ["mods", "community_links"]
+      assert row_ids(view, @sidebar_area) == ["popular_topics"]
 
       # a widget sits in one area only, so one that's on the page isn't offered for the other
       open_add(view, "sidebar")
 
       refute has_element?(
                view,
-               "[data-role=add_widget_card][data-widget-id=community_links]"
+               "[data-role=add_widget][data-widget-id=community_links]"
              )
 
       add(view, "recent_users", "sidebar")
@@ -1359,9 +1417,7 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
       {:ok, admin_conn: conn(user: fake_admin!(account), account: account)}
     end
 
-    defp embed(key), do: "[data-widget-id=#{key}] [data-role=widget-embed]"
-
-    test "an instance tile offers its widget's snippet, with the theme picked", %{
+    test "a widget's options offer its snippet, with the theme picked", %{
       admin_conn: admin_conn,
       me: me
     } do
@@ -1370,17 +1426,17 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
           flunk("no embeddable widget on the dashboard")
 
       {:ok, view, _html} = live(admin_conn, @instance_settings)
+      open_options(view, key)
 
-      assert view |> element("#{embed(key)} [data-role=widget-embed-snippet]") |> render() =~
+      assert view |> element("[data-role=widget-embed-snippet]") |> render() =~
                "data-widget=&quot;#{key}&quot;"
 
-      view |> element("#{embed(key)} form") |> render_change(%{"theme" => "dark"})
+      view |> element("[data-role=widget-embed] form") |> render_change(%{"theme" => "dark"})
 
-      assert view |> element("#{embed(key)} [data-role=copy-widget-embed]") |> render() =~
-               "data-theme"
+      assert view |> element("[data-role=copy-widget-embed]") |> render() =~ "data-theme"
     end
 
-    test "a tile only signed-in people can see has its embed button disabled", %{
+    test "for a widget only signed-in people can see, the options say why there is none", %{
       admin_conn: admin_conn,
       me: me
     } do
@@ -1389,15 +1445,23 @@ defmodule Bonfire.UI.Me.DashboardSettingsTest do
           flunk("no members-only widget on the dashboard")
 
       {:ok, view, _html} = live(admin_conn, @instance_settings)
+      open_options(view, key)
 
-      assert has_element?(view, "#{embed(key)} [data-role=widget-embed-disabled][disabled]")
-      refute has_element?(view, "#{embed(key)} [data-role=widget-embed-snippet]")
+      assert has_element?(view, "[data-role=widget-embed-disabled]", "only members can see it")
+      refute has_element?(view, "[data-role=widget-embed-snippet]")
     end
 
-    test "a person's own dashboard settings have no embed button", %{conn: conn} do
+    test "a person's own dashboard settings offer none", %{conn: conn, me: me} do
       {:ok, view, _html} = live(conn, @settings)
+      open_options(view, hd(shown(me)).key)
 
-      refute has_element?(view, "[data-role=widget-embed]")
+      assert has_element?(
+               view,
+               "[data-role=widget_options] [data-role=remove_widget]",
+               "Remove from the dashboard"
+             )
+
+      refute has_element?(view, "[data-role=widget-embed], [data-role=widget-embed-disabled]")
     end
   end
 end

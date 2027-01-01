@@ -1,0 +1,144 @@
+<Bonfire.UI.Me.InstanceSetupPageLive id="instance_setup">
+  <Bonfire.UI.Me.InstanceSetupHeaderLive
+    id="instance_setup"
+    step={1}
+    skip="Bonfire.UI.Me.InstanceSetup:skip"
+    skip_label={l("Skip for now")}
+    skip_waits={@banner_uploading? or @icon_uploading?}
+  />
+
+  <div class="mt-4 text-center">
+    <h1 class="type-page-title text-balance">{l("Make a space for your people")}</h1>
+    <p class="mt-1.5 type-body text-muted">{l("You can change everything here later.")}</p>
+  </div>
+
+  {!-- outside the form below, as it has forms of its own --}
+  <div class="mt-6">
+    <Bonfire.UI.Me.InstanceSetupLookLive banner={@banner} icon={@icon}>
+      <div class="mt-2 text-center">
+        <label for="instance_setup_name" class="sr-only">{l("What's it called?")}</label>
+        {!-- `form` as it stands outside the form it belongs to. `!` as `app.css` gives every text field a smaller size, over any class --}
+        <input
+          id="instance_setup_name"
+          form="instance_setup_form"
+          name="setup[name]"
+          type="text"
+          value={@choices["name"]}
+          placeholder={l("Name your space")}
+          autocomplete="off"
+          required
+          aria-invalid={to_string(@name_missing?)}
+          aria-describedby={if @name_missing?, do: "instance_setup_name_error"}
+          class="h-15 w-full border-0 border-b-[1.5px] border-subtle bg-transparent p-0 text-center text-3xl! font-bold tracking-tight text-base-content outline-none transition-colors placeholder:text-subtle focus:border-base-content aria-invalid:border-error"
+        />
+        {!-- the line is red, the words are not: the theme's red is too faint for text this small --}
+        <p
+          :if={@name_missing?}
+          id="instance_setup_name_error"
+          role="alert"
+          class="mt-2 type-meta text-base-content"
+        >{l("Enter a name, or skip this for now.")}</p>
+      </div>
+    </Bonfire.UI.Me.InstanceSetupLookLive>
+  </div>
+
+  {!-- `phx-change` keeps what is filled in, which a colour or image saved above would otherwise put back to what it was --}
+  <form
+    id="instance_setup_form"
+    phx-change="Bonfire.UI.Me.InstanceSetup:change"
+    phx-submit="Bonfire.UI.Me.InstanceSetup:save"
+    class="mt-6 flex flex-col gap-6"
+    novalidate
+  >
+    {!-- each says what is chosen, and opens the choices only for those who want another: seeing them all at once read as a page of settings --}
+    <div class="rounded-box bg-fill px-4 divide-hair divide-divider">
+      {#for {field, legend, hint, options} <- [
+          {"invite_only", l("Who can join?"), nil, join_choices()},
+          {"federation", l("Connect with other communities?"),
+           l(
+             "People here could follow and talk with people on other Bonfire spaces, Mastodon and similar networks."
+           ), federation_choices()}
+        ]}
+        <div :if={options != []} data-role={"instance_setup_#{field}"} class="py-1">
+          {!-- opened in the browser, so a re-render, eg. as a colour is picked, has to leave `open` alone --}
+          <details
+            id={"instance_setup_#{field}"}
+            phx-mounted={Phoenix.LiveView.JS.ignore_attributes("open")}
+            class="group/choice"
+          >
+            <summary class="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-field [&::-webkit-details-marker]:hidden">
+              <#Icon :if={field == "invite_only"} iconify="lucide:key-round" class="size-4.5 shrink-0 text-muted" />
+              <#Icon :if={field == "federation"} iconify="lucide:globe" class="size-4.5 shrink-0 text-muted" />
+              <span data-role="chosen" class="min-w-0 flex-1 type-body">{chosen(field, @choices[field])}</span>
+              <span class="type-name">
+                <span class="group-open/choice:hidden">{l("Change")}</span>
+                <span class="hidden group-open/choice:inline">{l("Done")}</span>
+              </span>
+            </summary>
+
+            <fieldset
+              class="min-w-0 pb-3"
+              aria-describedby={if hint, do: "instance_setup_#{field}_hint"}
+            >
+              <legend class="sr-only">{legend}</legend>
+              <p :if={hint} id={"instance_setup_#{field}_hint"} class="type-meta text-muted">{hint}</p>
+
+              <div class={"mt-3 grid gap-2", "md:grid-cols-2": length(options) == 2}>
+                {#for option <- options}
+                  <label class="flex cursor-pointer gap-3 rounded-box border border-divider p-4 transition-colors hover:border-subtle has-[:checked]:border-base-content has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary">
+                    <input
+                      type="radio"
+                      name={"setup[#{field}]"}
+                      value={option.value}
+                      checked={option.value == @choices[field]}
+                      class="size-5 shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-subtle bg-transparent outline-none checked:border-6 checked:border-base-content"
+                    />
+                    <span class="min-w-0">
+                      <span class="block type-name">{option.name}</span>
+                      <span class="mt-0.5 block type-meta text-muted">{option.description}</span>
+                    </span>
+                  </label>
+                {/for}
+              </div>
+            </fieldset>
+          </details>
+
+          {!-- outside what closes, so it is still there once they are done choosing --}
+          <p
+            :if={field == "invite_only" and @choices[field] == "false"}
+            data-role="before_opening"
+            class="pb-3 type-meta text-muted"
+          >{l("Before you share the address, agree on some rules and choose who will moderate.")}</p>
+        </div>
+      {/for}
+
+      {!-- the select lies over the whole row, so one press opens the list. Not `ChangeLocaleLive`, which reloads the page on change and would lose the rest of the form --}
+      <div
+        data-role="instance_setup_language"
+        class="relative my-1 flex min-h-12 items-center gap-3 rounded-field has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary"
+      >
+        <#Icon iconify="lucide:languages" class="size-4.5 shrink-0 text-muted" />
+        <span data-role="chosen" class="min-w-0 flex-1 type-body">{chosen("language", @choices["language"])}</span>
+        <span aria-hidden="true" class="type-name">{l("Change")}</span>
+        <select
+          id="instance_setup_language"
+          name="setup[language]"
+          aria-label={l("Language")}
+          class="absolute inset-0 size-full cursor-pointer opacity-0"
+        >
+          {#for {locale, name} <- Bonfire.Common.Localise.locale_options()}
+            <option value={locale} selected={locale == @choices["language"]}>{name}</option>
+          {/for}
+        </select>
+      </div>
+    </div>
+
+    {!-- not `disabled`, which would take the focus off it --}
+    <button
+      id="instance_setup_continue"
+      type="submit"
+      aria-disabled={to_string(@banner_uploading? or @icon_uploading?)}
+      class="btn h-12 w-full border-0 normal-case bg-base-content text-base-100 hover:bg-base-content/90 aria-disabled:opacity-50 aria-disabled:cursor-default"
+    >{if @banner_uploading? or @icon_uploading?, do: l("Uploading your image..."), else: l("Continue")}</button>
+  </form>
+</Bonfire.UI.Me.InstanceSetupPageLive>

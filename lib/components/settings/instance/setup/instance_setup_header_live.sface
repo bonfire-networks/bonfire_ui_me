@@ -1,0 +1,35 @@
+<div class="grid h-11 grid-cols-[1fr_auto_1fr] items-center gap-3">
+  <div>
+    <a
+      :if={@back}
+      id={"#{@id}_back"}
+      href={@back}
+      aria-label={l("Back")}
+      class="-ml-3 grid size-11 place-items-center rounded-full text-base-content hover:bg-fill"
+    >
+      <#Icon iconify="carbon:chevron-left" class="size-5" />
+    </a>
+  </div>
+  <div
+    class="flex gap-1.5"
+    role="progressbar"
+    aria-label={l("Step %{step} of %{total}", step: @step, total: total())}
+    aria-valuemin="0"
+    aria-valuemax={total()}
+    aria-valuenow={@step}
+  >
+    <span
+      :for={step <- 1..total()}
+      class={"h-0.75 w-6 rounded-full", if(step <= @step, do: "bg-base-content", else: "bg-fill-strong")}
+    />
+  </div>
+  <button
+    :if={@skip}
+    id={"#{@id}_skip"}
+    type="button"
+    phx-click={@skip}
+    data-role="skip_instance_setup"
+    aria-disabled={to_string(@skip_waits)}
+    class="aria-disabled:opacity-50 aria-disabled:cursor-default -mr-3 justify-self-end min-h-11 px-3 type-meta text-muted hover:text-base-content cursor-pointer"
+  >{@skip_label || l("Skip")}</button>
+</div>

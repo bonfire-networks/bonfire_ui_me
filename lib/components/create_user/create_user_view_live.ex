@@ -11,6 +11,29 @@ defmodule Bonfire.UI.Me.CreateUserViewLive do
   # the account's existing personas, for choosing the org's first co-manager (see create_user_view_live.sface)
   prop account_users, :list, default: []
 
+  @doc "What people say they have read before joining, as `{{path, name}, text before it}`: the code of conduct, and the community rules and privacy policy where the instance has them."
+  def documents_to_read do
+    documents =
+      [
+        {"/conduct", l("Code of Conduct")},
+        # the rules are the group's own, while the code of conduct is Bonfire's until someone replaces it
+        maybe_apply(Bonfire.CommunityRules, :any_rules?, [], fallback_return: false) &&
+          {"/rules", l("Community Rules")},
+        !empty?(Config.get([:terms, :privacy])) && {"/privacy", l("Privacy Policy")}
+      ]
+      |> Enum.filter(& &1)
+
+    last = length(documents) - 1
+
+    documents
+    |> Enum.with_index()
+    |> Enum.map(fn
+      {document, 0} -> {document, ""}
+      {document, ^last} -> {document, " " <> l("and") <> " "}
+      {document, _} -> {document, ", "}
+    end)
+  end
+
   @doc "Default label for the optional extra-consent checkbox (used when the instance enables it via `[:terms, :extra_consent]` set to `true`)."
   def default_extra_consent_text,
     do:

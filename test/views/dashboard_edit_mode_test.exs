@@ -103,10 +103,10 @@ defmodule Bonfire.UI.Me.DashboardEditModeTest do
     refute has_element?(settings, "[data-role=widget_area] [data-widget-id=mods]")
 
     settings
-    |> element("[data-role=add_widgets][data-area=sidebar] [data-role=open_modal]")
+    |> element("[data-area=sidebar] #add_widget_row_sidebar [data-role=open_modal]")
     |> render_click()
 
-    assert has_element?(settings, "[data-role=add_widget_card][data-widget-id=mods]")
+    assert has_element?(settings, "[data-role=add_widget][data-widget-id=mods]")
   end
 
   test "Undo in the edit bar puts a removed widget back where it was", %{conn: conn} do
@@ -222,6 +222,30 @@ defmodule Bonfire.UI.Me.DashboardEditModeTest do
     assert_reply(view, %{refused: true})
     assert "instance_pinned" in fresh_area_ids(conn, @main)
     assert fresh_area_ids(conn, @sidebar) == sidebar_before
+  end
+
+  test "a move that can't be saved is refused, so the widget goes back, with a message", %{conn: conn} do
+    {:ok, view, html} = live(conn, "/dashboard")
+    %{parent: parent, event: event, items: items} = list(html, @main)
+    before = area_ids(html, @main)
+
+    Repatch.patch(Bonfire.Common.Settings, :put, [mode: :shared], fn _keys, _value, _opts ->
+      {:error, :not_saved}
+    end)
+
+    drop(view, @main, event, %{
+      "old_index" => 1,
+      "new_index" => 0,
+      "parent_item" => parent,
+      "source_item" => items["instance_pinned"],
+      "target_parent" => parent,
+      "target_order" => [items["instance_pinned"], items["suggested_profiles"]]
+    })
+
+    # without it the hook takes the move as done, and says so to a screen reader
+    assert_reply(view, %{refused: true})
+    assert render(view) =~ "Could not move the widget"
+    assert fresh_area_ids(conn, @main) == before
   end
 
   test "a refused drop keeps the Undo of a widget removed just before", %{conn: conn} do

@@ -1,0 +1,85 @@
+<Bonfire.UI.Me.InstanceSetupPageLive id="instance_setup_pages">
+  <Bonfire.UI.Me.InstanceSetupHeaderLive
+    id="instance_setup_pages"
+    step={2}
+    back="/settings/instance/setup"
+    skip="Bonfire.UI.Me.InstanceSetup:pages_done"
+  />
+
+  <div class="mt-4 text-center">
+    <h1 class="type-page-title text-balance">{l("What people see first")}</h1>
+    <p class="mt-1.5 type-body text-muted">{l("It works as it is. Change it now or any time later.")}</p>
+  </div>
+
+  <div class="mt-6 flex flex-wrap items-center justify-between gap-x-3">
+    <div
+      id="instance_setup_audience"
+      phx-hook="RadioGroup"
+      role="radiogroup"
+      aria-label={l("Whose page")}
+      class="flex gap-1"
+    >
+      <button
+        :for={{audience, name} <- audiences()}
+        type="button"
+        id={"instance_setup_audience_#{audience}"}
+        role="radio"
+        aria-checked={to_string(audience == @audience)}
+        phx-click="Bonfire.UI.Me.InstanceSetup:pages_show"
+        phx-value-for={audience}
+        class="min-h-11 rounded-full px-4 type-name text-muted hover:text-base-content aria-checked:bg-base-content aria-checked:text-base-100 cursor-pointer"
+      >{name}</button>
+    </div>
+
+    <button
+      type="button"
+      id="instance_setup_preview"
+      role="switch"
+      aria-checked={to_string(@preview?)}
+      phx-click="Bonfire.UI.Me.InstanceSetup:pages_preview"
+      phx-value-on={to_string(!@preview?)}
+      class="group flex min-h-11 shrink-0 items-center gap-2.5 type-name cursor-pointer"
+    >
+      {l("Preview")}
+      <span
+        aria-hidden="true"
+        class="w-10 rounded-full bg-muted p-0.75 transition-colors group-aria-checked:bg-base-content motion-reduce:transition-none"
+      ><span class="block size-4.5 rounded-full bg-base-100 transition-transform group-aria-checked:translate-x-4 motion-reduce:transition-none" /></span>
+    </button>
+  </div>
+  <p class="mt-3 type-meta text-muted">{hint(@audience)}</p>
+
+  {#if @preview?}
+    {!-- its own id per page, so the hook starts again with the other one's frame. From `lg` it is wider than the column, and the page in it is laid out 80rem wide and scaled to fit: any narrower and it folds its sidebar away, along with the widgets in it. `!` as the site's styles give every iframe the full width, over any class --}
+    <div
+      id={"instance_setup_preview_#{@audience}"}
+      :hook={"default", from: Bonfire.UI.Me.SiteStudioPreviewLive}
+      data-view-only
+      class="@container relative left-1/2 mt-3 h-[68dvh] max-h-160 w-full -translate-x-1/2 overflow-hidden rounded-box border-hair border-divider lg:max-h-200 lg:w-[min(100vw-3rem,76rem)]"
+    >
+      {!-- `inert` until the hook has guarded what loaded in it, which `phx-update="ignore"` keeps a re-render from putting back --}
+      <iframe
+        id={"instance_setup_preview_#{@audience}_frame"}
+        phx-update="ignore"
+        inert
+        src={preview_path(@audience)}
+        title={preview_title(@audience)}
+        class="size-full bg-base-100 [--fit:tan(atan2(100cqw,80rem))] lg:h-[calc(100%/var(--fit))] lg:w-320! lg:max-w-none lg:origin-top-left lg:scale-(--fit)"
+      />
+    </div>
+  {#else}
+    <Bonfire.UI.Common.WidgetRowsLive
+      place={@widgets_place}
+      widgets={@widgets_editing}
+      label={list_label(@audience)}
+      class="mt-3"
+    />
+  {/if}
+
+  <button
+    id="instance_setup_pages_continue"
+    type="button"
+    phx-click="Bonfire.UI.Me.InstanceSetup:pages_done"
+    class="mt-6 btn h-12 w-full border-0 normal-case bg-base-content text-base-100 hover:bg-base-content/90"
+  >{l("Continue")}</button>
+</Bonfire.UI.Me.InstanceSetupPageLive>
