@@ -238,6 +238,59 @@ defmodule Bonfire.UI.Me.CreateOrganisationTest do
       |> wait_async()
       |> refute_has("#create_user_team", text: member.profile.name)
     end
+
+    test "when only some of the invited team members can be added, they show in the roster along with the error" do
+      account = Fake.fake_account!()
+      org = Fake.fake_user!(account)
+      creator = Fake.fake_user!(account)
+      member = Fake.fake_user!()
+
+      {:ok, _} =
+        SharedUsers.add_account(org, "@" <> creator.character.username, %{},
+          current_user: creator
+        )
+
+      conn(user: org, account: account)
+      |> visit("/create-user/team")
+      |> wait_async()
+      |> fill_in("Add team members",
+        with: "@#{member.character.username}, @nobody_by_this_name"
+      )
+      |> click_button("Submit")
+      |> wait_async()
+      |> assert_has("[role=alert]",
+        text: "Could not find a user with that username on this instance."
+      )
+      |> assert_has("[data-role=team_members]", text: creator.profile.name)
+      |> assert_has("[data-role=team_members]", text: member.profile.name)
+    end
+
+    test "the Team Profile settings tab shows a team member once added, and not once removed" do
+      account = Fake.fake_account!()
+      org = Fake.fake_user!(account)
+      creator = Fake.fake_user!(account)
+
+      member_account = Fake.fake_account!()
+      member = Fake.fake_user!(member_account)
+
+      {:ok, _} =
+        SharedUsers.add_account(org, "@" <> creator.character.username, %{},
+          current_user: creator
+        )
+
+      conn(user: org, account: account)
+      |> visit("/settings/user/shared_user")
+      |> wait_async()
+      |> assert_has("[data-role=team_members]", text: creator.profile.name)
+      |> fill_in("Add team members", with: "@" <> member.character.username)
+      |> click_button("Submit")
+      |> wait_async()
+      |> assert_has("[data-role=team_members]", text: member.profile.name)
+      |> click_button("[phx-value-id='#{member_account.id}']", "Remove")
+      |> wait_async()
+      |> assert_has("[data-role=team_members]", text: creator.profile.name)
+      |> refute_has("[data-role=team_members]", text: member.profile.name)
+    end
   end
 
   defp with_acknowledgements(params) do

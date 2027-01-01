@@ -9,7 +9,11 @@
     </div>
 
     {!-- the same invite + roster component the Team Profile settings tab uses; the label was already set at step 1 so it's hidden here --}
-    <Bonfire.UI.Me.SettingsViewsLive.SharedUserLive selected_tab="shared_user" with_label={false} />
+    <Bonfire.UI.Me.SettingsViewsLive.SharedUserLive
+      selected_tab="shared_user"
+      with_label={false}
+      members={@members}
+    />
 
     <a href="/" data-role="finish_org_setup" class="btn btn-primary w-full mt-4">
       {l("Done")}

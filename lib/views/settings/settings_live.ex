@@ -15,6 +15,7 @@ defmodule Bonfire.UI.Me.SettingsLive do
        nav_items: Bonfire.UI.Me.SidebarSettingsNavLive.declared_nav() |> List.wrap(),
        without_sidebar: :minimal,
        selected_tab: nil,
+       members: nil,
        id: nil,
        section: nil,
        page: "settings"

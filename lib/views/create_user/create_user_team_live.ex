@@ -8,6 +8,7 @@ defmodule Bonfire.UI.Me.CreateUserTeamLive do
     {:ok,
      assign(socket,
        selected_tab: "shared_user",
+       members: nil,
        no_header: true,
        without_sidebar: true,
        hide_mobile_dock: true,
