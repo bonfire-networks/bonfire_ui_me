@@ -47,7 +47,7 @@
     </div>
   </form>
 
-  {#case caretaker_users(current_user(@__context__))}
+  {#case @members || caretaker_users(current_user(@__context__))}
     {#match []}
     {#match users}
       <div data-role="team_members" class="p-4 m-6 rounded-box border border-divider">

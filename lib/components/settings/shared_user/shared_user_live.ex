@@ -15,6 +15,9 @@ defmodule Bonfire.UI.Me.SettingsViewsLive.SharedUserLive do
   # the org label (its team/org kind) is captured at creation, so step 2 hides this field; the settings tab shows it to allow relabelling
   prop with_label, :boolean, default: true
 
+  @doc "The roster to show, as `caretaker_users/1` gives it, for a page where it changed since it opened. Otherwise it is loaded here"
+  prop members, :any, default: nil
+
   @doc "The specific users co-managing this organisation profile (the invited co-managers and the creator) — the roster's display identities. Never the account's other personas, so nothing leaks."
   def caretaker_users(current_user) do
     Bonfire.Me.SharedUsers.list_linked_users(current_user)

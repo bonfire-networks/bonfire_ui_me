@@ -102,7 +102,7 @@ defmodule Bonfire.Me.Users.LiveHandler do
       ) do
     current_user = current_user_required!(socket)
 
-    with {:ok, shared_user} <-
+    with {:ok, _shared_user} <-
            Bonfire.Common.Utils.maybe_apply(
              Bonfire.Me.SharedUsers,
              :add_accounts,
@@ -111,7 +111,17 @@ defmodule Bonfire.Me.Users.LiveHandler do
       {:noreply,
        socket
        |> assign_flash(:info, l("Access granted to the team!"))
-       |> assign(members: e(assigns(socket), :team, []) ++ [shared_user])}
+       |> assign_team_members(current_user)}
+    else
+      # when several were given, the others may have been added
+      {:error, msg} when is_binary(msg) ->
+        {:noreply,
+         socket
+         |> assign_error(msg)
+         |> assign_team_members(current_user)}
+
+      other ->
+        other
     end
   end
 
@@ -131,7 +141,8 @@ defmodule Bonfire.Me.Users.LiveHandler do
            ) do
       {:noreply,
        socket
-       |> assign_flash(:info, l("Removed that team member's access."))}
+       |> assign_flash(:info, l("Removed that team member's access."))
+       |> assign_team_members(user)}
     end
   end
 
@@ -206,6 +217,13 @@ defmodule Bonfire.Me.Users.LiveHandler do
   defp update_admins_list(change) do
     if module = Bonfire.Common.Extend.maybe_module(Bonfire.UI.Boundaries.CircleMembersLive),
       do: maybe_send_update(module, "admin_circle", change)
+  end
+
+  # the roster as it is now, for the page to pass to `Bonfire.UI.Me.SettingsViewsLive.SharedUserLive`, which otherwise only loads it when it opens
+  defp assign_team_members(socket, shared_user) do
+    assign(socket,
+      members: Bonfire.UI.Me.SettingsViewsLive.SharedUserLive.caretaker_users(shared_user)
+    )
   end
 
   # the members tab of the instance settings; on any other page the update is dropped
