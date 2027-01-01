@@ -19,6 +19,9 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
     "config_settings_registry"
   ]
 
+  # the composer, also on the page, disables its summary field while it's hidden
+  @read_only_tab "fieldset[disabled]:not(#smart_input_summary)"
+
   setup do
     account = fake_account!()
     {:ok, account: account}
@@ -82,7 +85,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       |> assert_path("/settings/instance/blocks_import")
       |> assert_has("#import_type")
       |> assert_has("a[href='/settings/instance/blocks_import']")
-      |> refute_has("fieldset[disabled]")
+      |> refute_has(@read_only_tab)
     end
 
     test "gets neither the about page nor its nav link", %{conn: conn} do
@@ -106,7 +109,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       |> visit("/settings/instance")
       |> assert_path("/settings/instance")
       |> assert_has("#instance_settings_intro")
-      |> refute_has("fieldset[disabled]")
+      |> refute_has(@read_only_tab)
       |> refute_has("#extension_settings")
     end
 
@@ -125,7 +128,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       conn(user: moderator, account: account)
       |> visit("/settings/instance/members")
       |> assert_path("/settings/instance/members")
-      |> refute_has("fieldset[disabled]")
+      |> refute_has(@read_only_tab)
     end
 
     # its keys need `:configure`
@@ -221,7 +224,7 @@ defmodule Bonfire.UI.Me.InstanceSettingsAccessTest do
       conn(user: fake_admin!(account), account: account)
       |> visit("/settings/instance/about")
       |> assert_has("[data-role=homepage_widgets_link]")
-      |> refute_has("fieldset[disabled]")
+      |> refute_has(@read_only_tab)
     end
   end
 
